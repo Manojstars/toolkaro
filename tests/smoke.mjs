@@ -328,6 +328,78 @@ async function logicOf(id) {
   close();
 }
 
+// ── Batch 2 logic assertions ────────────────────────────────
+async function logicCheck(id, fn) {
+  const { logic, close } = await logicOf(id);
+  try { await fn(logic); } finally { close(); }
+}
+await logicCheck("extract-emails", l => check("b2 extract emails", l("write to a@b.co or x@y.org, again a@b.co") === "a@b.co\nx@y.org", l("a@b.co x@y.org a@b.co")));
+await logicCheck("extract-urls", l => check("b2 extract urls", l("see https://a.com/x and http://b.org") === "https://a.com/x\nhttp://b.org"));
+await logicCheck("remove-empty-lines", l => check("b2 remove empty lines", l("a\n\n\nb\n") === "a\nb"));
+await logicCheck("camelcase-converter", l => check("b2 camelcase", l("hello brave world") === "helloBraveWorld", l("hello brave world")));
+await logicCheck("constant-case-converter", l => check("b2 constant case", l("hello world") === "HELLO_WORLD"));
+await logicCheck("fancy-bold-text", l => check("b2 fancy bold", l("Hi2") === "𝐇𝐢𝟐", l("Hi2")));
+await logicCheck("fancy-text-to-plain", l => check("b2 fancy to plain", l("𝐇𝐢") === "Hi"));
+await logicCheck("morse-code", l => { check("b2 morse encode", l("SOS", false) === "... --- ..."); check("b2 morse decode", l("... --- ...", true) === "SOS"); });
+await logicCheck("rot13-cipher", l => check("b2 rot13", l("Hello") === "Uryyb" && l(l("Hello")) === "Hello"));
+await logicCheck("caesar-cipher", l => check("b2 caesar", l("Abc", 3) === "Def" && l("Def", -3) === "Abc"));
+await logicCheck("markdown-to-html", l => check("b2 md to html", l("# Hi\n\nSome **bold** text").includes("<h1>Hi</h1>") && l("a **b** c").includes("<strong>b</strong>")));
+await logicCheck("html-to-markdown", l => check("b2 html to md", l("<h1>Hi</h1>").includes("# Hi")));
+await logicCheck("word-frequency", l => check("b2 word frequency", l("b a b a b").startsWith("b: 3")));
+await logicCheck("text-diff", l => check("b2 diff", l("a\nb", "a\nc") === "  a\n- b\n+ c", l("a\nb", "a\nc")));
+await logicCheck("json-sort-keys", l => check("b2 json sort keys", JSON.stringify(l({ b: 1, a: { d: 4, c: 3 } })) === '{"a":{"c":3,"d":4},"b":1}'));
+await logicCheck("json-flatten", l => check("b2 json flatten", JSON.stringify(l({ a: { b: 1 } })) === '{"a.b":1}'));
+await logicCheck("json-to-typescript", l => check("b2 json to ts", l('{"name":"Asha","age":31}').includes("name: string;") && l('{"name":"Asha","age":31}').includes("age: number;")));
+await logicCheck("hex-text-converter", l => check("b2 hex encode", l("Hi") === "48 69", l("Hi")));
+await logicCheck("base32-tool", l => { check("b2 base32 encode", l("hello", false) === "NBSWY3DP"); check("b2 base32 roundtrip", l(l("hello", false), true) === "hello"); });
+await logicCheck("ascii-code-converter", l => check("b2 ascii codes", l("Hi", false) === "72 105"));
+await logicCheck("unicode-escape-converter", l => check("b2 unicode escape", l("é", false) === "\\u00e9", l("é", false)));
+await logicCheck("sql-formatter", l => check("b2 sql format", l("select id from users").includes("\nFROM")));
+await logicCheck("yaml-json-converter", l => check("b2 json to yaml", l({ a: 1, b: "x" }) === "a: 1\nb: x", l({ a: 1, b: "x" })));
+await logicCheck("cron-explainer", l => { const r = l("*/15 9-17 * * 1-5"); check("b2 cron", r.next.length === 5 && r.summary.includes("every 15"), r.summary); });
+await logicCheck("chmod-calculator", l => check("b2 chmod", l("755").symbolic === "rwxr-xr-x" && l("644").symbolic === "rw-r--r--"));
+await logicCheck("subnet-calculator", l => { const r = l("192.168.1.0/24"); check("b2 subnet", r.network === "192.168.1.0" && r.broadcast === "192.168.1.255" && r.usableHosts === 254, JSON.stringify(r)); });
+await logicCheck("semver-tool", l => { const r = l("1.2.3-beta.1+build"); check("b2 semver", r.major === 1 && r.minor === 2 && r.patch === 3 && r.prerelease === "beta.1"); });
+await logicCheck("url-parser", l => { const r = l("https://example.com:8080/p?a=1#top"); check("b2 url parse", r.hostname === "example.com" && r.port === "8080" && r.query.a === "1"); });
+await logicCheck("url-cleaner", l => check("b2 url cleaner", l("https://example.com/?utm_source=x&id=7") === "https://example.com/?id=7", l("https://example.com/?utm_source=x&id=7")));
+await logicCheck("statistics-calculator", l => { const s = l([2, 4, 4, 4, 5, 5, 7, 9]); check("b2 stats mean/median", s.mean === 5 && s.median === 4.5 && Math.abs(s.stdDev - 2) < 1e-9, JSON.stringify(s)); });
+await logicCheck("duplicate-row-finder", l => { const r = l("a\nb\na"); check("b2 dup rows", r.out === "a\nb"); });
+await logicCheck("length-converter", l => check("b2 km to miles", Math.abs(l(1, "Kilometres", "Miles") - 0.621371) < 0.0001, String(l(1, "Kilometres", "Miles"))));
+await logicCheck("temperature-converter", l => check("b2 C to F", l(100, "Celsius", "Fahrenheit") === 212 && l(32, "Fahrenheit", "Celsius") === 0));
+await logicCheck("data-storage-converter", l => check("b2 MB to GB", l(1024, "Megabytes", "Gigabytes") === 1));
+await logicCheck("factorial-calculator", l => check("b2 factorial", l(5) === "120" && l(0) === "1"));
+await logicCheck("roman-numeral-converter", l => check("b2 roman", l(2026, true) === "MMXXVI" && l("MMXXVI", false) === 2026));
+await logicCheck("number-to-words", l => check("b2 number words", l(42) === "forty-two" && l(100000) === "one lakh", l(100000)));
+await logicCheck("fraction-calculator", l => { const r = l(1, 2, 1, 3, "add"); check("b2 fraction", r.n === 5 && r.d === 6); });
+await logicCheck("quadratic-solver", l => { const r = l(1, -3, 2); check("b2 quadratic", r.real && r.x1 === 2 && r.x2 === 1); });
+await logicCheck("gcd-lcm-calculator", l => { const r = l(12, 18); check("b2 gcd lcm", r.gcd === 6 && r.lcm === 36); });
+await logicCheck("ratio-calculator", l => check("b2 ratio", l(4, 6).simplified === "2 : 3"));
+await logicCheck("working-days-calculator", l => { const r = l("2026-01-01", "2026-01-31"); check("b2 working days", r.total === 31 && r.working === 22, JSON.stringify(r)); });
+await logicCheck("week-number-calculator", l => { const r = l("2026-01-15"); check("b2 week number", r.week === 3 && r.dayOfYear === 15, JSON.stringify(r)); });
+await logicCheck("calorie-calculator", l => { const r = l(70, 175, 30, "male", 1.55); check("b2 tdee", r.bmr === 1649 && r.tdee === 2556, JSON.stringify(r)); });
+await logicCheck("compound-interest-calculator", l => { const r = l(10000, 10, 1, 1, 0); check("b2 compound", Math.abs(r.value - 11000) < 0.01, String(r.value)); });
+await logicCheck("fd-calculator", l => { const r = l(100000, 0, 5); check("b2 fd zero rate", r.value === 100000); });
+await logicCheck("profit-margin-calculator", l => { const r = l(700, 1000); check("b2 margin", r.profit === 300 && r.margin === 30); });
+await logicCheck("break-even-calculator", l => check("b2 breakeven", l(200000, 500, 300).units === 1000));
+await logicCheck("roi-calculator", l => check("b2 roi", Math.abs(l(145000, 100000, 0).roi - 45) < 1e-9));
+await logicCheck("ctr-calculator", l => check("b2 ctr", l(250, 10000) === 2.5));
+await logicCheck("contrast-checker", l => check("b2 contrast bw", l("#000000", "#ffffff").ratio === 21 && l("#000000", "#ffffff").aaa === true));
+await logicCheck("color-shades-generator", l => { const r = l("#FF5C38"); check("b2 shades", r.tints.length === 5 && r.shades.length === 5); });
+await logicCheck("aspect-ratio-calculator", l => check("b2 aspect", l(1920, 1080).ratio === "16:9"));
+await logicCheck("px-rem-converter", l => check("b2 px rem", l(32, 16) === 2));
+await logicCheck("passphrase-generator", l => check("b2 passphrase words", l(4).split("-").length === 4));
+await logicCheck("pin-generator", l => check("b2 pin length", l(6).length === 6 && /^\d+$/.test(l(6))));
+await logicCheck("secret-key-generator", l => { const k = l(32); check("b2 secret key", k.hex.length === 64 && k.base64url.indexOf("=") < 0); });
+await logicCheck("md5-hash", l => check("b2 md5 abc", l("abc") === "900150983cd24fb0d6963f7d28e17f72", l("abc")));
+await logicCheck("totp-generator", async l => { const code = await l("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", 59000); check("b2 totp RFC vector", code === "287082", code); });
+await logicCheck("hashtag-formatter", l => check("b2 hashtags", l("travel india") === "#travel #india", l("travel india")));
+await logicCheck("thread-splitter", l => check("b2 thread split", l("hello world", 280) === "hello world (1/1)", l("hello world", 280)));
+await logicCheck("resume-bullet-scorer", l => check("b2 bullet scorer", l("Built dashboards and increased sales by 30% for the team").includes("Score: 100/100"), l("Built dashboards and increased sales by 30% for the team")));
+await logicCheck("grayscale-image", l => { const d = { data: [255, 0, 0, 255] }; l(d); check("b2 grayscale pixel", Math.abs(d.data[0] - 76.245) < 0.01 && d.data[0] === d.data[1]); });
+await logicCheck("cagr-calculator", l => check("b2 cagr", Math.abs(l(100, 121, 2) - 10) < 1e-9));
+await logicCheck("logarithm-calculator", l => check("b2 log", Math.abs(l(100, 10) - 2) < 1e-12));
+await logicCheck("rule-of-72", l => check("b2 rule of 72", l(12) === 6));
+
 console.log("\n── Per-category render results ──");
 for (const c of catalog.categories) {
   const r = catResults[c.slug] || { pass: 0, total: 0 };

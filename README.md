@@ -6,23 +6,23 @@
 
 ## What's inside
 
-63 tools across 13 categories:
+247 tools across 13 categories (Batch 1: 63, Batch 2: +184):
 
 | Category | Tools | Highlights |
 |---|---|---|
-| PDF Tools | 8 | Merge, split, rotate, extract pages, images ↔ PDF, page numbers, metadata |
-| Image Tools | 8 | Compress, resize, convert, crop, rotate/flip, watermark, favicon set, Base64 |
-| Data Tools | 3 | JSON ↔ CSV, CSV → HTML table |
-| Developer Tools | 10 | JSON formatter, Base64, URL, UUID, hashes, JWT, regex, timestamps, bases, HTML entities |
-| Text Tools | 8 | Word counter, case converter, dedupe/sort lines, slug, lorem, binary, reverse |
-| Design Tools | 4 | Colour converter, gradient + box-shadow CSS generators, palette generator |
-| Business Tools | 3 | Invoice generator (print/PDF), QR generator, Code 39 barcodes |
-| Utilities & Calculators | 8 | Age, EMI, GST, percentage, BMI, SIP, date difference, unit converter |
-| Privacy & Security | 3 | Password generator, strength checker, AES-256-GCM file encryption |
-| File Tools | 3 | ZIP creator, ZIP extractor, file inspector (SHA-256) |
-| Media Tools | 2 | Audio trimmer (Web Audio → WAV), video frame grabber |
-| Social Media Tools | 2 | Platform character counter, Instagram caption formatter |
-| Career Tools | 1 | ATS resume keyword checker |
+| PDF Tools | 12 | Merge, split, rotate, extract/delete/reverse pages, images ↔ PDF, page numbers, metadata, PDF → text, text → PDF |
+| Image Tools | 15 | Compress, resize, convert, crop, rotate/flip, watermark, favicon set, Base64, grayscale/sepia/invert/threshold/pixelate, dimensions, SVG → PNG |
+| Data Tools | 13 | JSON ↔ CSV, CSV → HTML, TSV/delimiter converters, duplicate rows, CSV analyser, statistics/SD/percentile, CSV → SQL, mock data |
+| Developer Tools | 41 | JSON family (format/minify/sort/flatten/schema/TypeScript/diff), Base64/32, hex, ASCII, Unicode, SQL/XML/CSS/HTML formatters, YAML ⇄ JSON, cron, chmod, subnet, Nano ID, SemVer, URL tools, regex tools, git helpers, HTTP status + MIME references |
+| Text Tools | 55 | Counters (word/character/sentence/line/paragraph/reading-time), extractors (URLs, emails, numbers, hashtags, mentions, phones), case variants incl. camel/Pascal/CONSTANT/dot/path, fancy Unicode text, Morse, ROT13, Caesar, Markdown ⇄ HTML, diff, find & replace |
+| Design Tools | 14 | Colour converter + shades, gradient/box-shadow/text-shadow generators, palette, contrast checker, border radius, glassmorphism, CSS buttons, aspect ratio, px ⇄ rem, type scale, placeholder images |
+| Business Tools | 15 | Invoice, receipt + quotation generators (print/PDF), QR + Code 39 barcodes, margin/markup/break-even/commission/ROI, CTR/CPM/CPC, freelance rate |
+| Utilities & Calculators | 53 | Per-family converters (length, weight, temperature, speed, area, volume, data, time, pressure, energy) + age, EMI, mortgage, GST, FD/RD/SIP, CAGR, compound/simple interest, BMI, TDEE calories, maths suite (GCD/LCM, factorial, primes, fractions, quadratic, logs, Roman, number-to-words), timers, world clock, dice |
+| Privacy & Security | 10 | Password + passphrase + PIN generators, strength checker, AES-256-GCM file encryption, secret keys, MD5, TOTP authenticator codes, text redactor |
+| File Tools | 6 | ZIP creator/extractor, file inspector, SHA-256 checksum, file compare, duplicate file finder |
+| Media Tools | 5 | Audio trimmer, video frame grabber, tone generator, metronome, white-noise generator |
+| Social Media Tools | 5 | Platform character counter, caption formatter, hashtag formatter, thread splitter, LinkedIn text formatter |
+| Career Tools | 3 | ATS resume keyword checker, resume bullet scorer, cover-letter audit |
 
 ## Architecture
 
@@ -64,7 +64,7 @@ index.html, category/, tools/, directory/, about/   ← GENERATED pages
 ```bash
 node build.mjs                 # (re)generate the site
 python3 -m http.server 8000    # or any static server
-node tests/smoke.mjs           # 194 checks: HTTP 200s, jsdom renders, logic assertions
+node tests/smoke.mjs           # 630 checks: HTTP 200s, jsdom renders, logic assertions
 ```
 
 ### Deploying (GitHub Pages)
@@ -76,18 +76,14 @@ This repo is designed to be served from its own repository root:
 3. In the repo: Settings → Pages → deploy from branch `main`, folder `/ (root)`.
 4. The site goes live at `https://manojstars.github.io/toolkaro/` — all paths are relative, so no further configuration is needed. (If you later attach a custom domain, rebuild the sitemap with `TK_BASE_URL=https://your-domain/ node build.mjs`.)
 
-## Batch-2 roadmap (toward 100+ tools)
+## Roadmap to 566 — see BATCH-PLAN-566.md
 
-The long tail that grows the catalogue next, roughly in demand order:
+`BATCH-PLAN-566.md` maps **all 566** entries of the reference catalogue (factual names + categories from recon, 2026-12-07) to a ToolKaro status: 55 covered by Batch 1, 202 covered by Batch 2, 228 planned for Batch 3, 70 for Batch 4, 4 for Batch 5, and 7 honest skips.
 
-- **PDF:** compress PDF (image re-encode path), PDF → text, text → PDF, sign PDF (draw signature), PDF form filler, page reordering drag UI, PDF → Word-friendly HTML, protect with password (via qpdf.wasm), split by bookmarks, N-up printing layout.
-- **Images:** batch compressor (multi-file ZIP out), image → PDF already in; add WebP/AVIF quality compare, EXIF viewer + stripper, meme text overlay, colour picker from image, image resizer presets for social platforms, collage maker, SVG → PNG.
-- **Developer/Data:** YAML ↔ JSON, SQL formatter, cron expression explainer, chmod calculator, JWT signer (HS256), JSON → TypeScript interfaces, JSON path tester, diff checker, markdown preview, CSS minifier/beautifier, word/char tools for code.
-- **Business:** quotation + receipt generator (reuse invoice engine), GST invoice format with HSN table, salary slip generator, rent receipt generator, business card maker.
-- **Utilities:** loan amortization table, FD/RD calculators, income-tax estimator (old/new regime), fuel cost trip calculator, CGPA ↔ percentage, time-zone converter, stopwatch/timer tools.
-- **Media:** GIF maker from images, video → GIF (ffmpeg.wasm — heavy, evaluate size), audio format converter, volume normaliser, merge audio.
-- **Security:** TOTP generator, secure note (local encrypted vault), metadata scrubber for photos/documents, random token/string suites.
-- **Social/Career:** hashtag counter/cleaner, LinkedIn text formatter (bold/italic unicode), cover-letter keyword audit, salary CTC ↔ in-hand calculator.
+- **Batch 3 (next, ~+180 tools → ~430):** image batch/filter/effects suite and per-format converters, PDF compress/sign/N-up/booklet/page-ops, data studio pieces (charts, cleaner, column tools, JSONPath, JSON ⇄ SQL), remaining developer generators/references and code-gen helpers, remaining utility calculators (scientific, time, unit-price, weighted average…), business documents (proforma, credit note, purchase order, expense report, packing slip).
+- **Batch 4 (~+90 → ~520):** device tools (screen/webcam/voice recorders, webcam photo), key-pair generators (Ed25519/RSA/SSH via WebCrypto), EXIF viewer/remover, social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp/noise), audio effects (fade, volume, join, reverse, spectrogram-lite), QR scanner + Wi-Fi/vCard QR.
+- **Batch 5 (the hard tail):** PDF editor/annotator/compare/redact suite, keep-pitch tempo/pitch DSP, code playgrounds, HAR/TOML/GraphQL tooling, a clearly-labelled CORS-limited HTTP tester.
+- **Honest skips (no placeholder pages, ever):** PDF password add/remove/change and permission restriction (needs a qpdf-class encryption engine PDF-lib doesn't have — our AES-256-GCM file encryption is the shipped alternative), and Word/PowerPoint → PDF (needs an Office-grade rendering engine; a text-only approximation would misrepresent the tool).
 
 ## An honest note on the competitive picture
 
