@@ -400,6 +400,252 @@ await logicCheck("cagr-calculator", l => check("b2 cagr", Math.abs(l(100, 121, 2
 await logicCheck("logarithm-calculator", l => check("b2 log", Math.abs(l(100, 10) - 2) < 1e-12));
 await logicCheck("rule-of-72", l => check("b2 rule of 72", l(12) === 6));
 
+// ── Batch 3 logic assertions (/tmp/b3/data-tests.js) ──
+// Batch 3 (data + text + business) logic assertions for tests/smoke.mjs.
+// Verified locally against js/tools-b3-data.js before delivery.
+await logicCheck("csv-studio", l => {
+  check("b3 csv parse quotes+commas+newlines", JSON.stringify(l.parse('name,note\n"Asha, R.","said ""hi""\nbye"')) === JSON.stringify([["name", "note"], ["Asha, R.", 'said "hi"\nbye']]));
+  check("b3 csv parse crlf", JSON.stringify(l.parse("a,b\r\n1,2\r\n")) === JSON.stringify([["a", "b"], ["1", "2"]]));
+  check("b3 csv summary stats", l.summarize([["a", "b"], ["1", ""], ["x", "2"]]).numericCells === 2 && l.summarize([["a", "b"], ["1", ""], ["x", "2"]]).emptyCells === 1);
+  check("b3 csv stringify quoting", l.stringify([["a", "x,y"]]) === 'a,"x,y"');
+});
+await logicCheck("csv-cleaner", l => check("b3 cleaner trim+dedupe+drop-empty", l("a , b\n 1 , 2 \n 1 , 2 \n,,\n", { trimCells: true, dedupeRows: true, dropEmptyRows: true }) === "a,b\n1,2", l("a , b\n 1 , 2 \n 1 , 2 \n,,\n", { trimCells: true, dedupeRows: true, dropEmptyRows: true })));
+await logicCheck("column-splitter", l => check("b3 column split", l("id,full name\n1,Asha Rao", 1, " ") === "id,full,name\n1,Asha,Rao", l("id,full name\n1,Asha Rao", 1, " ")));
+await logicCheck("column-merger", l => {
+  check("b3 column merge", l("first,last,city\nAsha,Rao,Blr", [0, 1], " ") === "first last,city\nAsha Rao,Blr");
+});
+await logicCheck("column-splitter", l => check("b3 split expands one column into many", l("full name,city\nAsha Rao,Blr", 0, " ") === "full,name,city\nAsha,Rao,Blr", l("full name,city\nAsha Rao,Blr", 0, " ")));
+await logicCheck("sort-filter-data", l => {
+  check("b3 sort numeric desc", l.sort("n,s\na,10\nb,30\nc,20", 1, "desc") === "n,s\nb,30\nc,20\na,10");
+  check("b3 sort text asc", l.sort("n,s\nbanana,1\napple,2", 0, "asc") === "n,s\napple,2\nbanana,1");
+  check("b3 filter contains", l.filter("n,c\na,Blr\nb,Del", "blr") === "n,c\na,Blr");
+});
+await logicCheck("json-validator", l => {
+  const bad = l('{\n  "a": 1,\n}');
+  check("b3 json validate error position", bad.valid === false && bad.error.line === 3 && bad.error.column === 1, JSON.stringify(bad.error));
+  check("b3 json validate ok", l('{"a": [1, 2, {"b": true}]}').valid === true);
+});
+await logicCheck("json-studio", l => check("b3 json paths", JSON.stringify(l.paths('{"a":{"b":1},"c":[true]}')) === JSON.stringify(["$.a.b = 1", "$.c[0] = true"])));
+await logicCheck("json-viewer", l => check("b3 json viewer outline", JSON.stringify(l('{"a":1}')) === JSON.stringify(["$ (object, 1 keys)", "  a: 1 (number)"])));
+await logicCheck("missing-value-analyzer", l => {
+  const r = l("name,email\nAsha,\nRavi,NA\nMeera,m@x.in");
+  check("b3 missing-value counts", r[1].column === "email" && r[1].missing === 2 && r[1].pct === 66.7 && r[0].missing === 0, JSON.stringify(r));
+});
+await logicCheck("csv-validator", l => {
+  check("b3 csv validator row error", l("a,b\n1,2,3").valid === false && l("a,b\n1,2,3").errors.length === 1 && l("a,b\n1,2,3").errors[0].row === 2);
+  check("b3 csv validator ok + quote balance", l("a,b\n1,2").valid === true && l('a,b\n"x,2').valid === false);
+});
+await logicCheck("csv-formatter", l => check("b3 csv formatter delimiter+quoting", l('a,b\n"x,y",2', { delimiter: ";", quoting: "all" }) === '"a";"b"\n"x,y";"2"', l('a,b\n"x,y",2', { delimiter: ";", quoting: "all" })));
+await logicCheck("csv-charts", l => check("b3 chart data values", JSON.stringify(l.data("m,s\nJan,10\nFeb,20", 1).map(d => d.value)) === "[10,20]"));
+await logicCheck("text-cleaner", l => check("b3 text cleaner combined", l("a  b\n\na\n\u201Cx\u201D  \n", { extraSpaces: true, emptyLines: true, duplicateLines: true, smartQuotes: true, trailingSpaces: true }) === 'a b\na\n"x"', l("a  b\n\na\n\u201Cx\u201D  \n", { extraSpaces: true, emptyLines: true, duplicateLines: true, smartQuotes: true, trailingSpaces: true })));
+await logicCheck("markdown-toc-generator", l => check("b3 markdown toc nested", l("# Guide\n\n## Getting Started\n") === "- [Guide](#guide)\n  - [Getting Started](#getting-started)", l("# Guide\n\n## Getting Started\n")));
+await logicCheck("markdown-link-extractor", l => check("b3 markdown links md+bare", JSON.stringify(l("See [Docs](https://a.com/d) and https://b.org/x.")) === JSON.stringify([{ text: "Docs", url: "https://a.com/d" }, { text: "https://b.org/x", url: "https://b.org/x" }]), JSON.stringify(l("See [Docs](https://a.com/d) and https://b.org/x."))));
+await logicCheck("markdown-formatter", l => check("b3 markdown formatter headings+lists", l("#   Title\n* a\n* b") === "# Title\n\n- a\n- b", l("#   Title\n* a\n* b")));
+await logicCheck("simple-bill-generator", l => {
+  const t = l([{ qty: 2, rate: 500 }, { qty: 1, rate: 250 }], 18);
+  check("b3 bill totals with tax", t.subtotal === 1250 && t.tax === 225 && t.total === 1475, JSON.stringify(t));
+});
+await logicCheck("expense-report", l => {
+  const t = l([{ category: "Travel", amount: 300 }, { category: "Food", amount: 200 }, { category: "Travel", amount: 100 }]);
+  check("b3 expense totals by category", t.total === 600 && t.byCategory.Travel === 400 && t.byCategory.Food === 200, JSON.stringify(t));
+});
+await logicCheck("packing-slip-generator", l => check("b3 packing totals", l([{ qty: 4 }, { qty: 2 }]).totalQty === 6 && l([{ qty: 4 }, { qty: 2 }]).lines === 2));
+await logicCheck("timesheet-to-invoice", l => {
+  const t = l([{ hours: 8, rate: 50 }, { hours: 4, rate: 50 }], 10);
+  check("b3 timesheet totals", t.totalHours === 12 && t.subtotal === 600 && t.tax === 60 && t.total === 660, JSON.stringify(t));
+});
+await logicCheck("revenue-calculator", l => {
+  check("b3 revenue price x units", l.revenue(250, 40) === 10000);
+  check("b3 revenue growth projection", JSON.stringify(l.project(100, 100, 10, 3)) === "[10000,11000,12100]", JSON.stringify(l.project(100, 100, 10, 3)));
+});
+await logicCheck("roas-calculator", l => {
+  const r = l(5000, 1000);
+  check("b3 roas + profit", r.roas === 5 && r.roasPct === 500 && r.profit === 4000, JSON.stringify(r));
+});
+await logicCheck("conversion-rate-calculator", l => {
+  check("b3 conversion rate", l.rate(50, 1000) === 5);
+  check("b3 conversion reverse modes", l.conversionsFor(5, 1000) === 50 && l.visitorsFor(50, 5) === 1000);
+});
+await logicCheck("purchase-order-generator", l => check("b3 purchase order totals", l([{ qty: 3, rate: 100 }], 0).total === 300));
+await logicCheck("credit-note-generator", l => check("b3 credit note totals", l([{ qty: 1, rate: 1800 }], 18).total === 2124));
+
+// ── Batch 3 logic assertions (/tmp/b3/dev-tests.js) ──
+// Batch 3 developer logic assertions — paste into tests/smoke.mjs after the Batch 2 block.
+await logicCheck("base64-encoder", l => check("b3 base64 encode", l("hello") === "aGVsbG8=", l("hello")));
+await logicCheck("base64-decoder", l => check("b3 base64 roundtrip", l("aGVsbG8=") === "hello"));
+await logicCheck("url-encoder-tool", l => check("b3 url encode", l("a b&c") === "a%20b%26c", l("a b&c")));
+await logicCheck("url-decoder-tool", l => check("b3 url decode", l("a%20b%26c") === "a b&c"));
+await logicCheck("html-encoder-tool", l => check("b3 html encode", l('<a>&"') === "&lt;a&gt;&amp;&quot;", l('<a>&"')));
+await logicCheck("html-decoder-tool", l => check("b3 html decode", l("&lt;a&gt;&amp;") === "<a>&"));
+await logicCheck("text-binary-converter", l => check("b3 binary roundtrip", l.binaryToText(l.textToBinary("Hi")) === "Hi"));
+await logicCheck("text-octal-converter", l => check("b3 octal roundtrip", l.octalToText(l.textToOctal("Hi")) === "Hi" && l.textToOctal("A") === "101", l.textToOctal("A")));
+await logicCheck("jsonpath-tester", l => { const doc = { store: { book: [{ title: "A", price: 5 }, { title: "B", price: 15 }] } }; check("b3 jsonpath titles", JSON.stringify(l(doc, "$.store.book[*].title")) === '["A","B"]'); check("b3 jsonpath filter", l(doc, "$.store.book[?(@.price > 10)].title")[0] === "B"); check("b3 jsonpath recursive", JSON.stringify(l(doc, "$..title")) === '["A","B"]'); check("b3 jsonpath index", l(doc, "$.store.book[0].price")[0] === 5); });
+await logicCheck("curl-converter", l => { const r = l.parse("curl https://api.example.com/users -H 'Accept: application/json'"); check("b3 curl parse", r.url === "https://api.example.com/users" && r.headers.Accept === "application/json"); check("b3 curl to fetch", l.fetch(r).includes("fetch('https://api.example.com/users'")); check("b3 curl build", l.build({ method: "POST", url: "https://x.com", headers: {}, data: "{}" }).includes("-X POST")); });
+await logicCheck("conventional-commit-builder", l => check("b3 commit builder", l({ type: "feat", scope: "auth", description: "add login" }) === "feat(auth): add login", l({ type: "feat", scope: "auth", description: "add login" })));
+await logicCheck("github-url-parser", l => { const r = l("https://github.com/facebook/react/blob/main/README.md"); check("b3 github parse", r.owner === "facebook" && r.repo === "react" && r.branch === "main" && r.path === "README.md", JSON.stringify(r)); });
+await logicCheck("subnet-splitter-tool", l => { const r = l("192.168.1.0/24", 4); check("b3 subnet split", r.subnets.length === 4 && r.subnets[0] === "192.168.1.0/26" && r.subnets[1] === "192.168.1.64/26", JSON.stringify(r)); });
+await logicCheck("ip-range-to-cidr", l => check("b3 range to cidr", JSON.stringify(l("192.168.1.0", "192.168.1.255")) === '["192.168.1.0/24"]', JSON.stringify(l("192.168.1.0", "192.168.1.255"))));
+await logicCheck("ipv6-calculator-tool", l => { check("b3 ipv6 expand", l.expand("2001:db8::1") === "2001:0db8:0000:0000:0000:0000:0000:0001", l.expand("2001:db8::1")); check("b3 ipv6 compress", l.compress("2001:0db8:0000:0000:0000:0000:0000:0001") === "2001:db8::1", l.compress("2001:0db8:0000:0000:0000:0000:0000:0001")); check("b3 ipv6 loopback type", l.info("::1").type === "Loopback"); });
+await logicCheck("ip-address-converter", l => check("b3 ip convert", l.convert("192.168.1.1").integer === 3232235777 && l.fromInteger(3232235777) === "192.168.1.1"));
+await logicCheck("toml-json-converter", l => { const j = JSON.parse(l.toJson('title = "Demo"\nport = 8080\n')); check("b3 toml parse", j.title === "Demo" && j.port === 8080); const back = l.parse(l.fromJson('{"a":1,"b":"x"}')); check("b3 toml roundtrip", back.a === 1 && back.b === "x"); });
+await logicCheck("graphql-formatter", l => { check("b3 graphql format", l.format("query{user{id}}").includes("user")); check("b3 graphql minify", !/\n/.test(l.minify("query {\n user {\n id\n }\n}")), l.minify("query {\n user {\n id\n }\n}")); });
+await logicCheck("visual-cron-builder", l => check("b3 cron builder", l({ minute: "30", hour: "9", dom: "", month: "", dow: "1" }).expr === "30 9 * * 1", l({ minute: "30", hour: "9", dom: "", month: "", dow: "1" }).expr));
+await logicCheck("ai-token-counter", l => check("b3 token estimate", l.estimate("Hello world, this is a test prompt.", "gpt").tokens > 0));
+await logicCheck("env-validator-tool", l => { const r = l.parse("GOOD=1\nBAD LINE\nGOOD=2\n"); check("b3 env validator", r.errors.length >= 2, JSON.stringify(r.errors)); const d = l.diff("A=1\nB=2\n", "A=1\nC=3\n"); check("b3 env diff", d.added.includes("C") && d.removed.includes("B")); });
+await logicCheck("jsonld-generator", l => { const r = l("Article", { headline: "Hello" }); check("b3 jsonld shape", r["@context"] === "https://schema.org" && r["@type"] === "Article" && r.headline === "Hello"); });
+await logicCheck("meta-tag-previewer", l => check("b3 meta tags", l({ title: "T", description: "D", url: "https://x.com", image: "" }).includes('<meta property="og:title" content="T">')));
+await logicCheck("unix-timestamp-tool", l => check("b3 timestamp", l(0).iso === "1970-01-01T00:00:00.000Z" && l(1765000000).ms === 1765000000000));
+await logicCheck("yaml-formatter-tool", l => check("b3 yaml format", l.format("name:  Asha").includes("name: Asha"), l.format("name:  Asha")));
+await logicCheck("user-agent-inspector", l => { const r = l("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"); check("b3 ua parse", r.browser === "Google Chrome" && r.device === "Desktop", JSON.stringify(r)); });
+await logicCheck("json-to-sql-insert", l => check("b3 json to sql", l('[{"id":1,"name":"Asha"}]', "users") === "INSERT INTO users (id, name) VALUES (1, 'Asha');", l('[{"id":1,"name":"Asha"}]', "users")));
+await logicCheck("sql-insert-generator", l => check("b3 sql insert gen", l("users", ["id", "name"], [[1, "Asha"]]).includes("'Asha'")));
+await logicCheck("mock-csv-generator", l => check("b3 mock csv", l([{ name: "id", type: "id" }, { name: "city", type: "city" }], 3, 42).split("\n").length === 4));
+await logicCheck("regex-splitter-tool", l => check("b3 regex split", JSON.stringify(l("a, b,c", "\\s*,\\s*")) === '["a","b","c"]'));
+await logicCheck("jwt-signer-tool", l => { check("b3 jwt b64url", l.b64urlEncode('{"alg":"HS256"}').indexOf("=") < 0); check("b3 jwt header", typeof l.headerB64() === "string" && l.headerB64().length > 5); });
+await logicCheck("ai-prompt-cleaner", l => check("b3 prompt cleaner", l("hello\u200B   world") === "hello world", JSON.stringify(l("hello\u200B   world"))));
+await logicCheck("tailwind-color-scale", l => { const s = l.scale("#0EA5E9"); check("b3 tailwind scale", !!s[50] && !!s[500] && !!s[950] && s.base === "#0EA5E9", JSON.stringify(s)); });
+await logicCheck("wcag-contrast-matrix", l => check("b3 contrast matrix", l.matrix(["#000000", "#FFFFFF"])[0][1].ratio === 21));
+await logicCheck("markdown-table-generator", l => check("b3 md table", l.fromGrid([["Name", "City"], ["Asha", "Pune"]]).includes("| --- | --- |")));
+await logicCheck("har-analyzer-tool", l => { const har = JSON.stringify({ log: { entries: [{ request: { url: "https://a.com/x", method: "GET" }, response: { status: 200, content: { size: 100 }, headersSize: 0 }, time: 50 }] } }); const r = l(har); check("b3 har analyze", r.count === 1 && r.statusCounts[200] === 1 && r.slowest[0].domain === "a.com", JSON.stringify(r)); });
+await logicCheck("webp-avif-bandwidth-calculator", l => check("b3 bandwidth", l({ originalKB: 100, modernKB: 40, imagesPerPage: 10, pageviews: 1000 }).savedKB === 600000));
+await logicCheck("svg-to-jsx-converter", l => check("b3 svg jsx", l('<svg stroke-width="2" class="i"></svg>').includes("strokeWidth") && l('<svg stroke-width="2"></svg>').includes("export default function")));
+await logicCheck("robots-txt-generator", l => check("b3 robots", l({ Googlebot: true, GPTBot: false }, []).includes("User-agent: GPTBot")));
+await logicCheck("css-grid-generator", l => check("b3 css grid", l({ cols: 3, rows: 2, gap: 12 }).includes("repeat(3, 1fr)")));
+await logicCheck("ascii-table-tool", l => check("b3 ascii row", l(65).char === "A" && l(65).hex === "41" && l(97).dec === 97));
+
+// ── Batch 3 logic assertions (/tmp/b3/imga-tests.js) ──
+await logicCheck("photo-editor", l => { const d = { data: new Uint8ClampedArray([100, 100, 100, 255]), width: 1, height: 1 }; l(d, { brightness: 10 }); check("b3 photo editor brightness", d.data[0] === 110 && d.data[1] === 110); });
+await logicCheck("image-metadata", l => check("b3 metadata mean", l({ data: new Uint8ClampedArray([255, 0, 0, 255]), width: 1, height: 1 }).meanHex === "#FF0000"));
+await logicCheck("remove-image-metadata", l => { const d = { data: new Uint8ClampedArray([9, 8, 7, 255]), width: 1, height: 1 }; const o = l(d); check("b3 strip metadata copy", o.stripped === true && o.data !== d.data && o.data[0] === 9); });
+await logicCheck("image-optimizer", l => check("b3 optimizer smallest", l([{ label: "PNG", bytes: 900 }, { label: "WebP q60", bytes: 200 }]).best.label === "WebP q60"));
+await logicCheck("screenshot-studio", l => { const r = l({ width: 100, height: 50 }, { padding: 32 }); check("b3 screenshot layout", r.width === 182 && r.height === 168, JSON.stringify(r)); });
+await logicCheck("pixelate-image-area", l => { const d = { data: new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255]), width: 2, height: 1 }; l(d, null, 2); check("b3 pixelate area averages block", d.data[0] === 128 && d.data[4] === 128, String(d.data[0])); });
+await logicCheck("image-splitter", l => { const t = l({ width: 101, height: 51 }, { rows: 2, cols: 2 }); check("b3 splitter tiles", t.length === 4 && t[3].w === 51 && t[3].h === 26); });
+await logicCheck("image-combiner", l => { const r = l([{ w: 10, h: 20 }, { w: 30, h: 5 }], "horizontal"); check("b3 combiner layout", r.width === 40 && r.height === 20); });
+await logicCheck("contact-sheet-maker", l => { const r = l(6, { cols: 3 }); check("b3 contact sheet layout", r.rows === 2 && r.width === 720 && r.height === 404, JSON.stringify(r)); });
+await logicCheck("color-extractor", l => check("b3 colour extractor top", l({ data: new Uint8ClampedArray([255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255]), width: 3, height: 1 })[0].hex === "#FF0000"));
+await logicCheck("palette-from-image", l => check("b3 palette from image", l({ data: new Uint8ClampedArray([255, 0, 0, 255, 0, 0, 255, 255]), width: 2, height: 1 }).includes("#FF0000")));
+await logicCheck("image-compare", l => { const r = l({ data: new Uint8ClampedArray([0, 0, 0, 255]), width: 1, height: 1 }, { data: new Uint8ClampedArray([255, 0, 0, 255]), width: 1, height: 1 }); check("b3 compare diff", r.sameSize === true && r.diffPercent === 100); });
+await logicCheck("image-filters", l => { const d = { data: new Uint8ClampedArray([100, 100, 100, 255]), width: 1, height: 1 }; l(d, "warm"); check("b3 filter warm", d.data[0] === 118 && d.data[2] === 84); });
+await logicCheck("image-effects", l => { const d = { data: new Uint8ClampedArray([10, 0, 0, 255, 40, 0, 0, 255]), width: 2, height: 1 }; l(d, "mirror"); check("b3 effect mirror", d.data[4] === 10); });
+await logicCheck("duotone-effect", l => { const d = { data: new Uint8ClampedArray([0, 0, 0, 255]), width: 1, height: 1 }; l(d, "#1B2A4A", "#F5D67B"); check("b3 duotone shadow tone", d.data[0] === 27 && d.data[1] === 42 && d.data[2] === 74); });
+await logicCheck("posterize-image", l => { const d = { data: new Uint8ClampedArray([128, 100, 30, 255]), width: 1, height: 1 }; l(d, 2); check("b3 posterize levels", d.data[0] === 255 && d.data[1] === 0); });
+await logicCheck("edge-detection", l => { const d = { data: new Uint8ClampedArray([0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255, 255]), width: 3, height: 1 }; l(d); check("b3 sobel edge fires", d.data[4] === 255, String(d.data[4])); });
+await logicCheck("photo-pencil-sketch", l => { const d = { data: new Uint8ClampedArray([255, 255, 255, 255]), width: 1, height: 1 }; l(d); check("b3 sketch white stays white", d.data[0] === 255); });
+await logicCheck("colorize-image", l => { const d = { data: new Uint8ClampedArray([0, 0, 0, 255]), width: 1, height: 1 }; l(d, "#20304F", "#C96F2E", "#F7E8C3"); check("b3 colorize shadow stop", d.data[0] === 32 && d.data[1] === 48 && d.data[2] === 79); });
+await logicCheck("vignette-effect", l => { const px = []; for (let i = 0; i < 9; i++) px.push(200, 200, 200, 255); const d = { data: new Uint8ClampedArray(px), width: 3, height: 3 }; l(d, 1); check("b3 vignette corners dark centre brighter", d.data[0] === 0 && d.data[16] > d.data[0], d.data[0] + "/" + d.data[16]); });
+await logicCheck("film-grain", l => { const a = { data: new Uint8ClampedArray([100, 100, 100, 255]), width: 1, height: 1 }; const b = { data: new Uint8ClampedArray([100, 100, 100, 255]), width: 1, height: 1 }; l(a, 24, 42); l(b, 24, 42); check("b3 grain deterministic seed", a.data[0] === b.data[0] && a.data[0] !== 100, String(a.data[0])); });
+await logicCheck("blur-image", l => { const d = { data: new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255]), width: 2, height: 1 }; l(d, 1); check("b3 box blur mixes neighbours", d.data[0] >= 127 && d.data[0] <= 128, String(d.data[0])); });
+await logicCheck("gamma-correction", l => { const d = { data: new Uint8ClampedArray([64, 64, 64, 255]), width: 1, height: 1 }; l(d, 2); check("b3 gamma brightens", d.data[0] > 120 && d.data[0] < 135, String(d.data[0])); });
+await logicCheck("hue-shift", l => { const d = { data: new Uint8ClampedArray([255, 0, 0, 255]), width: 1, height: 1 }; l(d, 120); check("b3 hue shift red to green", d.data[1] === 255 && d.data[0] === 0, Array.from(d.data).join(",")); });
+await logicCheck("solarize-image", l => { const d = { data: new Uint8ClampedArray([200, 10, 10, 255]), width: 1, height: 1 }; l(d, 128); check("b3 solarize inverts bright only", d.data[0] === 55 && d.data[1] === 10); });
+await logicCheck("color-blindness-simulator", l => { const d = { data: new Uint8ClampedArray([255, 0, 0, 255]), width: 1, height: 1 }; l(d, "deuteranopia"); check("b3 deuteranopia matrix", d.data[0] === 159 && d.data[1] === 178, Array.from(d.data).join(",")); });
+await logicCheck("image-viewer", l => { const r = l({ width: 100, height: 50 }, 2); check("b3 viewer zoom dims", r.width === 200 && r.height === 100); });
+await logicCheck("image-flipper", l => { const d = { data: new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255]), width: 2, height: 1 }; l(d, "horizontal"); check("b3 flipper swaps sides", d.data[0] === 40 && d.data[4] === 10); });
+await logicCheck("image-border-frame", l => { const o = l({ data: new Uint8ClampedArray(16).fill(255), width: 2, height: 2 }, 2, "#000000"); check("b3 border grows canvas", o.width === 6 && o.height === 6 && o.data[0] === 0); });
+await logicCheck("rounded-corners-image", l => { const px = []; for (let i = 0; i < 100; i++) px.push(255, 255, 255, 255); const d = { data: new Uint8ClampedArray(px), width: 10, height: 10 }; l(d, 5); check("b3 rounded corner transparent", d.data[3] === 0 && d.data[(5 * 10 + 5) * 4 + 3] === 255); });
+await logicCheck("circle-crop", l => { const px = []; for (let i = 0; i < 16; i++) px.push(255, 255, 255, 255); const d = { data: new Uint8ClampedArray(px), width: 4, height: 4 }; l(d); check("b3 circle crop corner transparent", d.data[3] === 0); });
+
+// ── Batch 3 logic assertions (/tmp/b3/imgb-tests.js) ──
+// Batch 3 (imgb) logic assertions — paste into tests/smoke.mjs logic section.
+await logicCheck("gif-maker", l => check("b3 gif header", String.fromCharCode.apply(null, Array.prototype.slice.call(l.encode(2, 2, [new Uint8Array([0, 85, 170, 255])], 10), 0, 6)) === "GIF89a"));
+await logicCheck("gif-maker", l => check("b3 gif trailer + size", (function () { var g = l.encode(2, 2, [new Uint8Array([0, 85, 170, 255])], 10); return g[g.length - 1] === 0x3B && g.length > 800; })()));
+await logicCheck("gif-maker", l => check("b3 gif quantize", l.quantize(255, 0, 0) === 224 && l.quantize(0, 0, 255) === 3 && l.palette().length === 768));
+await logicCheck("image-to-ico", l => check("b3 ico header", (function () { var ico = l([{ size: 16, bytes: new Uint8Array([9, 9, 9]) }, { size: 32, bytes: new Uint8Array([1, 2]) }]); return ico[0] === 0 && ico[2] === 1 && (ico[4] | (ico[5] << 8)) === 2; })()));
+await logicCheck("image-to-ico", l => check("b3 ico entries + length", (function () { var ico = l([{ size: 16, bytes: new Uint8Array([9, 9, 9]) }, { size: 256, bytes: new Uint8Array([1]) }]); return ico[6] === 16 && ico[22] === 0 && ico.length === 6 + 32 + 3 + 1; })()));
+await logicCheck("remove-solid-background", l => check("b3 chroma key clears match", (function () { var px = { data: new Uint8ClampedArray([0, 255, 0, 255, 10, 10, 10, 255]) }; var n = l(px, { r: 0, g: 255, b: 0 }, 40); return n === 1 && px.data[3] === 0 && px.data[7] === 255; })()));
+await logicCheck("remove-white-background", l => check("b3 white removal", (function () { var px = { data: new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]) }; var n = l(px, 40); return n === 1 && px.data[3] === 0 && px.data[7] === 255; })()));
+await logicCheck("signature-extractor", l => check("b3 signature keeps ink only", (function () { var px = { data: new Uint8ClampedArray([20, 20, 20, 255, 250, 250, 250, 255]) }; var n = l(px, 180); return n === 1 && px.data[3] > 0 && px.data[7] === 0; })()));
+await logicCheck("green-screen-remover", l => check("b3 green key + spill", (function () { var px = { data: new Uint8ClampedArray([0, 255, 0, 255, 100, 130, 90, 255]) }; var n = l(px, 30); return n === 1 && px.data[3] === 0 && px.data[5] <= 100; })()));
+await logicCheck("image-to-ascii-art", l => check("b3 ascii dimensions + ramp", (function () { var px = { width: 4, height: 2, data: new Uint8ClampedArray(32) }; var art = l(px, 4); var lines = art.split("\n"); return lines.length === 1 && lines[0] === "@@@@"; })()));
+await logicCheck("image-to-ascii-art", l => check("b3 ascii white is blank", (function () { var px = { width: 2, height: 2, data: new Uint8ClampedArray(16).fill(255) }; return l(px, 2).trim() === ""; })()));
+await logicCheck("sprite-sheet-generator", l => check("b3 sprite layout", (function () { var s = l(5, 2, 10, 10, 0); return s.sheetWidth === 20 && s.sheetHeight === 30 && s.positions.length === 5 && s.positions[4].x === 0 && s.positions[4].y === 20; })()));
+await logicCheck("batch-crop-to-ratio", l => check("b3 crop rect 16:9", (function () { var r = l(100, 100, 16, 9); return r.width === 100 && r.height === 56 && r.x === 0 && r.y === 22; })()));
+await logicCheck("batch-rotate-images", l => check("b3 rotated bounds swap", l(100, 50, 90).width === 50 && l(100, 50, 90).height === 100 && l(100, 50, 180).width === 100));
+await logicCheck("add-caption-to-image", l => check("b3 caption layout bottom", (function () { var c = l(200, 100, "Hi", "bottom", 20); return c.canvasHeight === 138 && c.bandY === 100 && c.textY === 119 && c.imageY === 0; })()));
+await logicCheck("jpg-to-png", l => check("b3 conv jpg->png config", l.from === "jpeg" && l.to === "png" && l.mime === "image/png" && l.ext === "png" && l.needsBg === false));
+await logicCheck("png-to-jpg", l => check("b3 conv png->jpg needs bg", l.from === "png" && l.to === "jpeg" && l.mime === "image/jpeg" && l.needsBg === true));
+await logicCheck("avif-to-png", l => check("b3 conv avif->png config", l.from === "avif" && l.to === "png" && l.ext === "png"));
+await logicCheck("batch-image-converter", l => check("b3 conv webp pair via config fn", l("webp-to-jpg").mime === "image/jpeg" && l("gif-to-png").from === "gif"));
+await logicCheck("stitch-screenshots-vertical", l => check("b3 stitch vertical layout", (function () { var s = l([{ width: 10, height: 5 }, { width: 8, height: 7 }], 2); return s.width === 10 && s.height === 14 && s.offsets[1].y === 7; })()));
+await logicCheck("stitch-images-side-by-side", l => check("b3 stitch horizontal layout", (function () { var s = l([{ width: 10, height: 5 }, { width: 8, height: 7 }], 0); return s.width === 18 && s.height === 7 && s.offsets[1].x === 10; })()));
+await logicCheck("batch-image-processor", l => check("b3 fit size keeps ratio", l(2000, 1000, 1200, 0).width === 1200 && l(2000, 1000, 1200, 0).height === 600 && l(100, 50, 0, 0).width === 100));
+await logicCheck("meme-generator", l => check("b3 meme wrap uppercases", JSON.stringify(l("hello brave new world", 11)) === JSON.stringify(["HELLO BRAVE", "NEW WORLD"])));
+await logicCheck("app-icon-generator", l => check("b3 app icon sizes include pwa pair", l().indexOf(192) !== -1 && l().indexOf(512) !== -1 && l().length === 10));
+
+// ── Batch 3 logic assertions (/tmp/b3/pdf-tests.js) ──
+// ToolKaro Batch 3 — PDF pure-logic assertions.
+// Drop into tests/smoke.mjs alongside the other logic checks; uses the
+// logicCheck(id, fn) helper pattern (logic passed in as `l`, assert with check()).
+
+await logicCheck("reorder-pdf-pages", l => check("b3 reorder parses order", JSON.stringify(l("3,1,2", 3)) === "[2,0,1]"));
+await logicCheck("reorder-pdf-pages", l => check("b3 reorder rejects out-of-range", (() => { try { l("9", 3); return false; } catch (e) { return true; } })()));
+await logicCheck("extract-odd-even-pages", l => check("b3 odd pages of 6", JSON.stringify(l(6, "odd")) === "[0,2,4]"));
+await logicCheck("extract-odd-even-pages", l => check("b3 even pages of 6", JSON.stringify(l(6, "even")) === "[1,3,5]"));
+await logicCheck("extract-odd-even-pages", l => check("b3 even pages of 1 is empty", JSON.stringify(l(1, "even")) === "[]"));
+await logicCheck("duplicate-pdf-pages", l => check("b3 duplicate plan repeats in place", JSON.stringify(l([0, 2], 3)) === "[0,0,0,2,2,2]"));
+await logicCheck("pdf-booklet-maker", l => check("b3 booklet order for 8 pages", JSON.stringify(l(8)) === "[8,1,2,7,6,3,4,5]"));
+await logicCheck("pdf-booklet-maker", l => check("b3 booklet order pads 5 pages to 8 slots", JSON.stringify(l(5)) === "[0,1,2,0,0,3,4,5]"));
+await logicCheck("pdf-booklet-maker", l => check("b3 booklet order for 4 pages", JSON.stringify(l(4)) === "[4,1,2,3]"));
+await logicCheck("merge-front-back-scans", l => check("b3 interleave reverses backs", JSON.stringify(l(3, 3).map(s => (s.src === 0 ? "F" : "B") + (s.page + 1))) === '["F1","B3","F2","B2","F3","B1"]'));
+await logicCheck("merge-front-back-scans", l => check("b3 interleave with missing back", JSON.stringify(l(2, 1).map(s => (s.src === 0 ? "F" : "B") + (s.page + 1))) === '["F1","B1","F2"]'));
+await logicCheck("pdf-version-checker", l => check("b3 version parse 1.7", l("%PDF-1.7\n%âãÏÓ\n") === "1.7"));
+await logicCheck("pdf-version-checker", l => check("b3 version parse rejects junk", l("not a pdf at all") === null));
+await logicCheck("pdf-structure-inspector", l => check("b3 header parse flags linearized + version", (() => { const h = l("%PDF-1.4\n1 0 obj<</Linearized 1.0>>endobj"); return h.version === "1.4" && h.linearized === true && h.hasEncrypt === false; })()));
+await logicCheck("n-up-pdf", l => check("b3 n-up 4 grid maths", (() => { const lay = l(4, 612, 792, 612, 792, 0, 0); return lay.cols === 2 && lay.rows === 2 && lay.cells.length === 4 && Math.abs(lay.scale - 0.5) < 1e-9; })()));
+await logicCheck("n-up-pdf", l => check("b3 n-up first cell sits top-left", (() => { const lay = l(4, 612, 792, 612, 792, 0, 0); return lay.cells[0].x === 0 && lay.cells[0].y === 396; })()));
+await logicCheck("n-up-pdf", l => check("b3 n-up rejects 3", (() => { try { l(3, 612, 792, 612, 792, 0, 0); return false; } catch (e) { return true; } })()));
+await logicCheck("pdf-word-counter", l => check("b3 word count", (() => { const c = l("Hello world. Hello again, world!"); return c.words === 5 && c.charsNoSpaces === 28; })()));
+await logicCheck("pdf-word-counter", l => check("b3 word count empty", l("").words === 0 && l("   ").words === 0));
+await logicCheck("pdf-page-size-orientation", l => check("b3 A4 size maths", (() => { const i = l(595.28, 841.89); return i.mm.w === 210 && i.mm.h === 297 && i.orientation === "portrait" && i.inches.w === 8.27; })()));
+await logicCheck("pdf-page-size-orientation", l => check("b3 landscape detection", l(842, 595).orientation === "landscape"));
+await logicCheck("bates-numbering", l => check("b3 bates zero-pads", l("CASE-", 1, 6, 0) === "CASE-000001" && l("CASE-", 1, 6, 41) === "CASE-000042"));
+await logicCheck("crop-pdf", l => check("b3 crop box maths", (() => { const b = l(612, 792, { top: 36, right: 36, bottom: 36, left: 36 }); return b.x === 36 && b.y === 36 && b.width === 540 && b.height === 720; })()));
+await logicCheck("crop-pdf", l => check("b3 crop box rejects over-crop", (() => { try { l(100, 100, { top: 60, right: 0, bottom: 60, left: 0 }); return false; } catch (e) { return true; } })()));
+await logicCheck("resize-pdf-pages", l => check("b3 fit scale", Math.abs(l(612, 792, 306, 792) - 0.5) < 1e-9 && l(100, 100, 400, 200) === 2));
+await logicCheck("pdf-color-space-inspector", l => check("b3 colour spaces scanned", (() => { const f = l("x /DeviceRGB y /DeviceCMYK z /DeviceRGB"); return f.DeviceRGB === 2 && f.DeviceCMYK === 1 && !("ICCBased" in f); })()));
+await logicCheck("compare-pdfs", l => check("b3 text diff counts", (() => { const d = l("a\nb\nc", "a\nx\nc"); return d.onlyInA === 1 && d.onlyInB === 1 && d.identical === false; })()));
+await logicCheck("markdown-to-pdf", l => check("b3 markdown strip", l.stripMarkdown("## Hi **there** `code`") === "Hi there code"));
+await logicCheck("markdown-to-pdf", l => check("b3 markdown blocks", (() => { const b = l.mdToBlocks("# Title\n\n- one\n- two"); return b[0].type === "h1" && b[1].type === "li" && b.length === 3; })()));
+await logicCheck("html-to-pdf", l => check("b3 html blocks", (() => { const b = l("<h1>Head</h1><p>Para text</p><ul><li>Item</li></ul>"); return b[0].type === "h1" && b[0].text === "Head" && b.some(x => x.type === "li" && x.text === "Item"); })()));
+await logicCheck("pdf-to-html", l => check("b3 pages to html", l(["Hello world", ""]).includes("<h2>Page 1</h2>") && l(["Hello world", ""]).includes("Hello world") && l(["x", "y"]).includes("<h2>Page 2</h2>")));
+await logicCheck("compress-pdf", l => check("b3 compress dpi scale", l.dpiScale(144) === 2 && l.dpiScale(72) === 1));
+
+// ── Batch 3 logic assertions (/tmp/b3/util-tests.js) ──
+// Batch 3 (utilities + file) logic assertions — drop into tests/smoke.mjs
+// alongside the other logicCheck blocks. All values verified against
+// known answers (published barcode check digits, fixed-clock maths).
+await logicCheck("ean13-barcode", l => { check("b3 ean13 check digit", l.checkDigit("400638133393") === 1, String(l.checkDigit("400638133393"))); check("b3 ean13 validate", l.validate("4006381333931") === true && l.validate("4006381333932") === false); check("b3 ean13 encode", l.encode("4006381333931").length === 95 && l.encode("4006381333931").startsWith("101")); });
+await logicCheck("upc-barcode", l => { check("b3 upc check digit", l.checkDigit("03600024145") === 7, String(l.checkDigit("03600024145"))); check("b3 upc validate", l.validate("036000241457") === true && l.validate("036000241458") === false); check("b3 upc encode", l.encode("036000241457").length === 95); });
+await logicCheck("time-calculator", l => { check("b3 time toSeconds", l.toSeconds(1, 30, 15) === 5415); check("b3 time format negative", l.format(-3661) === "-1:01:01", l.format(-3661)); check("b3 time add/subtract", l.add(3600, 1800) === 5400 && l.subtract(3600, 5400) === -1800); });
+await logicCheck("timezone-converter", l => { check("b3 tz kolkata", l("2026-01-15T12:00:00Z", "Asia/Kolkata").includes("17:30"), l("2026-01-15T12:00:00Z", "Asia/Kolkata")); check("b3 tz utc", l("2026-01-15T12:00:00Z", "UTC").includes("12:00")); });
+await logicCheck("weighted-average", l => check("b3 weighted average", l([80, 90], [3, 1]) === 82.5, String(l([80, 90], [3, 1]))));
+await logicCheck("modulo-calculator", l => check("b3 modulo negatives", l(-7, 3) === 2 && l(7, -3) === -2 && l(7, 3) === 1));
+await logicCheck("exponent-root-calculator", l => check("b3 exponent and root", l(2, 10) === 1024 && Math.abs(l.root(27, 3) - 3) < 1e-9));
+await logicCheck("scientific-calculator", l => { check("b3 sci precedence", l("2+3*4") === 14 && l("(1+2)*(3+4)") === 21); check("b3 sci functions", l("sqrt(16)+2^3") === 12 && l("5!") === 120); });
+await logicCheck("wifi-qr-code", l => check("b3 wifi payload", l({ ssid: "Home;Net", password: "p@ss", security: "WPA" }) === "WIFI:T:WPA;S:Home\\;Net;P:p@ss;;", l({ ssid: "Home;Net", password: "p@ss", security: "WPA" })));
+await logicCheck("contact-qr-code", l => { const v = l({ name: "Asha Rao", phone: "+919999999999" }); check("b3 vcard format", v.startsWith("BEGIN:VCARD\r\nVERSION:3.0") && v.includes("FN:Asha Rao") && v.includes("END:VCARD"), v); });
+await logicCheck("iso8601-formatter", l => { const r = l("2026-01-15T10:30:00.000Z"); check("b3 iso8601 output", r.iso === "2026-01-15T10:30:00.000Z" && r.unixSeconds === 1768473000 && r.dayOfYear === 15, JSON.stringify(r)); });
+await logicCheck("relative-time", l => { const now = new Date("2026-06-15T12:00:00Z"); check("b3 relative future", l.format(new Date(now.getTime() + 3 * 86400000), now) === "in 3 days", l.format(new Date(now.getTime() + 3 * 86400000), now)); check("b3 relative past", l.format(new Date(now.getTime() - 2 * 3600000), now) === "2 hours ago"); check("b3 relative parse", l.parseRelative("in 3 days", now).getTime() === now.getTime() + 3 * 86400000 && l.parseRelative("2 hours ago", now).getTime() === now.getTime() - 7200000); });
+await logicCheck("duration-calculator", l => { const r = l("2026-01-01T00:00:00Z", "2026-01-03T00:00:00Z"); check("b3 duration maths", r.days === 2 && r.hours === 48 && r.seconds === 172800, JSON.stringify(r)); });
+await logicCheck("golden-ratio-calculator", l => { const r = l(100); check("b3 golden ratio", Math.abs(r.larger - 161.803) < 0.01 && Math.abs(r.smaller - 61.803) < 0.01 && Math.abs(r.phi - 1.618034) < 1e-6, JSON.stringify(r)); });
+await logicCheck("viewport-unit-calculator", l => { const r = l(100, 1000, 500); check("b3 viewport units", r.vw === 10 && r.vh === 20 && r.vmin === 20 && r.vmax === 10 && l.toPx(10, "vw", 1000, 500) === 100, JSON.stringify(r)); });
+await logicCheck("random-picker", l => { check("b3 picker seeded rng", JSON.stringify(l.shuffle([1, 2, 3, 4, 5], l.makeRng(42))) === JSON.stringify(l.shuffle([1, 2, 3, 4, 5], l.makeRng(42)))); check("b3 picker zero rng shuffle", JSON.stringify(l.shuffle([1, 2, 3], () => 0)) === "[2,3,1]", JSON.stringify(l.shuffle([1, 2, 3], () => 0))); });
+await logicCheck("random-color-generator", l => check("b3 random color stub rng", l.generate(() => 0).hex === "#000000" && l.generate(() => 0.999).hex === "#FFFFFF" && l.palette(3, () => 0).length === 3));
+await logicCheck("random-name-generator", l => check("b3 random names stub rng", l(3, "female", () => 0).join("|") === "Aanya Sharma|Aanya Sharma|Aanya Sharma", l(3, "female", () => 0).join("|")));
+await logicCheck("unit-price-comparison", l => { const r = l([{ name: "A", price: 100, qty: 10 }, { name: "B", price: 90, qty: 10 }]); check("b3 unit price ranking", r[0].name === "B" && r[0].best === true && r[1].vsBestPct === 11.1, JSON.stringify(r)); });
+await logicCheck("resolution-calculator", l => { const r = l(1920, 1080); check("b3 resolution", r.pixels === 2073600 && r.aspect === "16:9" && r.megapixels === 2.07, JSON.stringify(r)); });
+await logicCheck("dpi-print-size", l => check("b3 dpi print size", l.printSize(3000, 300).inches === 10 && Math.abs(l.printSize(3000, 300).cm - 25.4) < 1e-9 && l.pixels(10, 300) === 3000));
+await logicCheck("grid-8px-calculator", l => check("b3 8px snap and scale", l.snap(37) === 40 && l.snap(37, "floor") === 32 && JSON.stringify(l.scale(3)) === "[0,8,16,24]"));
+await logicCheck("pomodoro-timer", l => check("b3 pomodoro phases", l.format(1500) === "25:00" && l.nextPhase("work", 1) === "shortBreak" && l.nextPhase("work", 4) === "longBreak" && l.nextPhase("shortBreak", 1) === "work"));
+await logicCheck("qr-code-scanner", l => { const c = l.capabilities(); check("b3 scanner capabilities shape", typeof c.barcodeDetector === "boolean" && c.any === (c.barcodeDetector || c.camera) && l.extractValue({ rawValue: "hello" }) === "hello"); });
+await logicCheck("file-type-detector", l => { check("b3 detect png", l.detect([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "x.png").type === "PNG image"); check("b3 detect extension mismatch", l.detect([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A], "x.jpg").match === false); });
+await logicCheck("file-size-analyzer", l => { const r = l([{ name: "a.txt", size: 100 }, { name: "b.txt", size: 300 }, { name: "c.png", size: 200 }]); check("b3 size analyzer", r.total === 600 && r.largest.name === "b.txt" && r.byType.txt.count === 2, JSON.stringify(r)); });
+await logicCheck("batch-rename", l => check("b3 batch rename tokens", l.applyPattern("photo.jpg", "img-{n:3}{ext}", 7, "2026-06-15") === "img-007.jpg" && l.buildMap(["a.txt", "b.txt"], "{name}-{n}{ext}", 1, "2026-06-15")[1].to === "b-2.txt", l.applyPattern("photo.jpg", "img-{n:3}{ext}", 7, "2026-06-15")));
+await logicCheck("folder-overview", l => { const r = l([{ path: "root/a/b.txt", size: 10 }, { path: "root/c.txt", size: 20 }]); check("b3 folder overview", r.count === 2 && r.total === 30 && r.maxDepth === 2 && r.folderCount === 2, JSON.stringify(r)); });
+await logicCheck("archive-browser", l => check("b3 archive filter and summary", l.filterEntries([{ name: "a.txt" }, { name: "b.png" }], "png").length === 1 && l.summarize([{ name: "a", size: 10, dir: false }, { name: "d", dir: true }]).files === 1));
+await logicCheck("hex-viewer", l => { check("b3 hex dump line", l.dump([72, 105, 33], 0, 1).startsWith("00000000  48 69 21") && l.dump([72, 105, 33], 0, 1).includes("|Hi!|"), l.dump([72, 105, 33], 0, 1)); check("b3 hex paging", l.pageCount(1024, 32) === 2); });
+
 console.log("\n── Per-category render results ──");
 for (const c of catalog.categories) {
   const r = catResults[c.slug] || { pass: 0, total: 0 };

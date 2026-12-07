@@ -605,1292 +605,3599 @@
    "name": "ATS Resume Checker"
   },
   {
-   "id": "remove-empty-lines",
-   "name": "Remove Empty Lines",
    "cat": "text",
    "desc": "Remove Empty Lines — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "remove empty lines remove empty lines"
+   "id": "remove-empty-lines",
+   "kw": "remove empty lines remove empty lines",
+   "name": "Remove Empty Lines"
   },
   {
-   "id": "trim-lines",
-   "name": "Trim Lines",
    "cat": "text",
    "desc": "Trim Lines — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "trim lines trim lines"
+   "id": "trim-lines",
+   "kw": "trim lines trim lines",
+   "name": "Trim Lines"
   },
   {
-   "id": "remove-extra-spaces",
-   "name": "Remove Extra Spaces",
    "cat": "text",
    "desc": "Remove Extra Spaces — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "remove extra spaces remove extra spaces"
+   "id": "remove-extra-spaces",
+   "kw": "remove extra spaces remove extra spaces",
+   "name": "Remove Extra Spaces"
   },
   {
-   "id": "strip-html-tags",
-   "name": "Strip HTML Tags",
    "cat": "text",
    "desc": "Strip HTML Tags — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "strip html tags strip html tags"
+   "id": "strip-html-tags",
+   "kw": "strip html tags strip html tags",
+   "name": "Strip HTML Tags"
   },
   {
-   "id": "add-line-numbers",
-   "name": "Add Line Numbers",
    "cat": "text",
    "desc": "Add Line Numbers — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "add line numbers add line numbers"
+   "id": "add-line-numbers",
+   "kw": "add line numbers add line numbers",
+   "name": "Add Line Numbers"
   },
   {
-   "id": "word-frequency",
-   "name": "Word Frequency",
    "cat": "text",
    "desc": "Word Frequency — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "word frequency word frequency"
+   "id": "word-frequency",
+   "kw": "word frequency word frequency",
+   "name": "Word Frequency"
   },
   {
-   "id": "duplicate-word-finder",
-   "name": "Duplicate Word Finder",
    "cat": "text",
    "desc": "Duplicate Word Finder — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "duplicate word finder duplicate word finder"
+   "id": "duplicate-word-finder",
+   "kw": "duplicate word finder duplicate word finder",
+   "name": "Duplicate Word Finder"
   },
   {
-   "id": "smart-quotes-converter",
-   "name": "Smart Quotes Converter",
    "cat": "text",
    "desc": "Smart Quotes Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "smart quotes converter smart quotes converter"
+   "id": "smart-quotes-converter",
+   "kw": "smart quotes converter smart quotes converter",
+   "name": "Smart Quotes Converter"
   },
   {
-   "id": "whitespace-visualizer",
-   "name": "Whitespace Visualizer",
    "cat": "text",
    "desc": "Whitespace Visualizer — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "whitespace visualizer whitespace visualizer"
+   "id": "whitespace-visualizer",
+   "kw": "whitespace visualizer whitespace visualizer",
+   "name": "Whitespace Visualizer"
   },
   {
-   "id": "shuffle-lines",
-   "name": "Shuffle Lines",
    "cat": "text",
    "desc": "Shuffle Lines — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "shuffle lines shuffle lines"
+   "id": "shuffle-lines",
+   "kw": "shuffle lines shuffle lines",
+   "name": "Shuffle Lines"
   },
   {
-   "id": "reverse-lines",
-   "name": "Reverse Lines",
    "cat": "text",
    "desc": "Reverse Lines — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "reverse lines reverse lines"
+   "id": "reverse-lines",
+   "kw": "reverse lines reverse lines",
+   "name": "Reverse Lines"
   },
   {
-   "id": "repeat-text",
-   "name": "Repeat Text",
    "cat": "text",
    "desc": "Repeat Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "repeat text repeat text"
+   "id": "repeat-text",
+   "kw": "repeat text repeat text",
+   "name": "Repeat Text"
   },
   {
-   "id": "find-and-replace",
-   "name": "Find And Replace",
    "cat": "text",
    "desc": "Find And Replace — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "find and replace find and replace"
+   "id": "find-and-replace",
+   "kw": "find and replace find and replace",
+   "name": "Find And Replace"
   },
   {
-   "id": "text-diff",
-   "name": "Text Diff",
    "cat": "text",
    "desc": "Text Diff — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "text diff text diff"
+   "id": "text-diff",
+   "kw": "text diff text diff",
+   "name": "Text Diff"
   },
   {
-   "id": "character-counter",
-   "name": "Character Counter",
    "cat": "text",
    "desc": "Character Counter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "character counter character counter"
+   "id": "character-counter",
+   "kw": "character counter character counter",
+   "name": "Character Counter"
   },
   {
-   "id": "sentence-counter",
-   "name": "Sentence Counter",
    "cat": "text",
    "desc": "Sentence Counter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "sentence counter sentence counter"
+   "id": "sentence-counter",
+   "kw": "sentence counter sentence counter",
+   "name": "Sentence Counter"
   },
   {
-   "id": "line-counter",
-   "name": "Line Counter",
    "cat": "text",
    "desc": "Line Counter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "line counter line counter"
+   "id": "line-counter",
+   "kw": "line counter line counter",
+   "name": "Line Counter"
   },
   {
-   "id": "reading-time",
-   "name": "Reading Time",
    "cat": "text",
    "desc": "Reading Time — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "reading time reading time"
+   "id": "reading-time",
+   "kw": "reading time reading time",
+   "name": "Reading Time"
   },
   {
-   "id": "paragraph-counter",
-   "name": "Paragraph Counter",
    "cat": "text",
    "desc": "Paragraph Counter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "paragraph counter paragraph counter"
+   "id": "paragraph-counter",
+   "kw": "paragraph counter paragraph counter",
+   "name": "Paragraph Counter"
   },
   {
-   "id": "fancy-text-to-plain",
-   "name": "Fancy Text to Plain",
    "cat": "text",
    "desc": "Fancy Text to Plain — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "fancy text to plain fancy text to plain"
+   "id": "fancy-text-to-plain",
+   "kw": "fancy text to plain fancy text to plain",
+   "name": "Fancy Text to Plain"
   },
   {
-   "id": "morse-code",
-   "name": "Morse Code",
    "cat": "text",
    "desc": "Morse Code — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "morse code morse code"
+   "id": "morse-code",
+   "kw": "morse code morse code",
+   "name": "Morse Code"
   },
   {
-   "id": "rot13-cipher",
-   "name": "Rot13 Cipher",
    "cat": "text",
    "desc": "Rot13 Cipher — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "rot13 cipher rot13 cipher"
+   "id": "rot13-cipher",
+   "kw": "rot13 cipher rot13 cipher",
+   "name": "Rot13 Cipher"
   },
   {
-   "id": "caesar-cipher",
-   "name": "Caesar Cipher",
    "cat": "text",
    "desc": "Caesar Cipher — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "caesar cipher caesar cipher"
+   "id": "caesar-cipher",
+   "kw": "caesar cipher caesar cipher",
+   "name": "Caesar Cipher"
   },
   {
-   "id": "markdown-to-html",
-   "name": "Markdown to HTML",
    "cat": "text",
    "desc": "Markdown to HTML — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "markdown to html markdown to html"
+   "id": "markdown-to-html",
+   "kw": "markdown to html markdown to html",
+   "name": "Markdown to HTML"
   },
   {
-   "id": "html-to-markdown",
-   "name": "HTML to Markdown",
    "cat": "text",
    "desc": "HTML to Markdown — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "html to markdown html to markdown"
+   "id": "html-to-markdown",
+   "kw": "html to markdown html to markdown",
+   "name": "HTML to Markdown"
   },
   {
-   "id": "json-minifier",
-   "name": "JSON Minifier",
    "cat": "developer",
    "desc": "JSON Minifier — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json minifier json minifier"
+   "id": "json-minifier",
+   "kw": "json minifier json minifier",
+   "name": "JSON Minifier"
   },
   {
-   "id": "json-sort-keys",
-   "name": "JSON Sort Keys",
    "cat": "developer",
    "desc": "JSON Sort Keys — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json sort keys json sort keys"
+   "id": "json-sort-keys",
+   "kw": "json sort keys json sort keys",
+   "name": "JSON Sort Keys"
   },
   {
-   "id": "json-flatten",
-   "name": "JSON Flatten",
    "cat": "developer",
    "desc": "JSON Flatten — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json flatten json flatten"
+   "id": "json-flatten",
+   "kw": "json flatten json flatten",
+   "name": "JSON Flatten"
   },
   {
-   "id": "json-escape",
-   "name": "JSON Escape",
    "cat": "developer",
    "desc": "JSON Escape — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json escape json escape"
+   "id": "json-escape",
+   "kw": "json escape json escape",
+   "name": "JSON Escape"
   },
   {
-   "id": "json-to-typescript",
-   "name": "JSON to Typescript",
    "cat": "developer",
    "desc": "JSON to Typescript — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json to typescript json to typescript"
+   "id": "json-to-typescript",
+   "kw": "json to typescript json to typescript",
+   "name": "JSON to Typescript"
   },
   {
-   "id": "json-schema-generator",
-   "name": "JSON Schema Generator",
    "cat": "developer",
    "desc": "JSON Schema Generator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json schema generator json schema generator"
+   "id": "json-schema-generator",
+   "kw": "json schema generator json schema generator",
+   "name": "JSON Schema Generator"
   },
   {
-   "id": "json-diff",
-   "name": "JSON Diff",
    "cat": "developer",
    "desc": "JSON Diff — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "json diff json diff"
+   "id": "json-diff",
+   "kw": "json diff json diff",
+   "name": "JSON Diff"
   },
   {
-   "id": "hex-text-converter",
-   "name": "Hex Text Converter",
    "cat": "developer",
    "desc": "Hex Text Converter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "hex text converter hex text converter"
+   "id": "hex-text-converter",
+   "kw": "hex text converter hex text converter",
+   "name": "Hex Text Converter"
   },
   {
-   "id": "base32-tool",
-   "name": "Base32 Tool",
    "cat": "developer",
    "desc": "Base32 Tool — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "base32 tool base32 tool"
+   "id": "base32-tool",
+   "kw": "base32 tool base32 tool",
+   "name": "Base32 Tool"
   },
   {
-   "id": "ascii-code-converter",
-   "name": "ASCII Code Converter",
    "cat": "developer",
    "desc": "ASCII Code Converter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "ascii code converter ascii code converter"
+   "id": "ascii-code-converter",
+   "kw": "ascii code converter ascii code converter",
+   "name": "ASCII Code Converter"
   },
   {
-   "id": "unicode-escape-converter",
-   "name": "Unicode Escape Converter",
    "cat": "developer",
    "desc": "Unicode Escape Converter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "unicode escape converter unicode escape converter"
+   "id": "unicode-escape-converter",
+   "kw": "unicode escape converter unicode escape converter",
+   "name": "Unicode Escape Converter"
   },
   {
-   "id": "unicode-code-points",
-   "name": "Unicode Code Points",
    "cat": "developer",
    "desc": "Unicode Code Points — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "unicode code points unicode code points"
+   "id": "unicode-code-points",
+   "kw": "unicode code points unicode code points",
+   "name": "Unicode Code Points"
   },
   {
-   "id": "sql-formatter",
-   "name": "SQL Formatter",
    "cat": "developer",
    "desc": "SQL Formatter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "sql formatter sql formatter"
+   "id": "sql-formatter",
+   "kw": "sql formatter sql formatter",
+   "name": "SQL Formatter"
   },
   {
-   "id": "xml-formatter",
-   "name": "XML Formatter",
    "cat": "developer",
    "desc": "XML Formatter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "xml formatter xml formatter"
+   "id": "xml-formatter",
+   "kw": "xml formatter xml formatter",
+   "name": "XML Formatter"
   },
   {
-   "id": "css-minifier-formatter",
-   "name": "CSS Minifier Formatter",
    "cat": "developer",
    "desc": "CSS Minifier Formatter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "css minifier formatter css minifier formatter"
+   "id": "css-minifier-formatter",
+   "kw": "css minifier formatter css minifier formatter",
+   "name": "CSS Minifier Formatter"
   },
   {
-   "id": "html-minifier",
-   "name": "HTML Minifier",
    "cat": "developer",
    "desc": "HTML Minifier — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "html minifier html minifier"
+   "id": "html-minifier",
+   "kw": "html minifier html minifier",
+   "name": "HTML Minifier"
   },
   {
-   "id": "yaml-json-converter",
-   "name": "YAML JSON Converter",
    "cat": "developer",
    "desc": "YAML JSON Converter — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "yaml json converter yaml json converter"
+   "id": "yaml-json-converter",
+   "kw": "yaml json converter yaml json converter",
+   "name": "YAML JSON Converter"
   },
   {
-   "id": "cron-explainer",
-   "name": "Cron Explainer",
    "cat": "developer",
    "desc": "Cron Explainer — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "cron explainer cron explainer"
+   "id": "cron-explainer",
+   "kw": "cron explainer cron explainer",
+   "name": "Cron Explainer"
   },
   {
-   "id": "chmod-calculator",
-   "name": "Chmod Calculator",
    "cat": "developer",
    "desc": "Chmod Calculator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "chmod calculator chmod calculator"
+   "id": "chmod-calculator",
+   "kw": "chmod calculator chmod calculator",
+   "name": "Chmod Calculator"
   },
   {
-   "id": "subnet-calculator",
-   "name": "Subnet Calculator",
    "cat": "developer",
    "desc": "Subnet Calculator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "subnet calculator subnet calculator"
+   "id": "subnet-calculator",
+   "kw": "subnet calculator subnet calculator",
+   "name": "Subnet Calculator"
   },
   {
-   "id": "nanoid-generator",
-   "name": "Nanoid Generator",
    "cat": "developer",
    "desc": "Nanoid Generator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "nanoid generator nanoid generator"
+   "id": "nanoid-generator",
+   "kw": "nanoid generator nanoid generator",
+   "name": "Nanoid Generator"
   },
   {
-   "id": "semver-tool",
-   "name": "Semver Tool",
    "cat": "developer",
    "desc": "Semver Tool — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "semver tool semver tool"
+   "id": "semver-tool",
+   "kw": "semver tool semver tool",
+   "name": "Semver Tool"
   },
   {
-   "id": "url-parser",
-   "name": "URL Parser",
    "cat": "developer",
    "desc": "URL Parser — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "url parser url parser"
+   "id": "url-parser",
+   "kw": "url parser url parser",
+   "name": "URL Parser"
   },
   {
-   "id": "url-cleaner",
-   "name": "URL Cleaner",
    "cat": "developer",
    "desc": "URL Cleaner — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "url cleaner url cleaner"
+   "id": "url-cleaner",
+   "kw": "url cleaner url cleaner",
+   "name": "URL Cleaner"
   },
   {
-   "id": "query-string-tools",
-   "name": "Query String Tools",
    "cat": "developer",
    "desc": "Query String Tools — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "query string tools query string tools"
+   "id": "query-string-tools",
+   "kw": "query string tools query string tools",
+   "name": "Query String Tools"
   },
   {
-   "id": "utm-builder",
-   "name": "UTM Builder",
    "cat": "business",
    "desc": "UTM Builder — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "utm builder utm builder"
+   "id": "utm-builder",
+   "kw": "utm builder utm builder",
+   "name": "UTM Builder"
   },
   {
-   "id": "regex-escape",
-   "name": "Regex Escape",
    "cat": "developer",
    "desc": "Regex Escape — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "regex escape regex escape"
+   "id": "regex-escape",
+   "kw": "regex escape regex escape",
+   "name": "Regex Escape"
   },
   {
-   "id": "regex-extractor",
-   "name": "Regex Extractor",
    "cat": "developer",
    "desc": "Regex Extractor — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "regex extractor regex extractor"
+   "id": "regex-extractor",
+   "kw": "regex extractor regex extractor",
+   "name": "Regex Extractor"
   },
   {
-   "id": "git-branch-generator",
-   "name": "Git Branch Generator",
    "cat": "developer",
    "desc": "Git Branch Generator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "git branch generator git branch generator"
+   "id": "git-branch-generator",
+   "kw": "git branch generator git branch generator",
+   "name": "Git Branch Generator"
   },
   {
-   "id": "gitignore-generator",
-   "name": "Gitignore Generator",
    "cat": "developer",
    "desc": "Gitignore Generator — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "gitignore generator gitignore generator"
+   "id": "gitignore-generator",
+   "kw": "gitignore generator gitignore generator",
+   "name": "Gitignore Generator"
   },
   {
-   "id": "http-status-reference",
-   "name": "HTTP Status Reference",
    "cat": "developer",
    "desc": "HTTP Status Reference — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "http status reference http status reference"
+   "id": "http-status-reference",
+   "kw": "http status reference http status reference",
+   "name": "HTTP Status Reference"
   },
   {
-   "id": "mime-type-lookup",
-   "name": "MIME Type Lookup",
    "cat": "developer",
    "desc": "MIME Type Lookup — free and private. Runs entirely in your browser tab, with copy-ready output.",
-   "kw": "mime type lookup mime type lookup"
+   "id": "mime-type-lookup",
+   "kw": "mime type lookup mime type lookup",
+   "name": "MIME Type Lookup"
   },
   {
-   "id": "tsv-csv-converter",
-   "name": "TSV CSV Converter",
    "cat": "data",
    "desc": "TSV CSV Converter — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "tsv csv converter tsv csv converter"
+   "id": "tsv-csv-converter",
+   "kw": "tsv csv converter tsv csv converter",
+   "name": "TSV CSV Converter"
   },
   {
-   "id": "csv-delimiter-converter",
-   "name": "CSV Delimiter Converter",
    "cat": "data",
    "desc": "CSV Delimiter Converter — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "csv delimiter converter csv delimiter converter"
+   "id": "csv-delimiter-converter",
+   "kw": "csv delimiter converter csv delimiter converter",
+   "name": "CSV Delimiter Converter"
   },
   {
-   "id": "duplicate-row-finder",
-   "name": "Duplicate Row Finder",
    "cat": "data",
    "desc": "Duplicate Row Finder — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "duplicate row finder duplicate row finder"
+   "id": "duplicate-row-finder",
+   "kw": "duplicate row finder duplicate row finder",
+   "name": "Duplicate Row Finder"
   },
   {
-   "id": "csv-analyzer",
-   "name": "CSV Analyzer",
    "cat": "data",
    "desc": "CSV Analyzer — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "csv analyzer csv analyzer"
+   "id": "csv-analyzer",
+   "kw": "csv analyzer csv analyzer",
+   "name": "CSV Analyzer"
   },
   {
-   "id": "statistics-calculator",
-   "name": "Statistics Calculator",
    "cat": "data",
    "desc": "Statistics Calculator — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "statistics calculator statistics calculator"
+   "id": "statistics-calculator",
+   "kw": "statistics calculator statistics calculator",
+   "name": "Statistics Calculator"
   },
   {
-   "id": "standard-deviation-calculator",
-   "name": "Standard Deviation Calculator",
    "cat": "data",
    "desc": "Standard Deviation Calculator — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "standard deviation calculator standard deviation calculator"
+   "id": "standard-deviation-calculator",
+   "kw": "standard deviation calculator standard deviation calculator",
+   "name": "Standard Deviation Calculator"
   },
   {
-   "id": "percentile-calculator",
-   "name": "Percentile Calculator",
    "cat": "data",
    "desc": "Percentile Calculator — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "percentile calculator percentile calculator"
+   "id": "percentile-calculator",
+   "kw": "percentile calculator percentile calculator",
+   "name": "Percentile Calculator"
   },
   {
-   "id": "csv-to-sql",
-   "name": "CSV to SQL",
    "cat": "data",
    "desc": "CSV to SQL — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "csv to sql csv to sql"
+   "id": "csv-to-sql",
+   "kw": "csv to sql csv to sql",
+   "name": "CSV to SQL"
   },
   {
-   "id": "sql-in-clause",
-   "name": "SQL In Clause",
    "cat": "data",
    "desc": "SQL In Clause — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "sql in clause sql in clause"
+   "id": "sql-in-clause",
+   "kw": "sql in clause sql in clause",
+   "name": "SQL In Clause"
   },
   {
-   "id": "mock-data-generator",
-   "name": "Mock Data Generator",
    "cat": "data",
    "desc": "Mock Data Generator — free and private. Processes your data locally in the browser — no uploads.",
-   "kw": "mock data generator mock data generator"
+   "id": "mock-data-generator",
+   "kw": "mock data generator mock data generator",
+   "name": "Mock Data Generator"
   },
   {
-   "id": "compound-interest-calculator",
-   "name": "Compound Interest Calculator",
    "cat": "utilities",
    "desc": "Compound Interest Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "compound interest calculator compound interest calculator"
+   "id": "compound-interest-calculator",
+   "kw": "compound interest calculator compound interest calculator",
+   "name": "Compound Interest Calculator"
   },
   {
-   "id": "simple-interest-calculator",
-   "name": "Simple Interest Calculator",
    "cat": "utilities",
    "desc": "Simple Interest Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "simple interest calculator simple interest calculator"
+   "id": "simple-interest-calculator",
+   "kw": "simple interest calculator simple interest calculator",
+   "name": "Simple Interest Calculator"
   },
   {
-   "id": "fd-calculator",
-   "name": "FD Calculator",
    "cat": "utilities",
    "desc": "FD Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "fd calculator fd calculator"
+   "id": "fd-calculator",
+   "kw": "fd calculator fd calculator",
+   "name": "FD Calculator"
   },
   {
-   "id": "rd-calculator",
-   "name": "RD Calculator",
    "cat": "utilities",
    "desc": "RD Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "rd calculator rd calculator"
+   "id": "rd-calculator",
+   "kw": "rd calculator rd calculator",
+   "name": "RD Calculator"
   },
   {
-   "id": "cagr-calculator",
-   "name": "CAGR Calculator",
    "cat": "utilities",
    "desc": "CAGR Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "cagr calculator cagr calculator"
+   "id": "cagr-calculator",
+   "kw": "cagr calculator cagr calculator",
+   "name": "CAGR Calculator"
   },
   {
-   "id": "mortgage-calculator",
-   "name": "Mortgage Calculator",
    "cat": "utilities",
    "desc": "Mortgage Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "mortgage calculator mortgage calculator"
+   "id": "mortgage-calculator",
+   "kw": "mortgage calculator mortgage calculator",
+   "name": "Mortgage Calculator"
   },
   {
-   "id": "discount-calculator",
-   "name": "Discount Calculator",
    "cat": "utilities",
    "desc": "Discount Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "discount calculator discount calculator"
+   "id": "discount-calculator",
+   "kw": "discount calculator discount calculator",
+   "name": "Discount Calculator"
   },
   {
-   "id": "tip-calculator",
-   "name": "Tip Calculator",
    "cat": "utilities",
    "desc": "Tip Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "tip calculator tip calculator"
+   "id": "tip-calculator",
+   "kw": "tip calculator tip calculator",
+   "name": "Tip Calculator"
   },
   {
-   "id": "split-bill-calculator",
-   "name": "Split Bill Calculator",
    "cat": "utilities",
    "desc": "Split Bill Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "split bill calculator split bill calculator"
+   "id": "split-bill-calculator",
+   "kw": "split bill calculator split bill calculator",
+   "name": "Split Bill Calculator"
   },
   {
-   "id": "ratio-calculator",
-   "name": "Ratio Calculator",
    "cat": "utilities",
    "desc": "Ratio Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "ratio calculator ratio calculator"
+   "id": "ratio-calculator",
+   "kw": "ratio calculator ratio calculator",
+   "name": "Ratio Calculator"
   },
   {
-   "id": "average-calculator",
-   "name": "Average Calculator",
    "cat": "utilities",
    "desc": "Average Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "average calculator average calculator"
+   "id": "average-calculator",
+   "kw": "average calculator average calculator",
+   "name": "Average Calculator"
   },
   {
-   "id": "gcd-lcm-calculator",
-   "name": "GCD LCM Calculator",
    "cat": "utilities",
    "desc": "GCD LCM Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "gcd lcm calculator gcd lcm calculator"
+   "id": "gcd-lcm-calculator",
+   "kw": "gcd lcm calculator gcd lcm calculator",
+   "name": "GCD LCM Calculator"
   },
   {
-   "id": "factorial-calculator",
-   "name": "Factorial Calculator",
    "cat": "utilities",
    "desc": "Factorial Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "factorial calculator factorial calculator"
+   "id": "factorial-calculator",
+   "kw": "factorial calculator factorial calculator",
+   "name": "Factorial Calculator"
   },
   {
-   "id": "prime-checker",
-   "name": "Prime Checker",
    "cat": "utilities",
    "desc": "Prime Checker — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "prime checker prime checker"
+   "id": "prime-checker",
+   "kw": "prime checker prime checker",
+   "name": "Prime Checker"
   },
   {
-   "id": "roman-numeral-converter",
-   "name": "Roman Numeral Converter",
    "cat": "utilities",
    "desc": "Roman Numeral Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "roman numeral converter roman numeral converter"
+   "id": "roman-numeral-converter",
+   "kw": "roman numeral converter roman numeral converter",
+   "name": "Roman Numeral Converter"
   },
   {
-   "id": "number-to-words",
-   "name": "Number to Words",
    "cat": "utilities",
    "desc": "Number to Words — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "number to words number to words"
+   "id": "number-to-words",
+   "kw": "number to words number to words",
+   "name": "Number to Words"
   },
   {
-   "id": "fraction-calculator",
-   "name": "Fraction Calculator",
    "cat": "utilities",
    "desc": "Fraction Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "fraction calculator fraction calculator"
+   "id": "fraction-calculator",
+   "kw": "fraction calculator fraction calculator",
+   "name": "Fraction Calculator"
   },
   {
-   "id": "quadratic-solver",
-   "name": "Quadratic Solver",
    "cat": "utilities",
    "desc": "Quadratic Solver — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "quadratic solver quadratic solver"
+   "id": "quadratic-solver",
+   "kw": "quadratic solver quadratic solver",
+   "name": "Quadratic Solver"
   },
   {
-   "id": "logarithm-calculator",
-   "name": "Logarithm Calculator",
    "cat": "utilities",
    "desc": "Logarithm Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "logarithm calculator logarithm calculator"
+   "id": "logarithm-calculator",
+   "kw": "logarithm calculator logarithm calculator",
+   "name": "Logarithm Calculator"
   },
   {
-   "id": "inflation-calculator",
-   "name": "Inflation Calculator",
    "cat": "utilities",
    "desc": "Inflation Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "inflation calculator inflation calculator"
+   "id": "inflation-calculator",
+   "kw": "inflation calculator inflation calculator",
+   "name": "Inflation Calculator"
   },
   {
-   "id": "rule-of-72",
-   "name": "Rule Of 72",
    "cat": "utilities",
    "desc": "Rule Of 72 — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "rule of 72 rule of 72"
+   "id": "rule-of-72",
+   "kw": "rule of 72 rule of 72",
+   "name": "Rule Of 72"
   },
   {
-   "id": "savings-goal-calculator",
-   "name": "Savings Goal Calculator",
    "cat": "utilities",
    "desc": "Savings Goal Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "savings goal calculator savings goal calculator"
+   "id": "savings-goal-calculator",
+   "kw": "savings goal calculator savings goal calculator",
+   "name": "Savings Goal Calculator"
   },
   {
-   "id": "salary-converter",
-   "name": "Salary Converter",
    "cat": "utilities",
    "desc": "Salary Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "salary converter salary converter"
+   "id": "salary-converter",
+   "kw": "salary converter salary converter",
+   "name": "Salary Converter"
   },
   {
-   "id": "fuel-cost-calculator",
-   "name": "Fuel Cost Calculator",
    "cat": "utilities",
    "desc": "Fuel Cost Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "fuel cost calculator fuel cost calculator"
+   "id": "fuel-cost-calculator",
+   "kw": "fuel cost calculator fuel cost calculator",
+   "name": "Fuel Cost Calculator"
   },
   {
-   "id": "electricity-cost-calculator",
-   "name": "Electricity Cost Calculator",
    "cat": "utilities",
    "desc": "Electricity Cost Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "electricity cost calculator electricity cost calculator"
+   "id": "electricity-cost-calculator",
+   "kw": "electricity cost calculator electricity cost calculator",
+   "name": "Electricity Cost Calculator"
   },
   {
-   "id": "running-pace-calculator",
-   "name": "Running Pace Calculator",
    "cat": "utilities",
    "desc": "Running Pace Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "running pace calculator running pace calculator"
+   "id": "running-pace-calculator",
+   "kw": "running pace calculator running pace calculator",
+   "name": "Running Pace Calculator"
   },
   {
-   "id": "calorie-calculator",
-   "name": "Calorie Calculator",
    "cat": "utilities",
    "desc": "Calorie Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "calorie calculator calorie calculator"
+   "id": "calorie-calculator",
+   "kw": "calorie calculator calorie calculator",
+   "name": "Calorie Calculator"
   },
   {
-   "id": "working-days-calculator",
-   "name": "Working Days Calculator",
    "cat": "utilities",
    "desc": "Working Days Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "working days calculator working days calculator"
+   "id": "working-days-calculator",
+   "kw": "working days calculator working days calculator",
+   "name": "Working Days Calculator"
   },
   {
-   "id": "add-subtract-days",
-   "name": "Add Subtract Days",
    "cat": "utilities",
    "desc": "Add Subtract Days — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "add subtract days add subtract days"
+   "id": "add-subtract-days",
+   "kw": "add subtract days add subtract days",
+   "name": "Add Subtract Days"
   },
   {
-   "id": "week-number-calculator",
-   "name": "Week Number Calculator",
    "cat": "utilities",
    "desc": "Week Number Calculator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "week number calculator week number calculator"
+   "id": "week-number-calculator",
+   "kw": "week number calculator week number calculator",
+   "name": "Week Number Calculator"
   },
   {
-   "id": "random-number-generator",
-   "name": "Random Number Generator",
    "cat": "utilities",
    "desc": "Random Number Generator — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "random number generator random number generator"
+   "id": "random-number-generator",
+   "kw": "random number generator random number generator",
+   "name": "Random Number Generator"
   },
   {
-   "id": "dice-roller",
-   "name": "Dice Roller",
    "cat": "utilities",
    "desc": "Dice Roller — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "dice roller dice roller"
+   "id": "dice-roller",
+   "kw": "dice roller dice roller",
+   "name": "Dice Roller"
   },
   {
-   "id": "contrast-checker",
-   "name": "Contrast Checker",
    "cat": "design",
    "desc": "Contrast Checker — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "contrast checker contrast checker"
+   "id": "contrast-checker",
+   "kw": "contrast checker contrast checker",
+   "name": "Contrast Checker"
   },
   {
-   "id": "color-shades-generator",
-   "name": "Color Shades Generator",
    "cat": "design",
    "desc": "Color Shades Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "color shades generator color shades generator"
+   "id": "color-shades-generator",
+   "kw": "color shades generator color shades generator",
+   "name": "Color Shades Generator"
   },
   {
-   "id": "border-radius-generator",
-   "name": "Border Radius Generator",
    "cat": "design",
    "desc": "Border Radius Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "border radius generator border radius generator"
+   "id": "border-radius-generator",
+   "kw": "border radius generator border radius generator",
+   "name": "Border Radius Generator"
   },
   {
-   "id": "text-shadow-generator",
-   "name": "Text Shadow Generator",
    "cat": "design",
    "desc": "Text Shadow Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "text shadow generator text shadow generator"
+   "id": "text-shadow-generator",
+   "kw": "text shadow generator text shadow generator",
+   "name": "Text Shadow Generator"
   },
   {
-   "id": "glassmorphism-generator",
-   "name": "Glassmorphism Generator",
    "cat": "design",
    "desc": "Glassmorphism Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "glassmorphism generator glassmorphism generator"
+   "id": "glassmorphism-generator",
+   "kw": "glassmorphism generator glassmorphism generator",
+   "name": "Glassmorphism Generator"
   },
   {
-   "id": "css-button-generator",
-   "name": "CSS Button Generator",
    "cat": "design",
    "desc": "CSS Button Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "css button generator css button generator"
+   "id": "css-button-generator",
+   "kw": "css button generator css button generator",
+   "name": "CSS Button Generator"
   },
   {
-   "id": "aspect-ratio-calculator",
-   "name": "Aspect Ratio Calculator",
    "cat": "design",
    "desc": "Aspect Ratio Calculator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "aspect ratio calculator aspect ratio calculator"
+   "id": "aspect-ratio-calculator",
+   "kw": "aspect ratio calculator aspect ratio calculator",
+   "name": "Aspect Ratio Calculator"
   },
   {
-   "id": "px-rem-converter",
-   "name": "PX REM Converter",
    "cat": "design",
    "desc": "PX REM Converter — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "px rem converter px rem converter"
+   "id": "px-rem-converter",
+   "kw": "px rem converter px rem converter",
+   "name": "PX REM Converter"
   },
   {
-   "id": "type-scale-generator",
-   "name": "Type Scale Generator",
    "cat": "design",
    "desc": "Type Scale Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "type scale generator type scale generator"
+   "id": "type-scale-generator",
+   "kw": "type scale generator type scale generator",
+   "name": "Type Scale Generator"
   },
   {
-   "id": "placeholder-image-generator",
-   "name": "Placeholder Image Generator",
    "cat": "design",
    "desc": "Placeholder Image Generator — free and private. Live preview and copy-ready CSS, generated locally.",
-   "kw": "placeholder image generator placeholder image generator"
+   "id": "placeholder-image-generator",
+   "kw": "placeholder image generator placeholder image generator",
+   "name": "Placeholder Image Generator"
   },
   {
-   "id": "svg-to-png",
-   "name": "SVG to PNG",
    "cat": "image",
    "desc": "SVG to PNG — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "svg to png svg to png"
+   "id": "svg-to-png",
+   "kw": "svg to png svg to png",
+   "name": "SVG to PNG"
   },
   {
-   "id": "profit-margin-calculator",
-   "name": "Profit Margin Calculator",
    "cat": "business",
    "desc": "Profit Margin Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "profit margin calculator profit margin calculator"
+   "id": "profit-margin-calculator",
+   "kw": "profit margin calculator profit margin calculator",
+   "name": "Profit Margin Calculator"
   },
   {
-   "id": "markup-calculator",
-   "name": "Markup Calculator",
    "cat": "business",
    "desc": "Markup Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "markup calculator markup calculator"
+   "id": "markup-calculator",
+   "kw": "markup calculator markup calculator",
+   "name": "Markup Calculator"
   },
   {
-   "id": "break-even-calculator",
-   "name": "Break Even Calculator",
    "cat": "business",
    "desc": "Break Even Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "break even calculator break even calculator"
+   "id": "break-even-calculator",
+   "kw": "break even calculator break even calculator",
+   "name": "Break Even Calculator"
   },
   {
-   "id": "commission-calculator",
-   "name": "Commission Calculator",
    "cat": "business",
    "desc": "Commission Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "commission calculator commission calculator"
+   "id": "commission-calculator",
+   "kw": "commission calculator commission calculator",
+   "name": "Commission Calculator"
   },
   {
-   "id": "roi-calculator",
-   "name": "ROI Calculator",
    "cat": "business",
    "desc": "ROI Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "roi calculator roi calculator"
+   "id": "roi-calculator",
+   "kw": "roi calculator roi calculator",
+   "name": "ROI Calculator"
   },
   {
-   "id": "ctr-calculator",
-   "name": "CTR Calculator",
    "cat": "business",
    "desc": "CTR Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "ctr calculator ctr calculator"
+   "id": "ctr-calculator",
+   "kw": "ctr calculator ctr calculator",
+   "name": "CTR Calculator"
   },
   {
-   "id": "cpm-calculator",
-   "name": "CPM Calculator",
    "cat": "business",
    "desc": "CPM Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "cpm calculator cpm calculator"
+   "id": "cpm-calculator",
+   "kw": "cpm calculator cpm calculator",
+   "name": "CPM Calculator"
   },
   {
-   "id": "cpc-calculator",
-   "name": "CPC Calculator",
    "cat": "business",
    "desc": "CPC Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "cpc calculator cpc calculator"
+   "id": "cpc-calculator",
+   "kw": "cpc calculator cpc calculator",
+   "name": "CPC Calculator"
   },
   {
-   "id": "receipt-generator",
-   "name": "Receipt Generator",
    "cat": "business",
    "desc": "Receipt Generator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "receipt generator receipt generator"
+   "id": "receipt-generator",
+   "kw": "receipt generator receipt generator",
+   "name": "Receipt Generator"
   },
   {
-   "id": "quote-generator",
-   "name": "Quote Generator",
    "cat": "business",
    "desc": "Quote Generator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "quote generator quote generator"
+   "id": "quote-generator",
+   "kw": "quote generator quote generator",
+   "name": "Quote Generator"
   },
   {
-   "id": "freelance-rate-calculator",
-   "name": "Freelance Rate Calculator",
    "cat": "business",
    "desc": "Freelance Rate Calculator — free and private. Work out the numbers locally — nothing is sent anywhere.",
-   "kw": "freelance rate calculator freelance rate calculator"
+   "id": "freelance-rate-calculator",
+   "kw": "freelance rate calculator freelance rate calculator",
+   "name": "Freelance Rate Calculator"
   },
   {
-   "id": "passphrase-generator",
-   "name": "Passphrase Generator",
    "cat": "security",
    "desc": "Passphrase Generator — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "passphrase generator passphrase generator"
+   "id": "passphrase-generator",
+   "kw": "passphrase generator passphrase generator",
+   "name": "Passphrase Generator"
   },
   {
-   "id": "pin-generator",
-   "name": "Pin Generator",
    "cat": "security",
    "desc": "Pin Generator — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "pin generator pin generator"
+   "id": "pin-generator",
+   "kw": "pin generator pin generator",
+   "name": "Pin Generator"
   },
   {
-   "id": "random-string-generator",
-   "name": "Random String Generator",
    "cat": "security",
    "desc": "Random String Generator — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "random string generator random string generator"
+   "id": "random-string-generator",
+   "kw": "random string generator random string generator",
+   "name": "Random String Generator"
   },
   {
-   "id": "secret-key-generator",
-   "name": "Secret Key Generator",
    "cat": "security",
    "desc": "Secret Key Generator — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "secret key generator secret key generator"
+   "id": "secret-key-generator",
+   "kw": "secret key generator secret key generator",
+   "name": "Secret Key Generator"
   },
   {
-   "id": "md5-hash",
-   "name": "MD5 Hash",
    "cat": "security",
    "desc": "MD5 Hash — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "md5 hash md5 hash"
+   "id": "md5-hash",
+   "kw": "md5 hash md5 hash",
+   "name": "MD5 Hash"
   },
   {
-   "id": "totp-generator",
-   "name": "TOTP Generator",
    "cat": "security",
    "desc": "TOTP Generator — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "totp generator totp generator"
+   "id": "totp-generator",
+   "kw": "totp generator totp generator",
+   "name": "TOTP Generator"
   },
   {
-   "id": "text-redactor",
-   "name": "Text Redactor",
    "cat": "security",
    "desc": "Text Redactor — free and private. Generated with your browser's secure random and crypto APIs.",
-   "kw": "text redactor text redactor"
+   "id": "text-redactor",
+   "kw": "text redactor text redactor",
+   "name": "Text Redactor"
   },
   {
-   "id": "hashtag-formatter",
-   "name": "Hashtag Formatter",
    "cat": "social",
    "desc": "Hashtag Formatter — free and private. Format and check your posts locally before you publish.",
-   "kw": "hashtag formatter hashtag formatter"
+   "id": "hashtag-formatter",
+   "kw": "hashtag formatter hashtag formatter",
+   "name": "Hashtag Formatter"
   },
   {
-   "id": "thread-splitter",
-   "name": "Thread Splitter",
    "cat": "social",
    "desc": "Thread Splitter — free and private. Format and check your posts locally before you publish.",
-   "kw": "thread splitter thread splitter"
+   "id": "thread-splitter",
+   "kw": "thread splitter thread splitter",
+   "name": "Thread Splitter"
   },
   {
-   "id": "linkedin-text-formatter",
-   "name": "Linkedin Text Formatter",
    "cat": "social",
    "desc": "Linkedin Text Formatter — free and private. Format and check your posts locally before you publish.",
-   "kw": "linkedin text formatter linkedin text formatter"
+   "id": "linkedin-text-formatter",
+   "kw": "linkedin text formatter linkedin text formatter",
+   "name": "Linkedin Text Formatter"
   },
   {
-   "id": "resume-bullet-scorer",
-   "name": "Resume Bullet Scorer",
    "cat": "career",
    "desc": "Resume Bullet Scorer — free and private. Private, local feedback on your own text — nothing is uploaded.",
-   "kw": "resume bullet scorer resume bullet scorer"
+   "id": "resume-bullet-scorer",
+   "kw": "resume bullet scorer resume bullet scorer",
+   "name": "Resume Bullet Scorer"
   },
   {
-   "id": "cover-letter-audit",
-   "name": "Cover Letter Audit",
    "cat": "career",
    "desc": "Cover Letter Audit — free and private. Private, local feedback on your own text — nothing is uploaded.",
-   "kw": "cover letter audit cover letter audit"
+   "id": "cover-letter-audit",
+   "kw": "cover letter audit cover letter audit",
+   "name": "Cover Letter Audit"
   },
   {
-   "id": "stopwatch",
-   "name": "Stopwatch",
    "cat": "utilities",
    "desc": "Stopwatch — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "stopwatch stopwatch"
+   "id": "stopwatch",
+   "kw": "stopwatch stopwatch",
+   "name": "Stopwatch"
   },
   {
-   "id": "countdown-timer",
-   "name": "Countdown Timer",
    "cat": "utilities",
    "desc": "Countdown Timer — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "countdown timer countdown timer"
+   "id": "countdown-timer",
+   "kw": "countdown timer countdown timer",
+   "name": "Countdown Timer"
   },
   {
-   "id": "world-clock",
-   "name": "World Clock",
    "cat": "utilities",
    "desc": "World Clock — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "world clock world clock"
+   "id": "world-clock",
+   "kw": "world clock world clock",
+   "name": "World Clock"
   },
   {
-   "id": "pixelate-image",
-   "name": "Pixelate Image",
    "cat": "image",
    "desc": "Pixelate Image — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "pixelate image pixelate image"
+   "id": "pixelate-image",
+   "kw": "pixelate image pixelate image",
+   "name": "Pixelate Image"
   },
   {
-   "id": "image-dimensions",
-   "name": "Image Dimensions",
    "cat": "image",
    "desc": "Image Dimensions — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "image dimensions image dimensions"
+   "id": "image-dimensions",
+   "kw": "image dimensions image dimensions",
+   "name": "Image Dimensions"
   },
   {
-   "id": "pdf-to-text",
-   "name": "PDF to Text",
    "cat": "pdf",
    "desc": "PDF to Text — free and private. Works on the PDF locally in your browser using PDF-lib / PDF.js.",
-   "kw": "pdf to text pdf to text"
+   "id": "pdf-to-text",
+   "kw": "pdf to text pdf to text",
+   "name": "PDF to Text"
   },
   {
-   "id": "text-to-pdf",
-   "name": "Text to PDF",
    "cat": "pdf",
    "desc": "Text to PDF — free and private. Works on the PDF locally in your browser using PDF-lib / PDF.js.",
-   "kw": "text to pdf text to pdf"
+   "id": "text-to-pdf",
+   "kw": "text to pdf text to pdf",
+   "name": "Text to PDF"
   },
   {
-   "id": "delete-pdf-pages",
-   "name": "Delete PDF Pages",
    "cat": "pdf",
    "desc": "Delete PDF Pages — free and private. Works on the PDF locally in your browser using PDF-lib / PDF.js.",
-   "kw": "delete pdf pages delete pdf pages"
+   "id": "delete-pdf-pages",
+   "kw": "delete pdf pages delete pdf pages",
+   "name": "Delete PDF Pages"
   },
   {
-   "id": "reverse-pdf-pages",
-   "name": "Reverse PDF Pages",
    "cat": "pdf",
    "desc": "Reverse PDF Pages — free and private. Works on the PDF locally in your browser using PDF-lib / PDF.js.",
-   "kw": "reverse pdf pages reverse pdf pages"
+   "id": "reverse-pdf-pages",
+   "kw": "reverse pdf pages reverse pdf pages",
+   "name": "Reverse PDF Pages"
   },
   {
-   "id": "tone-generator",
-   "name": "Tone Generator",
    "cat": "media",
    "desc": "Tone Generator — free and private. Generated live with the Web Audio API in your browser.",
-   "kw": "tone generator tone generator"
+   "id": "tone-generator",
+   "kw": "tone generator tone generator",
+   "name": "Tone Generator"
   },
   {
-   "id": "metronome",
-   "name": "Metronome",
    "cat": "media",
    "desc": "Metronome — free and private. Generated live with the Web Audio API in your browser.",
-   "kw": "metronome metronome"
+   "id": "metronome",
+   "kw": "metronome metronome",
+   "name": "Metronome"
   },
   {
-   "id": "noise-generator",
-   "name": "Noise Generator",
    "cat": "media",
    "desc": "Noise Generator — free and private. Generated live with the Web Audio API in your browser.",
-   "kw": "noise generator noise generator"
+   "id": "noise-generator",
+   "kw": "noise generator noise generator",
+   "name": "Noise Generator"
   },
   {
-   "id": "file-hash-checksum",
-   "name": "File Hash Checksum",
    "cat": "file",
    "desc": "File Hash Checksum — free and private. Inspected locally with the File API — files are never uploaded.",
-   "kw": "file hash checksum file hash checksum"
+   "id": "file-hash-checksum",
+   "kw": "file hash checksum file hash checksum",
+   "name": "File Hash Checksum"
   },
   {
-   "id": "file-compare",
-   "name": "File Compare",
    "cat": "file",
    "desc": "File Compare — free and private. Inspected locally with the File API — files are never uploaded.",
-   "kw": "file compare file compare"
+   "id": "file-compare",
+   "kw": "file compare file compare",
+   "name": "File Compare"
   },
   {
-   "id": "duplicate-file-finder",
-   "name": "Duplicate File Finder",
    "cat": "file",
    "desc": "Duplicate File Finder — free and private. Inspected locally with the File API — files are never uploaded.",
-   "kw": "duplicate file finder duplicate file finder"
+   "id": "duplicate-file-finder",
+   "kw": "duplicate file finder duplicate file finder",
+   "name": "Duplicate File Finder"
   },
   {
-   "id": "extract-urls",
-   "name": "Extract Urls",
    "cat": "text",
    "desc": "Extract Urls — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract urls extract urls"
+   "id": "extract-urls",
+   "kw": "extract urls extract urls",
+   "name": "Extract Urls"
   },
   {
-   "id": "extract-emails",
-   "name": "Extract Emails",
    "cat": "text",
    "desc": "Extract Emails — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract emails extract emails"
+   "id": "extract-emails",
+   "kw": "extract emails extract emails",
+   "name": "Extract Emails"
   },
   {
-   "id": "extract-numbers",
-   "name": "Extract Numbers",
    "cat": "text",
    "desc": "Extract Numbers — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract numbers extract numbers"
+   "id": "extract-numbers",
+   "kw": "extract numbers extract numbers",
+   "name": "Extract Numbers"
   },
   {
-   "id": "extract-hashtags",
-   "name": "Extract Hashtags",
    "cat": "text",
    "desc": "Extract Hashtags — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract hashtags extract hashtags"
+   "id": "extract-hashtags",
+   "kw": "extract hashtags extract hashtags",
+   "name": "Extract Hashtags"
   },
   {
-   "id": "extract-mentions",
-   "name": "Extract Mentions",
    "cat": "text",
    "desc": "Extract Mentions — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract mentions extract mentions"
+   "id": "extract-mentions",
+   "kw": "extract mentions extract mentions",
+   "name": "Extract Mentions"
   },
   {
-   "id": "extract-phone-numbers",
-   "name": "Extract Phone Numbers",
    "cat": "text",
    "desc": "Extract Phone Numbers — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "extract phone numbers extract phone numbers"
+   "id": "extract-phone-numbers",
+   "kw": "extract phone numbers extract phone numbers",
+   "name": "Extract Phone Numbers"
   },
   {
-   "id": "camelcase-converter",
-   "name": "Camelcase Converter",
    "cat": "text",
    "desc": "Camelcase Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "camelcase converter camelcase converter"
+   "id": "camelcase-converter",
+   "kw": "camelcase converter camelcase converter",
+   "name": "Camelcase Converter"
   },
   {
-   "id": "pascalcase-converter",
-   "name": "Pascalcase Converter",
    "cat": "text",
    "desc": "Pascalcase Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "pascalcase converter pascalcase converter"
+   "id": "pascalcase-converter",
+   "kw": "pascalcase converter pascalcase converter",
+   "name": "Pascalcase Converter"
   },
   {
-   "id": "constant-case-converter",
-   "name": "Constant Case Converter",
    "cat": "text",
    "desc": "Constant Case Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "constant case converter constant case converter"
+   "id": "constant-case-converter",
+   "kw": "constant case converter constant case converter",
+   "name": "Constant Case Converter"
   },
   {
-   "id": "dot-case-converter",
-   "name": "Dot Case Converter",
    "cat": "text",
    "desc": "Dot Case Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "dot case converter dot case converter"
+   "id": "dot-case-converter",
+   "kw": "dot case converter dot case converter",
+   "name": "Dot Case Converter"
   },
   {
-   "id": "path-case-converter",
-   "name": "Path Case Converter",
    "cat": "text",
    "desc": "Path Case Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "path case converter path case converter"
+   "id": "path-case-converter",
+   "kw": "path case converter path case converter",
+   "name": "Path Case Converter"
   },
   {
-   "id": "title-case-converter",
-   "name": "Title Case Converter",
    "cat": "text",
    "desc": "Title Case Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "title case converter title case converter"
+   "id": "title-case-converter",
+   "kw": "title case converter title case converter",
+   "name": "Title Case Converter"
   },
   {
-   "id": "sentence-case-converter",
-   "name": "Sentence Case Converter",
    "cat": "text",
    "desc": "Sentence Case Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "sentence case converter sentence case converter"
+   "id": "sentence-case-converter",
+   "kw": "sentence case converter sentence case converter",
+   "name": "Sentence Case Converter"
   },
   {
-   "id": "uppercase-converter",
-   "name": "Uppercase Converter",
    "cat": "text",
    "desc": "Uppercase Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "uppercase converter uppercase converter"
+   "id": "uppercase-converter",
+   "kw": "uppercase converter uppercase converter",
+   "name": "Uppercase Converter"
   },
   {
-   "id": "lowercase-converter",
-   "name": "Lowercase Converter",
    "cat": "text",
    "desc": "Lowercase Converter — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "lowercase converter lowercase converter"
+   "id": "lowercase-converter",
+   "kw": "lowercase converter lowercase converter",
+   "name": "Lowercase Converter"
   },
   {
-   "id": "fancy-bold-text",
-   "name": "Fancy Bold Text",
    "cat": "text",
    "desc": "Fancy Bold Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "fancy bold text fancy bold text"
+   "id": "fancy-bold-text",
+   "kw": "fancy bold text fancy bold text",
+   "name": "Fancy Bold Text"
   },
   {
-   "id": "fancy-italic-text",
-   "name": "Fancy Italic Text",
    "cat": "text",
    "desc": "Fancy Italic Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "fancy italic text fancy italic text"
+   "id": "fancy-italic-text",
+   "kw": "fancy italic text fancy italic text",
+   "name": "Fancy Italic Text"
   },
   {
-   "id": "cursive-text-generator",
-   "name": "Cursive Text Generator",
    "cat": "text",
    "desc": "Cursive Text Generator — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "cursive text generator cursive text generator"
+   "id": "cursive-text-generator",
+   "kw": "cursive text generator cursive text generator",
+   "name": "Cursive Text Generator"
   },
   {
-   "id": "small-caps-text",
-   "name": "Small Caps Text",
    "cat": "text",
    "desc": "Small Caps Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "small caps text small caps text"
+   "id": "small-caps-text",
+   "kw": "small caps text small caps text",
+   "name": "Small Caps Text"
   },
   {
-   "id": "bubble-text-generator",
-   "name": "Bubble Text Generator",
    "cat": "text",
    "desc": "Bubble Text Generator — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "bubble text generator bubble text generator"
+   "id": "bubble-text-generator",
+   "kw": "bubble text generator bubble text generator",
+   "name": "Bubble Text Generator"
   },
   {
-   "id": "strikethrough-text",
-   "name": "Strikethrough Text",
    "cat": "text",
    "desc": "Strikethrough Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "strikethrough text strikethrough text"
+   "id": "strikethrough-text",
+   "kw": "strikethrough text strikethrough text",
+   "name": "Strikethrough Text"
   },
   {
-   "id": "upside-down-text",
-   "name": "Upside Down Text",
    "cat": "text",
    "desc": "Upside Down Text — free and private. Works instantly on text you type or paste — nothing leaves your browser.",
-   "kw": "upside down text upside down text"
+   "id": "upside-down-text",
+   "kw": "upside down text upside down text",
+   "name": "Upside Down Text"
   },
   {
-   "id": "length-converter",
-   "name": "Length Converter",
    "cat": "utilities",
    "desc": "Length Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "length converter length converter"
+   "id": "length-converter",
+   "kw": "length converter length converter",
+   "name": "Length Converter"
   },
   {
-   "id": "weight-converter",
-   "name": "Weight Converter",
    "cat": "utilities",
    "desc": "Weight Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "weight converter weight converter"
+   "id": "weight-converter",
+   "kw": "weight converter weight converter",
+   "name": "Weight Converter"
   },
   {
-   "id": "temperature-converter",
-   "name": "Temperature Converter",
    "cat": "utilities",
    "desc": "Temperature Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "temperature converter temperature converter"
+   "id": "temperature-converter",
+   "kw": "temperature converter temperature converter",
+   "name": "Temperature Converter"
   },
   {
-   "id": "speed-converter",
-   "name": "Speed Converter",
    "cat": "utilities",
    "desc": "Speed Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "speed converter speed converter"
+   "id": "speed-converter",
+   "kw": "speed converter speed converter",
+   "name": "Speed Converter"
   },
   {
-   "id": "area-converter",
-   "name": "Area Converter",
    "cat": "utilities",
    "desc": "Area Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "area converter area converter"
+   "id": "area-converter",
+   "kw": "area converter area converter",
+   "name": "Area Converter"
   },
   {
-   "id": "volume-converter",
-   "name": "Volume Converter",
    "cat": "utilities",
    "desc": "Volume Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "volume converter volume converter"
+   "id": "volume-converter",
+   "kw": "volume converter volume converter",
+   "name": "Volume Converter"
   },
   {
-   "id": "data-storage-converter",
-   "name": "Data Storage Converter",
    "cat": "utilities",
    "desc": "Data Storage Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "data storage converter data storage converter"
+   "id": "data-storage-converter",
+   "kw": "data storage converter data storage converter",
+   "name": "Data Storage Converter"
   },
   {
-   "id": "time-duration-converter",
-   "name": "Time Duration Converter",
    "cat": "utilities",
    "desc": "Time Duration Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "time duration converter time duration converter"
+   "id": "time-duration-converter",
+   "kw": "time duration converter time duration converter",
+   "name": "Time Duration Converter"
   },
   {
-   "id": "pressure-converter",
-   "name": "Pressure Converter",
    "cat": "utilities",
    "desc": "Pressure Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "pressure converter pressure converter"
+   "id": "pressure-converter",
+   "kw": "pressure converter pressure converter",
+   "name": "Pressure Converter"
   },
   {
-   "id": "energy-converter",
-   "name": "Energy Converter",
    "cat": "utilities",
    "desc": "Energy Converter — free and private. Instant answer in your browser, no signup and no waiting.",
-   "kw": "energy converter energy converter"
+   "id": "energy-converter",
+   "kw": "energy converter energy converter",
+   "name": "Energy Converter"
   },
   {
-   "id": "grayscale-image",
-   "name": "Grayscale Image",
    "cat": "image",
    "desc": "Grayscale Image — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "grayscale image grayscale image"
+   "id": "grayscale-image",
+   "kw": "grayscale image grayscale image",
+   "name": "Grayscale Image"
   },
   {
-   "id": "sepia-image",
-   "name": "Sepia Image",
    "cat": "image",
    "desc": "Sepia Image — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "sepia image sepia image"
+   "id": "sepia-image",
+   "kw": "sepia image sepia image",
+   "name": "Sepia Image"
   },
   {
-   "id": "invert-image-colors",
-   "name": "Invert Image Colors",
    "cat": "image",
    "desc": "Invert Image Colors — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "invert image colors invert image colors"
+   "id": "invert-image-colors",
+   "kw": "invert image colors invert image colors",
+   "name": "Invert Image Colors"
   },
   {
-   "id": "black-white-threshold",
-   "name": "Black White Threshold",
    "cat": "image",
    "desc": "Black White Threshold — free and private. Edits happen on a local canvas — your image never leaves the device.",
-   "kw": "black white threshold black white threshold"
+   "id": "black-white-threshold",
+   "kw": "black white threshold black white threshold",
+   "name": "Black White Threshold"
+  },
+  {
+   "cat": "data",
+   "desc": "Paste or upload a CSV file, edit it in a live grid, see row, column and cell statistics, then export it back as CSV or JSON.",
+   "id": "csv-studio",
+   "kw": "csv studio spreadsheet grid edit cells export json table data",
+   "name": "CSV Studio"
+  },
+  {
+   "cat": "data",
+   "desc": "Explore any JSON document as a tree with every value's full path listed, then download a formatted or minified copy.",
+   "id": "json-studio",
+   "kw": "json studio explore tree paths keys format minify export",
+   "name": "JSON Studio"
+  },
+  {
+   "cat": "data",
+   "desc": "Tidy messy CSV data in one pass: trim cell spaces, remove duplicate rows, drop empty rows and columns, and normalise line endings.",
+   "id": "csv-cleaner",
+   "kw": "csv cleaner clean tidy dedupe trim empty rows columns messy data",
+   "name": "CSV Cleaner"
+  },
+  {
+   "cat": "data",
+   "desc": "Turn a CSV column into a bar or line chart with a matching value table — pick any numeric column and see your data drawn instantly.",
+   "id": "csv-charts",
+   "kw": "csv charts graph bar line chart plot column data visualisation",
+   "name": "CSV Charts"
+  },
+  {
+   "cat": "data",
+   "desc": "Count blank and null-ish values in every CSV column, with percentages, so you can spot gaps in your data before you rely on it.",
+   "id": "missing-value-analyzer",
+   "kw": "missing values analyzer null blank empty gaps data quality csv",
+   "name": "Missing Value Analyzer"
+  },
+  {
+   "cat": "data",
+   "desc": "Split one CSV column into several by any delimiter — turn full names into first and last names, or addresses into parts.",
+   "id": "column-splitter",
+   "kw": "column splitter split csv delimiter separate full name parts",
+   "name": "Column Splitter"
+  },
+  {
+   "cat": "data",
+   "desc": "Merge two or more CSV columns into one with a joiner you choose, such as a space, comma or dash.",
+   "id": "column-merger",
+   "kw": "column merger merge combine join csv columns concatenate",
+   "name": "Column Merger"
+  },
+  {
+   "cat": "data",
+   "desc": "Sort CSV rows by any column, numbers or text, ascending or descending, and keep only the rows containing text you search for.",
+   "id": "sort-filter-data",
+   "kw": "sort filter data csv rows column ascending descending search",
+   "name": "Sort & Filter Data"
+  },
+  {
+   "cat": "data",
+   "desc": "Check whether JSON is valid and get the exact line, column and position of the first error, plus a formatted copy when it passes.",
+   "id": "json-validator",
+   "kw": "json validator validate check error line column syntax lint",
+   "name": "JSON Validator"
+  },
+  {
+   "cat": "data",
+   "desc": "Browse JSON as a collapsible tree you can expand level by level, with types and sizes shown for every branch.",
+   "id": "json-viewer",
+   "kw": "json viewer tree collapsible browse explore expand pretty",
+   "name": "JSON Viewer"
+  },
+  {
+   "cat": "data",
+   "desc": "Verify a CSV file is well formed: consistent column counts on every row and balanced quotes, with each problem listed by row.",
+   "id": "csv-validator",
+   "kw": "csv validator validate check columns quotes errors malformed",
+   "name": "CSV Validator"
+  },
+  {
+   "cat": "data",
+   "desc": "Re-emit CSV with the delimiter and quoting style you want, or pretty-align columns with spaces for easy reading.",
+   "id": "csv-formatter",
+   "kw": "csv formatter format delimiter quoting pretty align reformat",
+   "name": "CSV Formatter"
+  },
+  {
+   "cat": "text",
+   "desc": "One combined cleaner for messy text: collapse extra spaces, drop empty or duplicate lines, straighten smart quotes and trim trailing spaces, with one-click presets.",
+   "id": "text-cleaner",
+   "kw": "text cleaner clean tidy spaces empty lines duplicate smart quotes presets",
+   "name": "Text Cleaner"
+  },
+  {
+   "cat": "text",
+   "desc": "Build a nested table of contents from your Markdown headings, with GitHub-style anchor links ready to paste at the top of your document.",
+   "id": "markdown-toc-generator",
+   "kw": "markdown toc table of contents generator headings anchor links nested",
+   "name": "Markdown TOC Generator"
+  },
+  {
+   "cat": "text",
+   "desc": "Pull every link out of a Markdown document — both [text](url) links and bare URLs — listed with their anchor text.",
+   "id": "markdown-link-extractor",
+   "kw": "markdown link extractor extract urls links anchor text list",
+   "name": "Markdown Link Extractor"
+  },
+  {
+   "cat": "text",
+   "desc": "Normalise Markdown formatting: consistent heading spacing, dash list markers, numbered lists, trimmed trailing spaces and tidy blank lines.",
+   "id": "markdown-formatter",
+   "kw": "markdown formatter format tidy headings lists spacing normalise",
+   "name": "Markdown Formatter"
+  },
+  {
+   "cat": "business",
+   "desc": "Make a clean shop bill with your business name, items, tax and totals, then print it or save it as an HTML file.",
+   "id": "simple-bill-generator",
+   "kw": "simple bill generator shop bill receipt print tax totals items",
+   "name": "Simple Bill Generator"
+  },
+  {
+   "cat": "business",
+   "desc": "Record an employee's expenses by date and category and get a printable report with totals for every category.",
+   "id": "expense-report",
+   "kw": "expense report employee department category totals printable claim",
+   "name": "Expense Report"
+  },
+  {
+   "cat": "business",
+   "desc": "Create a packing slip for an order with ship-to details, item SKUs and quantities, ready to print and drop in the box.",
+   "id": "packing-slip-generator",
+   "kw": "packing slip generator order ship to items quantity dispatch print",
+   "name": "Packing Slip Generator"
+  },
+  {
+   "cat": "business",
+   "desc": "Work out revenue from price and units sold, and project it month by month with a growth rate to see where sales are heading.",
+   "id": "revenue-calculator",
+   "kw": "revenue calculator sales price units growth projection forecast",
+   "name": "Revenue Calculator"
+  },
+  {
+   "cat": "business",
+   "desc": "Measure return on ad spend: enter revenue and ad spend to get your ROAS multiple, percentage and profit after costs.",
+   "id": "roas-calculator",
+   "kw": "roas calculator return on ad spend advertising revenue profit marketing",
+   "name": "ROAS Calculator"
+  },
+  {
+   "cat": "business",
+   "desc": "Calculate a conversion rate from visitors and conversions, or work backwards to the conversions or visitors a target rate requires.",
+   "id": "conversion-rate-calculator",
+   "kw": "conversion rate calculator visitors conversions percentage reverse marketing",
+   "name": "Conversion Rate Calculator"
+  },
+  {
+   "cat": "business",
+   "desc": "Turn hourly timesheet entries into a client invoice: hours times rate per entry, with tax and a total amount due, ready to print.",
+   "id": "timesheet-to-invoice",
+   "kw": "timesheet invoice hourly rate freelancer bill client hours printable",
+   "name": "Timesheet to Invoice"
+  },
+  {
+   "cat": "business",
+   "desc": "Raise a purchase order with a PO number, vendor details and itemised lines with tax and totals, ready to print or save.",
+   "id": "purchase-order-generator",
+   "kw": "purchase order generator po vendor items procurement print business",
+   "name": "Purchase Order Generator"
+  },
+  {
+   "cat": "business",
+   "desc": "Issue a proforma invoice for advance payment or customs, clearly labelled as proforma, with items, tax and totals.",
+   "id": "proforma-invoice-generator",
+   "kw": "proforma invoice generator advance payment customs export print",
+   "name": "Proforma Invoice Generator"
+  },
+  {
+   "cat": "business",
+   "desc": "Create a credit note against an original invoice number, with the reason, credited items and the total credit amount.",
+   "id": "credit-note-generator",
+   "kw": "credit note generator invoice refund return adjustment print",
+   "name": "Credit Note Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Search two dozen everyday regular expressions with plain-English notes and a live test box.",
+   "id": "regex-patterns-library",
+   "kw": "regex patterns library cheat sheet examples email url",
+   "name": "Regex Patterns Library"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn any text, including Unicode, into Base64 in one click.",
+   "id": "base64-encoder",
+   "kw": "base64 encode text utf8",
+   "name": "Base64 Encoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Decode a Base64 string back to readable text, with Unicode support.",
+   "id": "base64-decoder",
+   "kw": "base64 decode string",
+   "name": "Base64 Decoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Percent-encode text for safe use inside a URL or query string.",
+   "id": "url-encoder-tool",
+   "kw": "url encode percent encoding component",
+   "name": "URL Encoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Undo percent-encoding and read a URL component as plain text.",
+   "id": "url-decoder-tool",
+   "kw": "url decode percent decoding",
+   "name": "URL Decoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Escape HTML-special characters so code displays safely on a page.",
+   "id": "html-encoder-tool",
+   "kw": "html encode escape entities",
+   "name": "HTML Encoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn HTML entities back into the characters they stand for.",
+   "id": "html-decoder-tool",
+   "kw": "html decode unescape entities",
+   "name": "HTML Decoder"
+  },
+  {
+   "cat": "developer",
+   "desc": "See the live epoch and convert between timestamps and human dates.",
+   "id": "unix-timestamp-tool",
+   "kw": "unix timestamp epoch converter seconds milliseconds",
+   "name": "Unix Timestamp"
+  },
+  {
+   "cat": "developer",
+   "desc": "Tidy indentation and spacing for everyday YAML maps and lists.",
+   "id": "yaml-formatter-tool",
+   "kw": "yaml formatter beautify indent",
+   "name": "YAML Formatter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Paste any user-agent string to read its browser, OS and device, and see your own.",
+   "id": "user-agent-inspector",
+   "kw": "user agent parser browser os device",
+   "name": "User-Agent Inspector"
+  },
+  {
+   "cat": "developer",
+   "desc": "A quick table of what your browser reports: language, screen, window and timezone.",
+   "id": "browser-info-tool",
+   "kw": "browser info navigator screen window",
+   "name": "Browser Info"
+  },
+  {
+   "cat": "developer",
+   "desc": "Press any key to see its key, code and keyCode values for JavaScript work.",
+   "id": "keyboard-inspector",
+   "kw": "keyboard key code keycode tester",
+   "name": "Keyboard Inspector"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert text to 8-bit binary and back, byte for byte.",
+   "id": "text-binary-converter",
+   "kw": "text binary converter bytes",
+   "name": "Text to Binary Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert text to octal byte values and back.",
+   "id": "text-octal-converter",
+   "kw": "text octal converter bytes",
+   "name": "Text to Octal Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Run JSONPath queries with children, indexes, wildcards, recursion and simple filters.",
+   "id": "jsonpath-tester",
+   "kw": "jsonpath tester query json",
+   "name": "JSONPath Tester"
+  },
+  {
+   "cat": "developer",
+   "desc": "Paste a curl command and get fetch, Axios or Python requests code.",
+   "id": "curl-converter",
+   "kw": "curl converter fetch axios python requests",
+   "name": "cURL Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Fill in method, URL, headers and body to build a ready-to-run curl command.",
+   "id": "curl-generator",
+   "kw": "curl generator builder command",
+   "name": "cURL Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a JavaScript fetch call from a simple request form.",
+   "id": "fetch-code-generator",
+   "kw": "fetch code generator javascript api",
+   "name": "fetch() Code Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build an Axios request config from a simple request form.",
+   "id": "axios-code-generator",
+   "kw": "axios code generator javascript api",
+   "name": "Axios Code Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a readable HTTPie command from a simple request form.",
+   "id": "httpie-generator",
+   "kw": "httpie command generator http cli",
+   "name": "HTTPie Command Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Searchable notes on the request and response headers you meet every day.",
+   "id": "http-headers-reference",
+   "kw": "http headers reference list",
+   "name": "HTTP Headers Reference"
+  },
+  {
+   "cat": "developer",
+   "desc": "Searchable plain-English notes on the Git commands used most often.",
+   "id": "git-command-reference",
+   "kw": "git commands reference cheat sheet",
+   "name": "Git Command Reference"
+  },
+  {
+   "cat": "developer",
+   "desc": "The complete 0-127 ASCII table with decimal, hex, octal and binary columns.",
+   "id": "ascii-table-tool",
+   "kw": "ascii table codes characters",
+   "name": "ASCII Table"
+  },
+  {
+   "cat": "developer",
+   "desc": "Assemble a Conventional Commits message from type, scope and description.",
+   "id": "conventional-commit-builder",
+   "kw": "conventional commits builder git message",
+   "name": "Conventional Commit Builder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pull owner, repo, branch and file path out of any GitHub URL.",
+   "id": "github-url-parser",
+   "kw": "github url parser owner repo branch",
+   "name": "GitHub URL Parser"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn a JSON array of objects into SQL INSERT statements.",
+   "id": "json-to-sql-insert",
+   "kw": "json sql insert converter",
+   "name": "JSON to SQL INSERT"
+  },
+  {
+   "cat": "developer",
+   "desc": "Type a table, columns and rows and get clean INSERT statements.",
+   "id": "sql-insert-generator",
+   "kw": "sql insert generator builder",
+   "name": "SQL INSERT Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Generate sample CSV data from column names and types, ready to download.",
+   "id": "mock-csv-generator",
+   "kw": "mock csv generator sample data",
+   "name": "Mock CSV Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pretty-print HTML with consistent two-space indentation.",
+   "id": "html-formatter-tool",
+   "kw": "html formatter beautifier indent",
+   "name": "HTML Formatter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Edit HTML, CSS and JavaScript together and preview the result live.",
+   "id": "html-css-js-playground",
+   "kw": "html css js playground editor preview",
+   "name": "HTML CSS JS Playground"
+  },
+  {
+   "cat": "developer",
+   "desc": "Drag style controls and watch a preview box update with the CSS it generates.",
+   "id": "css-playground-tool",
+   "kw": "css playground styles editor",
+   "name": "CSS Playground"
+  },
+  {
+   "cat": "developer",
+   "desc": "Write JavaScript, run it and read the captured console output.",
+   "id": "javascript-playground-tool",
+   "kw": "javascript playground run console",
+   "name": "JavaScript Playground"
+  },
+  {
+   "cat": "developer",
+   "desc": "Split text wherever a regular expression matches.",
+   "id": "regex-splitter-tool",
+   "kw": "regex splitter split string pattern",
+   "name": "Regex Splitter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Sign a payload as an HS256 JWT and verify tokens with your secret.",
+   "id": "jwt-signer-tool",
+   "kw": "jwt signer generator hs256 token",
+   "name": "JWT Generator and Signer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Split a CIDR block into the number of equal subnets you need.",
+   "id": "subnet-splitter-tool",
+   "kw": "subnet splitter cidr network",
+   "name": "Subnet Splitter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert a start and end IP into the smallest covering list of CIDR blocks.",
+   "id": "ip-range-to-cidr",
+   "kw": "ip range cidr converter",
+   "name": "IP Range to CIDR"
+  },
+  {
+   "cat": "developer",
+   "desc": "Expand, compress and validate IPv6 addresses and identify their type.",
+   "id": "ipv6-calculator-tool",
+   "kw": "ipv6 calculator expand compress validate",
+   "name": "IPv6 Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert an IPv4 address to its integer, hex and binary forms and back.",
+   "id": "ip-address-converter",
+   "kw": "ip address converter integer hex binary",
+   "name": "IP Address Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Render a code snippet onto a themed canvas and download it as a PNG.",
+   "id": "code-to-image-tool",
+   "kw": "code image screenshot png snippet",
+   "name": "Code to Image"
+  },
+  {
+   "cat": "developer",
+   "desc": "Write Markdown on the left and watch the rendered preview update beside it.",
+   "id": "markdown-editor-tool",
+   "kw": "markdown editor live preview",
+   "name": "Markdown Editor"
+  },
+  {
+   "cat": "developer",
+   "desc": "Paste Markdown and see only the rendered result.",
+   "id": "markdown-preview-tool",
+   "kw": "markdown preview renderer",
+   "name": "Markdown Preview"
+  },
+  {
+   "cat": "developer",
+   "desc": "Estimate token counts for a prompt and what they would cost at your prices.",
+   "id": "ai-token-counter",
+   "kw": "ai token counter cost estimator llm",
+   "name": "AI Token Counter and Cost Estimator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Strip invisible characters, tidy spacing and normalise bullets in a prompt.",
+   "id": "ai-prompt-cleaner",
+   "kw": "ai prompt cleaner formatter whitespace",
+   "name": "AI Prompt Cleaner and Formatter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Check an env file for bad lines and duplicates, and diff two env files.",
+   "id": "env-validator-tool",
+   "kw": "env validator diff dotenv",
+   "name": ".env File Validator and Diff"
+  },
+  {
+   "cat": "developer",
+   "desc": "Choose which search and AI crawlers may visit and generate a robots.txt.",
+   "id": "robots-txt-generator",
+   "kw": "robots txt generator ai crawler gptbot",
+   "name": "Robots.txt and AI Crawler Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build Article, Product, FAQ and Organization structured data in JSON-LD.",
+   "id": "jsonld-generator",
+   "kw": "schema json-ld generator structured data seo",
+   "name": "Schema.org JSON-LD Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Write a title and description, preview search and social cards, and copy the tags.",
+   "id": "meta-tag-previewer",
+   "kw": "meta tags serp og preview seo",
+   "name": "Meta Tag and SERP Previewer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert raw SVG into a React component with camelCased attributes.",
+   "id": "svg-to-jsx-converter",
+   "kw": "svg react jsx converter component",
+   "name": "SVG to React JSX Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Grow one base colour into a 50 to 950 scale with CSS variables and config.",
+   "id": "tailwind-color-scale",
+   "kw": "tailwind color scale generator palette",
+   "name": "Tailwind Color Scale Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Compare every pair in a colour list with ratios and AA and AAA pass marks.",
+   "id": "wcag-contrast-matrix",
+   "kw": "wcag contrast matrix accessibility aa aaa",
+   "name": "WCAG Contrast Matrix"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a Markdown table from a rows-and-columns grid.",
+   "id": "markdown-table-generator",
+   "kw": "markdown table generator",
+   "name": "Markdown Table Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pretty-print or minify GraphQL documents with a token-based formatter.",
+   "id": "graphql-formatter",
+   "kw": "graphql formatter minifier beautify",
+   "name": "GraphQL Formatter and Minifier"
+  },
+  {
+   "cat": "developer",
+   "desc": "Drop in a HAR capture for totals, slowest requests, status counts and domains.",
+   "id": "har-analyzer-tool",
+   "kw": "har analyzer network performance",
+   "name": "HAR Network File Analyzer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Set columns, rows and gap to get grid CSS with a live visual preview.",
+   "id": "css-grid-generator",
+   "kw": "css grid generator layout",
+   "name": "CSS Grid Layout Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert the common TOML subset to JSON and back again.",
+   "id": "toml-json-converter",
+   "kw": "toml json converter",
+   "name": "TOML to JSON Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Estimate monthly bandwidth saved by moving images to WebP or AVIF.",
+   "id": "webp-avif-bandwidth-calculator",
+   "kw": "webp avif bandwidth calculator savings",
+   "name": "WebP and AVIF Bandwidth Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pick schedule fields from dropdowns and get the cron string plus a summary.",
+   "id": "visual-cron-builder",
+   "kw": "cron builder visual expression schedule",
+   "name": "Visual Cron Expression Builder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Have the browser read text aloud with voice, rate and pitch controls.",
+   "id": "text-to-speech-reader",
+   "kw": "text to speech reader voice browser",
+   "name": "Browser Text to Speech Reader"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Adjust brightness, contrast, saturation and hue, rotate or flip, then download your photo.",
+   "id": "photo-editor",
+   "kw": "photo editor brightness contrast saturation hue rotate flip adjust",
+   "name": "Photo Editor"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Frame a screenshot inside a browser window with a soft shadow and a coloured backdrop.",
+   "id": "screenshot-studio",
+   "kw": "screenshot browser frame mockup shadow address bar studio",
+   "name": "Screenshot Studio"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "See an image's dimensions, file type, size and average and most common colours.",
+   "id": "image-metadata",
+   "kw": "image metadata dimensions size exif info average colour",
+   "name": "Image Metadata"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Strip EXIF, GPS and camera tags by re-encoding the picture from its pixels only.",
+   "id": "remove-image-metadata",
+   "kw": "remove metadata strip exif gps privacy clean image",
+   "name": "Remove Image Metadata"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Try several formats and quality levels on your image and keep the smallest result.",
+   "id": "image-optimizer",
+   "kw": "image optimizer compress quality webp jpeg smallest file size",
+   "name": "Image Optimizer"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Hide faces, number plates or private text by blurring or pixelating a chosen rectangle.",
+   "id": "blur-redact-image",
+   "kw": "blur redact hide face privacy censor rectangle",
+   "name": "Blur & Redact Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Pixelate just one selected area of an image with a block size you control.",
+   "id": "pixelate-image-area",
+   "kw": "pixelate area region mosaic block censor selected",
+   "name": "Pixelate Image Area"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Cut an image into a grid of tiles and download them all as a ZIP.",
+   "id": "image-splitter",
+   "kw": "image splitter grid tiles cut slices zip puzzle",
+   "name": "Image Splitter"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Join two or more images side by side or stacked into a single picture.",
+   "id": "image-combiner",
+   "kw": "image combiner join merge side by side stacked collage",
+   "name": "Image Combiner"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Lay many photos out on one labelled grid sheet, like a photographer's proof page.",
+   "id": "contact-sheet-maker",
+   "kw": "contact sheet montage grid labels photos proof",
+   "name": "Contact Sheet Maker"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Pull the most used colours out of an image, with pixel counts and percentages.",
+   "id": "color-extractor",
+   "kw": "color extractor dominant colours palette count hex",
+   "name": "Colour Extractor"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Build a ready-to-use colour palette of the main shades in any picture.",
+   "id": "palette-from-image",
+   "kw": "palette from image colours hex shades scheme",
+   "name": "Palette from Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Compare two images by size and dimensions and highlight the pixels that changed.",
+   "id": "image-compare",
+   "kw": "image compare difference diff dimensions size highlight",
+   "name": "Image Compare"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Apply one-click looks such as warm, cool, vivid, fade, mono, sunset and forest.",
+   "id": "image-filters",
+   "kw": "image filters presets warm cool vivid fade mono looks",
+   "name": "Image Filters"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Mirror, kaleidoscope, glitch-shift or split the colour channels of an image.",
+   "id": "image-effects",
+   "kw": "image effects mirror kaleidoscope glitch chromatic aberration",
+   "name": "Image Effects"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Recolour a photo with just two tones, one for shadows and one for highlights.",
+   "id": "duotone-effect",
+   "kw": "duotone effect two tone shadows highlights recolour",
+   "name": "Duotone Effect"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Reduce a photo to a few flat colour levels for a bold poster look.",
+   "id": "posterize-image",
+   "kw": "posterize image levels flat colours poster",
+   "name": "Posterize Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Give an image a raised, carved look with an embossing convolution.",
+   "id": "emboss-effect",
+   "kw": "emboss effect raised carved relief convolution",
+   "name": "Emboss Effect"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Find the outlines in an image with a Sobel edge-detection pass.",
+   "id": "edge-detection",
+   "kw": "edge detection sobel outlines contours",
+   "name": "Edge Detection"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Turn a photo into a soft pencil-sketch drawing with a colour-dodge blend.",
+   "id": "photo-pencil-sketch",
+   "kw": "pencil sketch photo drawing dodge grayscale art",
+   "name": "Photo to Pencil Sketch"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Convert an image into a newspaper-style halftone dot pattern.",
+   "id": "halftone-generator",
+   "kw": "halftone generator dots newspaper print pattern",
+   "name": "Halftone Generator"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Add colour to a greyscale image by mapping tones onto a three-colour gradient.",
+   "id": "colorize-image",
+   "kw": "colorize colourise grayscale gradient map add colour",
+   "name": "Colourize Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Darken the corners of a photo to draw the eye toward the centre.",
+   "id": "vignette-effect",
+   "kw": "vignette effect darken corners focus photo",
+   "name": "Vignette Effect"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Add realistic seeded film grain — the same seed always gives the same result.",
+   "id": "film-grain",
+   "kw": "film grain noise analog photo seeded texture",
+   "name": "Film Grain"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Soften a whole image with an adjustable box blur.",
+   "id": "blur-image",
+   "kw": "blur image soften box blur radius whole",
+   "name": "Blur Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Crisp up a soft image with a sharpening convolution kernel.",
+   "id": "sharpen-image",
+   "kw": "sharpen image crisp details convolution unsharp",
+   "name": "Sharpen Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Brighten shadows or tame highlights by adjusting the image gamma.",
+   "id": "gamma-correction",
+   "kw": "gamma correction brightness shadows midtones exposure",
+   "name": "Gamma Correction"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Rotate every colour in an image around the colour wheel by a set angle.",
+   "id": "hue-shift",
+   "kw": "hue shift rotate colours wheel tint",
+   "name": "Hue Shift"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Invert the bright tones of an image for a classic darkroom solarised look.",
+   "id": "solarize-image",
+   "kw": "solarize sabattier invert bright tones darkroom",
+   "name": "Solarize Image"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Preview an image as seen with deuteranopia, protanopia or tritanopia.",
+   "id": "color-blindness-simulator",
+   "kw": "color blindness simulator deuteranopia protanopia tritanopia accessibility colour vision",
+   "name": "Colour Blindness Simulator (Image)"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Open an image large, zoom in and out, and read its dimensions and file size.",
+   "id": "image-viewer",
+   "kw": "image viewer zoom pan inspect dimensions open",
+   "name": "Image Viewer"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Flip an image horizontally or vertically in one click.",
+   "id": "image-flipper",
+   "kw": "image flipper flip horizontal vertical mirror",
+   "name": "Image Flipper"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Add a solid, double-line or gallery-mat border around an image.",
+   "id": "image-border-frame",
+   "kw": "add border frame mat gallery width colour style",
+   "name": "Add Border & Frame"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Round off an image's corners and download it as a transparent PNG.",
+   "id": "rounded-corners-image",
+   "kw": "rounded corners radius transparent png round image",
+   "name": "Rounded Corners"
+  },
+  {
+   "accept": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "gif",
+    "bmp",
+    "avif"
+   ],
+   "cat": "image",
+   "desc": "Crop an image into a circle with transparent corners, ready for avatars.",
+   "id": "circle-crop",
+   "kw": "circle crop round avatar transparent png profile",
+   "name": "Circle Crop"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Resize, convert and rename many images in one run, then download them all as a ZIP.",
+   "id": "batch-image-processor",
+   "kw": "batch resize convert rename bulk images zip",
+   "name": "Batch Image Processor"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Resize a whole set of images to the same width and height in one go.",
+   "id": "batch-resize-images",
+   "kw": "batch resize multiple images bulk dimensions zip",
+   "name": "Batch Resize Images"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert many images at once between PNG, JPG and WebP, downloaded as a ZIP.",
+   "id": "batch-image-converter",
+   "kw": "batch convert images png jpg webp bulk zip",
+   "name": "Batch Image Converter"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Compress a batch of images with one quality setting and download the smaller files as a ZIP.",
+   "id": "batch-image-compressor",
+   "kw": "batch compress images quality bulk zip smaller",
+   "name": "Batch Image Compressor"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Rotate a whole set of images by 90, 180 or 270 degrees in one run.",
+   "id": "batch-rotate-images",
+   "kw": "batch rotate multiple images 90 180 270 zip",
+   "name": "Batch Rotate Images"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Centre-crop many images to the same aspect ratio, like 1:1, 4:3 or 16:9.",
+   "id": "batch-crop-to-ratio",
+   "kw": "batch crop aspect ratio square 16:9 multiple images",
+   "name": "Batch Crop to Ratio"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Rotate, flip and crop one image to a chosen aspect ratio with combined controls.",
+   "id": "rotate-flip-crop-image",
+   "kw": "rotate flip crop image combined aspect ratio",
+   "name": "Rotate, Flip & Crop Image"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Stack screenshots or images one below another into a single tall picture.",
+   "id": "stitch-screenshots-vertical",
+   "kw": "stitch screenshots vertical stack combine tall image",
+   "name": "Stitch Screenshots (Vertical)"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Place images next to each other in one wide picture, handy for before-and-after pairs.",
+   "id": "stitch-images-side-by-side",
+   "kw": "stitch side by side combine images horizontal before after",
+   "name": "Stitch Images (Side by Side)"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Put your screenshot inside a clean browser window frame with a URL bar.",
+   "id": "browser-mockup",
+   "kw": "browser mockup frame screenshot chrome window",
+   "name": "Browser Mockup"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Frame a screenshot in a macOS window with the familiar traffic-light buttons.",
+   "id": "macos-window-frame",
+   "kw": "macos window frame screenshot traffic lights mac",
+   "name": "macOS Window Frame"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Frame a screenshot in a Windows window with title bar and window controls.",
+   "id": "windows-window-frame",
+   "kw": "windows window frame screenshot title bar",
+   "name": "Windows Window Frame"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Drop a screenshot into a phone frame with a notch for app previews and posts.",
+   "id": "phone-mockup",
+   "kw": "phone mockup device frame screenshot app preview",
+   "name": "Phone Mockup"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Show a screenshot on a laptop screen with a keyboard base for product pages.",
+   "id": "laptop-mockup",
+   "kw": "laptop mockup device frame screenshot product",
+   "name": "Laptop Mockup"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a JPG photo into a lossless PNG image.",
+   "id": "jpg-to-png",
+   "kw": "jpg to png convert jpeg lossless",
+   "name": "JPG to PNG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a PNG into a JPG, painting transparency onto a background colour you choose.",
+   "id": "png-to-jpg",
+   "kw": "png to jpg convert background colour transparency",
+   "name": "PNG to JPG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a JPG photo into a smaller modern WebP file.",
+   "id": "jpg-to-webp",
+   "kw": "jpg to webp convert jpeg smaller",
+   "name": "JPG to WebP"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a PNG into WebP while keeping its transparency.",
+   "id": "png-to-webp",
+   "kw": "png to webp convert transparency smaller",
+   "name": "PNG to WebP"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a WebP image into a JPG that opens in every app.",
+   "id": "webp-to-jpg",
+   "kw": "webp to jpg convert jpeg compatibility",
+   "name": "WebP to JPG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert a WebP image into a lossless PNG.",
+   "id": "webp-to-png",
+   "kw": "webp to png convert lossless",
+   "name": "WebP to PNG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert an AVIF image into a widely supported JPG.",
+   "id": "avif-to-jpg",
+   "kw": "avif to jpg convert jpeg compatibility",
+   "name": "AVIF to JPG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert an AVIF image into a lossless PNG.",
+   "id": "avif-to-png",
+   "kw": "avif to png convert lossless",
+   "name": "AVIF to PNG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Convert an old BMP bitmap into a modern PNG file.",
+   "id": "bmp-to-png",
+   "kw": "bmp to png convert bitmap",
+   "name": "BMP to PNG"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Save the first frame of a GIF as a PNG still image.",
+   "id": "gif-to-png",
+   "kw": "gif to png first frame still convert",
+   "name": "GIF to PNG (First Frame)"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Turn a set of images into an animated GIF with your chosen frame delay.",
+   "id": "gif-maker",
+   "kw": "gif maker animated create images frames animation",
+   "name": "GIF Maker"
+  },
+  {
+   "cat": "image",
+   "desc": "Make a favicon from a letter or emoji on a coloured background, as PNG or ICO.",
+   "id": "letter-emoji-favicon",
+   "kw": "favicon letter emoji icon generator ico",
+   "name": "Letter / Emoji Favicon"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Pack one image into a real Windows .ico file with seven sizes inside.",
+   "id": "image-to-ico",
+   "kw": "image to ico convert windows icon multi size",
+   "name": "Image to ICO"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Generate a full set of app and PWA icons (192, 512 and more) from one image, as a ZIP.",
+   "id": "app-icon-generator",
+   "kw": "app icon generator pwa 192 512 apple touch zip",
+   "name": "App Icon Generator"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Remove a single solid background colour, sampled from the corner, and save a transparent PNG.",
+   "id": "remove-solid-background",
+   "kw": "remove solid background transparent png chroma corner colour",
+   "name": "Remove Solid Background"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Make a white background transparent with an adjustable tolerance.",
+   "id": "remove-white-background",
+   "kw": "remove white background transparent png tolerance",
+   "name": "Remove White Background"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Lift a signature off scanned paper into a clean transparent PNG you can reuse.",
+   "id": "signature-extractor",
+   "kw": "signature extractor scan transparent png ink threshold",
+   "name": "Signature Extractor"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Key out a green screen background, with spill reduction on the edges.",
+   "id": "green-screen-remover",
+   "kw": "green screen remover chroma key transparent spill",
+   "name": "Green Screen Remover"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Add bold outlined top and bottom text to an image to make a meme.",
+   "id": "meme-generator",
+   "kw": "meme generator top bottom text impact outline",
+   "name": "Meme Generator"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Add a caption band with your text above or below an image.",
+   "id": "add-caption-to-image",
+   "kw": "add caption image band text top bottom",
+   "name": "Add Caption to Image"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Write text on an image with your choice of position, size and colour.",
+   "id": "add-text-to-image",
+   "kw": "add text image write position font size colour",
+   "name": "Add Text to Image"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Turn an image into text art made of characters, ready to copy or download.",
+   "id": "image-to-ascii-art",
+   "kw": "image to ascii art text characters convert",
+   "name": "Image to ASCII Art"
+  },
+  {
+   "accept": [
+    "image/*"
+   ],
+   "cat": "image",
+   "desc": "Pack many sprite images into one sheet and get a JSON map of every position.",
+   "id": "sprite-sheet-generator",
+   "kw": "sprite sheet generator pack frames json map game",
+   "name": "Sprite Sheet Generator"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Open a PDF right in your browser and page through it with zoom controls and arrow keys.",
+   "id": "pdf-viewer",
+   "kw": "view open read display pages zoom",
+   "name": "PDF Viewer"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Shrink a PDF by re-rendering its pages as compressed JPEG images at a DPI and quality you choose.",
+   "id": "compress-pdf",
+   "kw": "shrink reduce size smaller optimise",
+   "name": "Compress PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Type a new page order such as 3,1,2 and get the same PDF with its pages rearranged.",
+   "id": "reorder-pdf-pages",
+   "kw": "arrange shuffle move order sequence",
+   "name": "Reorder Pages"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Repeat chosen pages as many times as you need — handy for forms, labels and handouts.",
+   "id": "duplicate-pdf-pages",
+   "kw": "copy repeat clone multiple copies",
+   "name": "Duplicate Pages"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "See every page in a list, move pages up or down, delete the ones you do not need, then export.",
+   "id": "pdf-page-organizer",
+   "kw": "organise arrange delete move manage",
+   "name": "Page Organizer"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Mark up a PDF with rectangles, highlights and short text notes, flattened into the exported file.",
+   "id": "pdf-annotator",
+   "kw": "annotate markup highlight comment review",
+   "name": "PDF Annotator"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Type your name or draw your signature and place it on any page of a PDF.",
+   "id": "sign-pdf",
+   "kw": "signature sign drawn name autograph",
+   "name": "Sign PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Clear the title, author, subject, keywords, creator and producer fields from a PDF.",
+   "id": "remove-pdf-metadata",
+   "kw": "strip clean privacy properties author title",
+   "name": "Remove PDF Metadata"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "See a PDF's total size, an estimated size per page, and how many image and font objects it embeds.",
+   "id": "pdf-size-analyzer",
+   "kw": "analyse heavy big pages images fonts breakdown",
+   "name": "PDF Size Analyzer"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Stamp a text watermark such as CONFIDENTIAL across every page, with your choice of opacity and angle.",
+   "id": "add-pdf-watermark",
+   "kw": "watermark stamp confidential draft overlay",
+   "name": "Add Watermark"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Pull the actual embedded images out of a PDF at their stored resolution, bundled into a ZIP.",
+   "id": "extract-pdf-images",
+   "kw": "images photos pictures embedded extract zip",
+   "name": "Extract PDF Images"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Capture one chosen page as a crisp PNG at 150 or 300 DPI.",
+   "id": "pdf-screenshot",
+   "kw": "screenshot capture snapshot page image png",
+   "name": "PDF Screenshot"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Compare two PDFs page by page: page counts, word counts and exactly where their text starts to differ.",
+   "id": "compare-pdfs",
+   "kw": "diff compare difference versions changes",
+   "name": "Compare PDFs"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Draw black boxes over sensitive content; redacted pages are rebuilt as images so the hidden text is truly gone.",
+   "id": "redact-pdf",
+   "kw": "redact black out censor hide sensitive secure",
+   "name": "Redact PDF (Secure)"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Add a running header, a footer and optional page numbers to every page of a PDF.",
+   "id": "pdf-header-footer",
+   "kw": "header footer running title page numbers",
+   "name": "PDF Header & Footer"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Stamp a chosen date onto the first page or every page, in the corner or position you pick.",
+   "id": "add-date-to-pdf",
+   "kw": "date stamp dated day month year",
+   "name": "Add Date to PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Stamp sequential Bates numbers with your own prefix, start number and zero-padding on every page.",
+   "id": "bates-numbering",
+   "kw": "bates legal numbering stamp sequence exhibit",
+   "name": "Bates Numbering"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Lock a filled PDF form so its field values become fixed page content that can no longer be edited.",
+   "id": "flatten-pdf-form",
+   "kw": "flatten form fields lock filled acroform",
+   "name": "Flatten PDF Form"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Inspect a PDF's internals: version, object count, page tree basics, metadata and encryption flag.",
+   "id": "pdf-structure-inspector",
+   "kw": "structure objects internals xref trailer inspect",
+   "name": "PDF Structure Inspector"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Drop several PDFs at once and get the page count of each file plus the grand total.",
+   "id": "pdf-page-counter",
+   "kw": "count pages total multiple files how many",
+   "name": "PDF Page Counter"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "List every page's width and height in points, millimetres and inches, with its orientation.",
+   "id": "pdf-page-size-orientation",
+   "kw": "dimensions size a4 letter portrait landscape mm inches",
+   "name": "PDF Page Size & Orientation"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Read the version a PDF declares in its header, from 1.0 to 2.0, and confirm the file parses.",
+   "id": "pdf-version-checker",
+   "kw": "version 1.4 1.7 2.0 header check",
+   "name": "PDF Version Checker"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "List the fonts a PDF uses, gathered from its font objects and declared base font names.",
+   "id": "pdf-font-inspector",
+   "kw": "fonts typeface embedded subset list",
+   "name": "PDF Font Inspector"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Find files embedded inside a PDF and download each attachment individually.",
+   "id": "pdf-attachment-extractor",
+   "kw": "attachments embedded files portfolio download",
+   "name": "PDF Attachment Extractor"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Report the colour spaces declared in a PDF — RGB, CMYK, ICC-based and more — with occurrence counts.",
+   "id": "pdf-color-space-inspector",
+   "kw": "colour color cmyk rgb icc print spaces",
+   "name": "PDF Color Space Inspector"
+  },
+  {
+   "cat": "pdf",
+   "desc": "Turn markdown text into a clean multi-page PDF with headings, paragraphs and bullet lists.",
+   "id": "markdown-to-pdf",
+   "kw": "markdown md convert text document",
+   "name": "Markdown to PDF"
+  },
+  {
+   "cat": "pdf",
+   "desc": "Convert pasted HTML into a PDF that keeps headings, paragraphs and lists as real, selectable text.",
+   "id": "html-to-pdf",
+   "kw": "html web page convert markup",
+   "name": "HTML to PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Count words and characters in a PDF, in total and page by page, from its extractable text.",
+   "id": "pdf-word-counter",
+   "kw": "words characters count text length",
+   "name": "PDF Word Counter"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Turn a PDF's extractable text into a tidy HTML page with one section per PDF page.",
+   "id": "pdf-to-html",
+   "kw": "html convert webpage export text",
+   "name": "PDF to HTML"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Present a PDF fullscreen like slides, stepping through pages with the arrow keys or spacebar.",
+   "id": "pdf-presentation-mode",
+   "kw": "present slides fullscreen slideshow deck",
+   "name": "PDF Presentation Mode"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Render every page of a PDF as a WebP image, bundled into a ZIP for multi-page files.",
+   "id": "pdf-to-webp",
+   "kw": "webp convert images render pages",
+   "name": "PDF to WebP"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Render every page of a PDF as a JPG image, bundled into a ZIP for multi-page files.",
+   "id": "pdf-to-jpg",
+   "kw": "jpg jpeg convert images render pages",
+   "name": "PDF to JPG"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Render every page of a PDF as a PNG image, bundled into a ZIP for multi-page files.",
+   "id": "pdf-to-png",
+   "kw": "png convert images render pages",
+   "name": "PDF to PNG"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Keep only the odd pages or only the even pages of a PDF in a new file.",
+   "id": "extract-odd-even-pages",
+   "kw": "odd even pages extract duplex scanning",
+   "name": "Extract Odd or Even Pages"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Fit 2, 4, 6 or 9 pages onto each sheet to save paper when printing.",
+   "id": "n-up-pdf",
+   "kw": "n-up impose multiple pages sheet printing",
+   "name": "N-up PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Reorder pages into folded-booklet imposition so a double-sided print folds into a booklet.",
+   "id": "pdf-booklet-maker",
+   "kw": "booklet imposition fold saddle stitch pamphlet",
+   "name": "PDF Booklet Maker"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Trim margins from every page by setting a crop box in points.",
+   "id": "crop-pdf",
+   "kw": "crop trim margins cut borders",
+   "name": "Crop PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Scale every page to A4, Letter, Legal, A5 or a custom size, with content centred.",
+   "id": "resize-pdf-pages",
+   "kw": "resize scale a4 letter page size",
+   "name": "Resize PDF Pages"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Grow every page by adding a margin on all sides — room for notes, binding or printing.",
+   "id": "add-margins-to-pdf",
+   "kw": "margins padding border grow bleed",
+   "name": "Add Margins to PDF"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Interleave a fronts PDF with a backs PDF (backs reversed, as they come off the scanner) into one document.",
+   "id": "merge-front-back-scans",
+   "kw": "interleave duplex scans front back alternate",
+   "name": "Merge Front & Back Scans"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Add or subtract two durations in hours, minutes and seconds, with the result also shown in total seconds, minutes and days.",
+   "id": "time-calculator",
+   "kw": [
+    "time",
+    "duration",
+    "add hours",
+    "subtract minutes",
+    "hms",
+    "elapsed"
+   ],
+   "name": "Time Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "See what a date and time in one IANA time zone reads as in another, with daylight-saving rules handled for you.",
+   "id": "timezone-converter",
+   "kw": [
+    "timezone",
+    "time zone",
+    "convert time",
+    "ist to est",
+    "iana",
+    "world time"
+   ],
+   "name": "Time Zone Converter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Turn an image's pixel dimensions and a DPI value into the physical size it will print at, in inches, centimetres and millimetres.",
+   "id": "dpi-print-size",
+   "kw": [
+    "dpi",
+    "print size",
+    "pixels to inches",
+    "ppi",
+    "photo print"
+   ],
+   "name": "DPI & Print Size Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Work out megapixels, total pixel count, simplified aspect ratio and orientation from any width and height.",
+   "id": "resolution-calculator",
+   "kw": [
+    "resolution",
+    "megapixels",
+    "pixel count",
+    "aspect",
+    "screen size"
+   ],
+   "name": "Resolution Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "A full expression calculator with brackets, powers, roots, factorials and trig and log functions — parsed safely in your browser, never with eval.",
+   "id": "scientific-calculator",
+   "kw": [
+    "scientific calculator",
+    "expression",
+    "sqrt",
+    "factorial",
+    "trig",
+    "log"
+   ],
+   "name": "Scientific Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Paste in rival products with prices and quantities and get them ranked by true price per unit, so the best-value pack stands out.",
+   "id": "unit-price-comparison",
+   "kw": [
+    "unit price",
+    "price per gram",
+    "best value",
+    "compare prices",
+    "shopping"
+   ],
+   "name": "Unit Price Comparison"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Average a set of values where each one counts differently — marks by credit hours, scores by importance — and compare with the plain average.",
+   "id": "weighted-average",
+   "kw": [
+    "weighted average",
+    "weighted mean",
+    "grades",
+    "credits",
+    "weights"
+   ],
+   "name": "Weighted Average Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Raise numbers to any power, take square roots, cube roots and nth roots, including odd roots of negative numbers.",
+   "id": "exponent-root-calculator",
+   "kw": [
+    "exponent",
+    "power",
+    "root",
+    "square",
+    "cube",
+    "nth root"
+   ],
+   "name": "Exponent & Root Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Compute true modulo alongside the programming-style remainder, with a plain explanation of why they disagree for negative numbers.",
+   "id": "modulo-calculator",
+   "kw": [
+    "modulo",
+    "mod",
+    "remainder",
+    "negative modulo",
+    "division"
+   ],
+   "name": "Modulo Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Make a QR code guests can scan to join your Wi-Fi — network name, password, security type and hidden-network support included.",
+   "id": "wifi-qr-code",
+   "kw": [
+    "wifi qr",
+    "wifi password",
+    "guest wifi",
+    "ssid",
+    "qr join network"
+   ],
+   "name": "Wi-Fi QR Code Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Encode your name, organisation, title, phone, email and website into a vCard 3.0 QR code that phones save straight to contacts.",
+   "id": "contact-qr-code",
+   "kw": [
+    "vcard",
+    "contact qr",
+    "business card",
+    "vcf",
+    "phone contact"
+   ],
+   "name": "Contact QR Code (vCard)"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Decode QR codes with your camera or from an image file, entirely on-device where your browser supports the BarcodeDetector API.",
+   "id": "qr-code-scanner",
+   "kw": [
+    "qr scanner",
+    "scan qr",
+    "decode qr",
+    "barcode detector",
+    "camera scan"
+   ],
+   "name": "QR Code Scanner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Validate an EAN-13 code, work out its check digit from the first 12 digits, and draw a real scannable barcode you can download.",
+   "id": "ean13-barcode",
+   "kw": [
+    "ean13",
+    "ean-13",
+    "barcode",
+    "check digit",
+    "gtin",
+    "retail"
+   ],
+   "name": "EAN-13 Barcode Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Validate a UPC-A code, compute its check digit from the first 11 digits, and render the genuine barcode pattern as a PNG.",
+   "id": "upc-barcode",
+   "kw": [
+    "upc",
+    "upc-a",
+    "barcode",
+    "check digit",
+    "product code"
+   ],
+   "name": "UPC-A Barcode Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Convert any date and time into ISO 8601 form and see its parts: UTC string, date and time portions, day of year and Unix timestamps.",
+   "id": "iso8601-formatter",
+   "kw": [
+    "iso 8601",
+    "iso date",
+    "timestamp format",
+    "utc",
+    "date format"
+   ],
+   "name": "ISO 8601 Formatter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Describe a date the way people talk — 'in 3 days' or '2 hours ago' — and turn phrases like that back into exact calendar dates.",
+   "id": "relative-time",
+   "kw": [
+    "relative time",
+    "time ago",
+    "in 3 days",
+    "human date",
+    "from now"
+   ],
+   "name": "Relative Time Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Measure the gap between two dates and times and read it in days, hours, minutes, seconds, weeks and milliseconds.",
+   "id": "duration-calculator",
+   "kw": [
+    "duration",
+    "time between",
+    "elapsed",
+    "date difference",
+    "hours between"
+   ],
+   "name": "Duration Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Roll a fresh five-colour palette with every swatch labelled in HEX, RGB and HSL, ready to copy into a design.",
+   "id": "random-color-generator",
+   "kw": [
+    "random color",
+    "palette",
+    "hex",
+    "rgb",
+    "hsl",
+    "colour ideas"
+   ],
+   "name": "Random Color Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Generate batches of fictional full names for mock data, test users, stories and placeholders, with style options.",
+   "id": "random-name-generator",
+   "kw": [
+    "random name",
+    "fake name",
+    "mock data",
+    "test users",
+    "character names"
+   ],
+   "name": "Random Name Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Paste a list of choices and let chance decide — pick one or several winners, or shuffle the whole list into a fair random order.",
+   "id": "random-picker",
+   "kw": [
+    "random picker",
+    "choose for me",
+    "shuffle list",
+    "raffle",
+    "decision"
+   ],
+   "name": "Random Picker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Convert pixels into vw, vh, vmin and vmax for a given screen size, so responsive CSS values stop being guesswork.",
+   "id": "viewport-unit-calculator",
+   "kw": [
+    "viewport units",
+    "vw",
+    "vh",
+    "vmin",
+    "vmax",
+    "css units",
+    "responsive"
+   ],
+   "name": "Viewport Unit Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Snap any pixel value onto the 8-point spacing grid and look up the full spacing scale in pixels and rem.",
+   "id": "grid-8px-calculator",
+   "kw": [
+    "8px grid",
+    "8pt grid",
+    "spacing scale",
+    "design system",
+    "snap"
+   ],
+   "name": "8px Grid Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Grow or shrink any base size by φ (1.618) to get harmonious larger and smaller companions for layouts and type scales.",
+   "id": "golden-ratio-calculator",
+   "kw": [
+    "golden ratio",
+    "phi",
+    "1.618",
+    "proportion",
+    "typography scale"
+   ],
+   "name": "Golden Ratio Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Focus in timed sprints with automatic short and long breaks, a live countdown and a gentle chime when each phase ends.",
+   "id": "pomodoro-timer",
+   "kw": [
+    "pomodoro",
+    "focus timer",
+    "study timer",
+    "work break",
+    "productivity"
+   ],
+   "name": "Pomodoro Timer"
+  },
+  {
+   "cat": "file",
+   "desc": "Identify what a file really is from its magic bytes and flag it when the extension disagrees with the actual content.",
+   "id": "file-type-detector",
+   "kw": [
+    "file type",
+    "magic bytes",
+    "file signature",
+    "identify file",
+    "extension mismatch"
+   ],
+   "name": "File Type Detector"
+  },
+  {
+   "cat": "file",
+   "desc": "Drop a batch of files to see the total size, the average, the largest and smallest, and a breakdown of space by file type.",
+   "id": "file-size-analyzer",
+   "kw": [
+    "file size",
+    "batch size",
+    "total size",
+    "disk usage",
+    "by type"
+   ],
+   "name": "File Size Analyzer"
+  },
+  {
+   "cat": "file",
+   "desc": "Preview a new name for every file using counter, name, extension and date tokens, then download the renamed copies in one ZIP.",
+   "id": "batch-rename",
+   "kw": [
+    "batch rename",
+    "rename files",
+    "bulk rename",
+    "file naming",
+    "pattern rename"
+   ],
+   "name": "Batch Rename"
+  },
+  {
+   "cat": "file",
+   "desc": "Summarise a whole folder at a glance: file and folder counts, total size, the deepest paths and a breakdown by extension.",
+   "id": "folder-overview",
+   "kw": [
+    "folder summary",
+    "directory overview",
+    "folder size",
+    "file counts",
+    "tree"
+   ],
+   "name": "Folder Overview"
+  },
+  {
+   "cat": "file",
+   "desc": "Open a ZIP in the browser to search its entries, check sizes, preview text files and extract single files without unpacking everything.",
+   "id": "archive-browser",
+   "kw": [
+    "zip browser",
+    "archive viewer",
+    "search zip",
+    "extract one file",
+    "preview zip"
+   ],
+   "name": "Archive Browser"
+  },
+  {
+   "cat": "file",
+   "desc": "Page through a file's raw bytes as a classic hex dump with offsets and an ASCII column, sixteen bytes at a time.",
+   "id": "hex-viewer",
+   "kw": [
+    "hex viewer",
+    "hex dump",
+    "raw bytes",
+    "binary viewer",
+    "hexdump"
+   ],
+   "name": "Hex Viewer"
   }
  ]
 }
