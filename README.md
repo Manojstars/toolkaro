@@ -6,22 +6,22 @@
 
 ## What's inside
 
-473 tools across 13 categories (Batch 1: 63, Batch 2: +184, Batch 3: +226):
+549 tools across 13 categories (Batch 1: 63, Batch 2: +184, Batch 3: +226, Batch 4: +69, Batch 5: +5, plus pink/brown noise variants: +2):
 
 | Category | Tools | Highlights |
 |---|---|---|
-| PDF Tools | 52 | Merge, split, rotate, extract/delete/reverse pages, images ↔ PDF, page numbers, metadata, PDF → text, text → PDF |
+| PDF Tools | 54 | Merge, split, rotate, extract/delete/reverse pages, images ↔ PDF, page numbers, metadata, PDF → text, text → PDF, PDF Studio workspace, PDF Editor (text/highlight/stamp edits, rotate/delete pages) |
 | Image Tools | 87 | Compress, resize, convert, crop, rotate/flip, watermark, favicon set, Base64, grayscale/sepia/invert/threshold/pixelate, dimensions, SVG → PNG |
 | Data Tools | 25 | JSON ↔ CSV, CSV → HTML, TSV/delimiter converters, duplicate rows, CSV analyser, statistics/SD/percentile, CSV → SQL, mock data |
-| Developer Tools | 99 | JSON family (format/minify/sort/flatten/schema/TypeScript/diff), Base64/32, hex, ASCII, Unicode, SQL/XML/CSS/HTML formatters, YAML ⇄ JSON, cron, chmod, subnet, Nano ID, SemVer, URL tools, regex tools, git helpers, HTTP status + MIME references |
+| Developer Tools | 100 | JSON family (format/minify/sort/flatten/schema/TypeScript/diff), Base64/32, hex, ASCII, Unicode, SQL/XML/CSS/HTML formatters, YAML ⇄ JSON, cron, chmod, subnet, Nano ID, SemVer, URL tools, regex tools, git helpers, HTTP status + MIME references, CORS-aware HTTP tester |
 | Text Tools | 59 | Counters (word/character/sentence/line/paragraph/reading-time), extractors (URLs, emails, numbers, hashtags, mentions, phones), case variants incl. camel/Pascal/CONSTANT/dot/path, fancy Unicode text, Morse, ROT13, Caesar, Markdown ⇄ HTML, diff, find & replace |
-| Design Tools | 14 | Colour converter + shades, gradient/box-shadow/text-shadow generators, palette, contrast checker, border radius, glassmorphism, CSS buttons, aspect ratio, px ⇄ rem, type scale, placeholder images |
+| Design Tools | 31 | Colour converter + shades, gradient/box-shadow/text-shadow generators, palette, contrast checker, border radius, glassmorphism, CSS buttons, aspect ratio, px ⇄ rem, type scale, placeholder images, font pairings + preview, SVG viewer/optimizer/inspector, neumorphism + neo-brutalism, blob/noise/clamp() generators, mesh gradients, SVG + CSS pattern generators, colour-blindness checker |
 | Business Tools | 25 | Invoice, receipt + quotation generators (print/PDF), QR + Code 39 barcodes, margin/markup/break-even/commission/ROI, CTR/CPM/CPC, freelance rate |
 | Utilities & Calculators | 77 | Per-family converters (length, weight, temperature, speed, area, volume, data, time, pressure, energy) + age, EMI, mortgage, GST, FD/RD/SIP, CAGR, compound/simple interest, BMI, TDEE calories, maths suite (GCD/LCM, factorial, primes, fractions, quadratic, logs, Roman, number-to-words), timers, world clock, dice |
-| Privacy & Security | 10 | Password + passphrase + PIN generators, strength checker, AES-256-GCM file encryption, secret keys, MD5, TOTP authenticator codes, text redactor |
+| Privacy & Security | 17 | Password + passphrase + PIN generators, strength checker, AES-256-GCM file encryption, secret keys, MD5, TOTP authenticator codes, text redactor, EXIF viewer/remover, AES-GCM text encryption, WebCrypto key pairs (PEM/JWK), RSA + OpenSSH SSH key generators |
 | File Tools | 12 | ZIP creator/extractor, file inspector, SHA-256 checksum, file compare, duplicate file finder |
-| Media Tools | 5 | Audio trimmer, video frame grabber, tone generator, metronome, white-noise generator |
-| Social Media Tools | 5 | Platform character counter, caption formatter, hashtag formatter, thread splitter, LinkedIn text formatter |
+| Media Tools | 42 | Audio trimmer, inspector, waveform + spectrogram, volume/fade/reverse/normalize/silence-removal, stereo↔mono, WAV converter, joiner, speed + keep-pitch tempo (WSOLA) + pitch shifter, sweep/binaural/DTMF generators, white/pink/brown noise, video metadata/thumbnails, video→GIF + GIF frame extractor, trim/crop/resize/compress/rotate/speed video, WebM/MP4 converter, screen/webcam/voice recorders, webcam photo |
+| Social Media Tools | 17 | Platform character counter, caption formatter, hashtag formatter, thread splitter, LinkedIn text formatter, social image maker + resizer at exact platform sizes (Instagram post/story, X post/header, LinkedIn post/banner, YouTube thumbnail/banner, Open Graph), profile picture maker |
 | Career Tools | 3 | ATS resume keyword checker, resume bullet scorer, cover-letter audit |
 
 ## Architecture
@@ -78,11 +78,11 @@ This repo is designed to be served from its own repository root:
 
 ## Roadmap to 566 — see BATCH-PLAN-566.md
 
-`BATCH-PLAN-566.md` maps **all 566** entries of the reference catalogue (factual names + categories from recon, 2026-12-07) to a ToolKaro status: 55 covered by Batch 1, 202 covered by Batch 2, 228 covered by Batch 3, 70 planned for Batch 4, 4 for Batch 5, and 7 honest skips.
+`BATCH-PLAN-566.md` maps **all 566** entries of the reference catalogue (factual names + categories from recon, 2026-12-07) to a ToolKaro status: 55 covered by Batch 1, 202 covered by Batch 2, 228 covered by Batch 3, 70 covered by Batch 4, 5 covered by Batch 5 (incl. the HTTP tester) — **560 of 566 entries covered, 6 honest skips** (PDF password/permissions ×4, Office→PDF ×2).
 
 - **Batch 3 — DONE (+226 tools → 473):** image batch/filter/effects suite and per-format converters, PDF compress/sign/annotate/N-up/booklet/page-ops, data studio pieces (charts, cleaner, column tools, JSONPath, JSON ⇄ SQL), remaining developer generators/references and code-gen helpers, remaining utility calculators (scientific, time, unit-price, weighted average…), business documents (proforma, credit note, purchase order, expense report, packing slip). Smoke tests: 1299/1299 pass (493 HTTP + 473 render + 333 logic assertions).
-- **Batch 4 (~+90 → ~520):** device tools (screen/webcam/voice recorders, webcam photo), key-pair generators (Ed25519/RSA/SSH via WebCrypto), EXIF viewer/remover, social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp/noise), audio effects (fade, volume, join, reverse, spectrogram-lite), QR scanner + Wi-Fi/vCard QR.
-- **Batch 5 (the hard tail):** PDF editor/annotator/compare/redact suite, keep-pitch tempo/pitch DSP, code playgrounds, HAR/TOML/GraphQL tooling, a clearly-labelled CORS-limited HTTP tester.
+- **Batch 4 — DONE (+69 tools):** device tools (screen/webcam/voice recorders, webcam photo — real device APIs with capability messaging), key-pair generators (WebCrypto RSA/EC/Ed25519, genuine OpenSSH SSH keys), EXIF viewer/remover, social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp/noise, CVD checker, SVG suite), the full audio-effects suite and play-through video processors with a local GIF codec.
+- **Batch 5 — DONE (+5 tools, final):** PDF Studio + PDF Editor, keep-pitch tempo and pitch shifting on a verified WSOLA engine, and the HTTP tester as an explicitly CORS-aware tool. **Roadmap complete: 549 tools; 560/566 reference entries covered; the only skips are the 6 documented engine limits.** Smoke tests: 1512/1512 pass (569 HTTP + 549 render + 394 logic assertions).
 - **Honest skips (no placeholder pages, ever):** PDF password add/remove/change and permission restriction (needs a qpdf-class encryption engine PDF-lib doesn't have — our AES-256-GCM file encryption is the shipped alternative), and Word/PowerPoint → PDF (needs an Office-grade rendering engine; a text-only approximation would misrepresent the tool).
 
 ## An honest note on the competitive picture

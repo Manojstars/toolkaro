@@ -646,6 +646,80 @@ await logicCheck("folder-overview", l => { const r = l([{ path: "root/a/b.txt", 
 await logicCheck("archive-browser", l => check("b3 archive filter and summary", l.filterEntries([{ name: "a.txt" }, { name: "b.png" }], "png").length === 1 && l.summarize([{ name: "a", size: 10, dir: false }, { name: "d", dir: true }]).files === 1));
 await logicCheck("hex-viewer", l => { check("b3 hex dump line", l.dump([72, 105, 33], 0, 1).startsWith("00000000  48 69 21") && l.dump([72, 105, 33], 0, 1).includes("|Hi!|"), l.dump([72, 105, 33], 0, 1)); check("b3 hex paging", l.pageCount(1024, 32) === 2); });
 
+// ── Batch 4 + 5 logic assertions ────────────────────────────
+await logicCheck("font-pairing-finder", l => { check("b4 pairings count", l.pairings.length >= 8); check("b4 pairing css", l.cssFor(l.pairings[0]).includes("font-family:")); });
+await logicCheck("font-preview-tool", l => check("b4 font preview css", l.cssFor({ family: "Georgia, serif", size: 40, weight: 700, spacing: 1, lineHeight: 1.4 }).includes("font-size: 40px")));
+await logicCheck("svg-optimizer", l => { const r = l.optimize('<svg><!-- c --><rect width="10"  height="10"/></svg>'); check("b4 svg optimize", !r.out.includes("<!--") && r.after < r.before, r.out); });
+await logicCheck("svg-viewer", l => { const i = l.info('<svg width="100" height="50" viewBox="0 0 100 50"><rect width="10" height="10"/></svg>'); check("b4 svg info", i.width === "100" && i.viewBox === "0 0 100 50" && i.elements.rect === 1, JSON.stringify(i)); });
+await logicCheck("neumorphism-generator", l => { const r = l.shadowFor("#E0E5EC", 8, 16, 1, "flat"); check("b4 neumorphism css", r.css.includes("box-shadow:") && r.dark !== r.light); });
+await logicCheck("neo-brutalism-generator", l => check("b4 brutalism css", l.cssFor({ bg: "#FFDC58", fg: "#111111", shadow: "#111111", offset: 6, border: 3, radius: 4 }).includes("box-shadow: 6px 6px 0 #111111")));
+await logicCheck("css-blob-generator", l => { check("b4 blob deterministic", l.radius(7) === l.radius(7) && /% .* \/ .*%/.test(l.radius(7)), l.radius(7)); check("b4 blob path", l.path(7, 300).startsWith("M") && l.path(7, 300).endsWith("Z")); });
+await logicCheck("css-noise-generator", l => check("b4 noise css", l.cssFor(0.8, 3, 0.5).includes("data:image/svg+xml") && l.cssFor(0.8, 3, 0.5).includes("feTurbulence")));
+await logicCheck("css-clamp-generator", l => { check("b4 clamp endpoints", l.sizeAt({ minPx: 16, maxPx: 32, minVw: 360, maxVw: 1200 }, 360) === 16 && l.sizeAt({ minPx: 16, maxPx: 32, minVw: 360, maxVw: 1200 }, 1200) === 32); check("b4 clamp mid", Math.abs(l.sizeAt({ minPx: 16, maxPx: 32, minVw: 360, maxVw: 1200 }, 780) - 24) < 0.01); check("b4 clamp css", l.calc(16, 32, 360, 1200, 16).css.startsWith("clamp(1rem,")); });
+await logicCheck("responsive-font-calculator", l => check("b4 responsive font clamps", l.sizeAt({ minPx: 16, maxPx: 32, minVw: 360, maxVw: 1200 }, 100) === 16 && l.sizeAt({ minPx: 16, maxPx: 32, minVw: 360, maxVw: 1200 }, 5000) === 32));
+await logicCheck("color-blindness-checker", l => { const g = l.simulate("#FF0000", "achromatopsia"); check("b4 cvd achromatopsia gray", g[1] === g[3] && g[3] === g[5], g); check("b4 cvd types", l.types.length === 8 && l.simulate("#00FF00", "protanopia") !== "#00FF00"); });
+await logicCheck("css-background-generator", l => check("b4 bg dots", l.cssFor("dots", "#000000", "#FFFFFF", 24).includes("radial-gradient") && l.cssFor("grid", "#000000", "#FFFFFF", 24).includes("background-size: 24px 24px")));
+await logicCheck("mesh-gradient-generator", l => { check("b4 mesh deterministic", JSON.stringify(l.blobs(3)) === JSON.stringify(l.blobs(3)) && l.blobs(3).length === 6); check("b4 mesh css layers", (l.cssFor(l.blobs(3), "#000000").match(/radial-gradient/g) || []).length === 6); });
+await logicCheck("pattern-generator", l => { const s = l.tile({ shape: "circle", fg: "#FF0000", bg: "#000000", size: 14, gap: 36, rotation: 0 }); check("b4 pattern tile", s.includes("<circle") && s.includes('width="36"'), s.slice(0, 120)); });
+await logicCheck("noise-texture-generator", l => { const px = l.pixel(l.rng(1), "mono"); check("b4 noise pixel", px[0] === px[1] && px[1] === px[2] && px[3] === 255); check("b4 noise rng deterministic", l.rng(5)() === l.rng(5)()); });
+await logicCheck("exif-viewer", l => {
+  // Build a minimal JPEG EXIF block: Make=Canon, Orientation=1.
+  const tiff = []; const p16 = v => tiff.push(v & 255, (v >> 8) & 255); const p32 = v => tiff.push(v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255); const ps = s => { for (const c of s) tiff.push(c.charCodeAt(0)); };
+  ps("II"); p16(42); p32(8); p16(2);
+  p16(0x010F); p16(2); p32(6); p32(38);
+  p16(0x0112); p16(3); p32(1); p16(1); p16(0);
+  p32(0); ps("Canon\0");
+  const app1 = [0xFF, 0xD8, 0xFF, 0xE1, 0, 2 + 6 + tiff.length];
+  for (const c of "Exif\0\0") app1.push(c.charCodeAt(0));
+  const jpeg = new Uint8Array([...app1, ...tiff, 0xFF, 0xDA]);
+  const info = l.parse(jpeg);
+  check("b4 exif make", info && info.Make === "Canon", JSON.stringify(info));
+  check("b4 exif orientation", info && info.Orientation === "1");
+});
+await logicCheck("exif-remover", l => {
+  const jpeg = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE1, 0, 8, 65, 66, 67, 68, 69, 70, 0xFF, 0xDA, 1, 2]);
+  const r = l.stripJpeg(jpeg);
+  check("b4 strip jpeg", r.removed === 1 && r.bytes[2] === 0xFF && r.bytes[3] === 0xDA && l.parse(r.bytes) === null);
+});
+await logicCheck("encrypt-text", async l => {
+  const tok = await l.encrypt("hello toolkaro", "pw123");
+  check("b4 crypto token", tok.startsWith("TK1."));
+  check("b4 crypto roundtrip", (await l.decrypt(tok, "pw123")) === "hello toolkaro");
+  let threw = false; try { await l.decrypt(tok, "nope"); } catch (e) { threw = true; }
+  check("b4 crypto wrong pw", threw);
+});
+await logicCheck("key-pair-generator", async l => {
+  check("b4 pem shape", l.pem(new Uint8Array([1, 2, 3]), "PUBLIC KEY").startsWith("-----BEGIN PUBLIC KEY-----"));
+  const fp = await l.fingerprint(new Uint8Array([1, 2, 3]).buffer);
+  check("b4 fingerprint shape", /^[0-9A-F]{2}(:[0-9A-F]{2}){31}$/.test(fp), fp);
+});
+await logicCheck("ssh-key-generator", l => {
+  const line = l.publicLine("ssh-ed25519", [new Uint8Array(32).fill(7)]);
+  const raw = Buffer.from(line.split(" ")[1], "base64");
+  check("b4 ssh pub blob", raw.readUInt32BE(0) === 11 && raw.toString("utf8", 4, 15) === "ssh-ed25519" && raw.length === 51, "len=" + raw.length);
+});
+await logicCheck("audio-inspector", l => { const s = new Float32Array(4410); for (let i = 0; i < s.length; i++) s[i] = Math.sin(2 * Math.PI * 440 * i / 44100); check("b4 audio peak/rms", Math.abs(l.peak(s) - 1) < 0.01 && Math.abs(l.rms(s) - Math.SQRT1_2) < 0.01); });
+await logicCheck("waveform-viewer", l => { const s = new Float32Array(1000); for (let i = 0; i < 1000; i++) s[i] = Math.sin(i / 10); const p = l.peaks(s, 10); check("b4 waveform peaks", p.length === 10 && p.some(x => x.max > 0.9)); });
+await logicCheck("audio-spectrogram", l => { const sr = 44100, s = new Float32Array(sr / 2); for (let i = 0; i < s.length; i++) s[i] = Math.sin(2 * Math.PI * 440 * i / sr); const frames = l.spectrogram(s, 2048, 1024); let best = 0; const fr = frames[Math.floor(frames.length / 2)]; for (let k = 1; k < fr.length; k++) if (fr[k] > fr[best]) best = k; check("b4 spectrogram peak bin", Math.abs(best - Math.round(440 / (sr / 2048))) <= 2, "bin=" + best); });
+await logicCheck("change-audio-volume", l => { check("b4 gain", l.applyGain(new Float32Array([0.5, -0.25]), 2)[0] === 1); check("b4 db gain", Math.abs(l.dbToGain(6) - 1.9953) < 0.001); });
+await logicCheck("audio-fade-in-out", l => { const s = new Float32Array(44100).fill(1); const f = l.fade(s, 44100, 0.5, 0.5, "linear"); check("b4 fade ends", Math.abs(f[0]) < 0.01 && Math.abs(f[f.length - 1]) < 0.01 && Math.abs(f[22050] - 1) < 0.01); });
+await logicCheck("normalize-audio", l => { const out = l.normalize([new Float32Array([0.5, 0.25])], "peak", 0); check("b4 normalize peak", Math.abs(out[0][0] - 1) < 1e-6 && Math.abs(out[0][1] - 0.5) < 1e-6); });
+await logicCheck("remove-silence", l => { const sr = 1000; const s = new Float32Array(3000); for (let i = 0; i < 500; i++) s[i] = 0.8; for (let i = 2000; i < 3000; i++) s[i] = 0.8; const kept = l.ranges(s, sr, -40, 0.1); check("b4 silence ranges", kept.length === 2, JSON.stringify(kept)); const out = l.remove([s], sr, -40, 0.1, 0); check("b4 silence removal shortens", out[0].length >= 1400 && out[0].length < 2600, "len=" + out[0].length); });
+await logicCheck("stereo-mono-converter", l => check("b4 downmix", Math.abs(l.downmix(new Float32Array([0.5]), new Float32Array([0.25]))[0] - 0.375) < 1e-7));
+await logicCheck("change-audio-speed", l => check("b4 speed resample", l.resample(new Float32Array(1000), 2).length === 500 && l.resample(new Float32Array(1000), 0.5).length === 2000));
+await logicCheck("frequency-sweep-generator", l => { const s = l.sweep(44100, 1, 100, 1000, "log"); check("b4 sweep length/finite", s.length === 44100 && s.every(v => isFinite(v) && Math.abs(v) <= 0.71)); });
+await logicCheck("binaural-beats-generator", l => { const [L, R] = l.binaural(44100, 1, 200, 10); check("b4 binaural channels", L.length === 44100 && R.length === 44100 && L[500] !== R[500]); });
+await logicCheck("dtmf-generator", l => { const s = l.dtmf("5", 44100, 120, 80); check("b4 dtmf length", s.length === Math.round(44100 * 0.12) + Math.round(44100 * 0.08), "len=" + s.length); check("b4 dtmf freqs", l.freqs["5"][0] === 770 && l.freqs["5"][1] === 1336); check("b4 dtmf energy", s.some(v => Math.abs(v) > 0.1)); });
+await logicCheck("pink-noise-generator", l => { const s = l.pink(44100, 7); let mean = 0; s.forEach(v => mean += v); mean /= s.length; check("b4 pink finite/centered", s.every(v => isFinite(v)) && Math.abs(mean) < 0.05, "mean=" + mean); });
+await logicCheck("brown-noise-generator", l => { const s = l.brown(44100, 7); check("b4 brown finite", s.every(v => isFinite(v)) && s.some(v => Math.abs(v) > 0.05)); });
+await logicCheck("tempo-changer-keep-pitch", l => { const sr = 44100, s = new Float32Array(sr / 2); for (let i = 0; i < s.length; i++) s[i] = Math.sin(2 * Math.PI * 440 * i / sr); const fast = l.wsola(s, 2); check("b5 wsola length", Math.abs(fast.length - s.length / 2) < s.length * 0.08, "len=" + fast.length); const zc = l.zeroCrossRate(fast.subarray(1000, fast.length - 1000), sr); check("b5 wsola pitch kept", Math.abs(zc - 440) < 60, "zc=" + zc.toFixed(1)); });
+await logicCheck("pitch-shifter", l => { const sr = 44100, s = new Float32Array(sr / 2); for (let i = 0; i < s.length; i++) s[i] = Math.sin(2 * Math.PI * 220 * i / sr); const up = l.shift(s, 12); check("b5 pitch length", Math.abs(up.length - s.length) < s.length * 0.05, "len=" + up.length); const zc = l.zeroCrossRate(up.subarray(1500, up.length - 1500), sr); check("b5 pitch doubles", Math.abs(zc - 440) < 70, "zc=" + zc.toFixed(1)); });
+await logicCheck("http-tester", l => { const h = l.parseHeaders("Accept: application/json\nX-Test: 1"); check("b5 http headers", h.Accept === "application/json" && h["X-Test"] === "1"); const r = l.buildRequest({ method: "post", url: "https://x.test", headers: "", body: "{}", contentType: "application/json" }); check("b5 http build", r.options.method === "POST" && r.options.headers["Content-Type"] === "application/json"); const g = l.buildRequest({ method: "GET", url: "https://x.test", headers: "", body: "ignored", contentType: "application/json" }); check("b5 http get no body", !("body" in g.options)); });
+await logicCheck("video-to-gif", l => check("b4 gif quantize", l.quantize(255, 255, 255) === 255 && l.quantize(0, 0, 0) === 0 && typeof l.encode === "function"));
+await logicCheck("gif-frame-extractor", l => { const W = 9, H = 7; const plane = new Uint8Array(W * H); for (let i = 0; i < plane.length; i++) plane[i] = (i * 13) % 256; const bytes = l.encode(W, H, [plane], 15); const g = l.parse(bytes); check("b4 gif roundtrip", g.width === W && g.frames.length === 1 && g.frames[0].indices.slice(0, W * H).every((v, i) => v === plane[i])); });
+await logicCheck("social-image-maker", l => { check("b4 social sizes", l.sizes["instagram-post"][0] === 1080 && l.sizes["youtube-banner"][1] === 1440); const r = l.fit(100, 100, 1080, 1920, "cover"); check("b4 social cover fit", r.w === 1920 && r.h === 1920 && r.x === -420, JSON.stringify(r)); });
+await logicCheck("screen-recorder", l => check("b4 recorder capability fn", typeof l.supported === "function" && typeof l.supported() === "boolean"));
+
 console.log("\n── Per-category render results ──");
 for (const c of catalog.categories) {
   const r = catResults[c.slug] || { pass: 0, total: 0 };

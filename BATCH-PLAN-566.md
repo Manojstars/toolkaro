@@ -8,18 +8,21 @@ JellyKit headline: **566 tools** across 13 categories (homepage counts: Image 10
 
 - Batch 2 — DONE: 202
 - Batch 3 — DONE: 228
-- Batch 4: 70
-- Batch 5: 4
+- Batch 4 — DONE: 70
+- Batch 5 — DONE: 4
+- HTTP Client (row 226) — DONE in Batch 5 as a CORS-aware tester (moved out of SKIP)
 - HAVE — Batch 1: 55
-- SKIP: 7
+- SKIP: 6
 
-ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 3: +226 new pages — 228 plan entries, of which Resume Bullet Scorer and Cover Letter Audit were already covered by Batch 2 tools). Some ToolKaro tools cover several JellyKit directory entries (e.g. one converter page per unit family, mode variants), and some JellyKit entries are variants of one engine — the mapping below is entry-by-entry and honest about which side covers what.
+**Final coverage: 560 of 566 directory entries covered; 6 honest skips** (PDF password/permissions ×4 — rows 139–142; Office→PDF ×2 — rows 129–130).
+
+ToolKaro totals after Batch 5 (final): **549 tools** (Batch 1: 63, Batch 2: +184, Batch 3: +226, Batch 4: +69 new pages for its 70 entries — Type Scale was already shipped in Batch 2 — Batch 5: +5 (pdf-studio, pdf-editor, http-tester, tempo-changer-keep-pitch, pitch-shifter), plus pink-noise-generator and brown-noise-generator as extra pages for the row-499 variants). Some ToolKaro tools cover several JellyKit directory entries (e.g. one converter page per unit family, mode variants), and some JellyKit entries are variants of one engine — the mapping below is entry-by-entry and honest about which side covers what.
 
 ## How the remaining gap closes
 
 - **Batch 3** — DONE (2026-12-07): image batch/filter/effects suite, PDF conversions and page ops, data studio pieces (charts, cleaners, column tools), remaining developer generators/references, remaining utility calculators/converters, business document generators. Delivered: +226 tools → 473 total. Smoke tests: 1299/1299 pass.
-- **Batch 4**: interactive and device tools — recorders (screen/webcam/voice), key-pair generators, EXIF tools, social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp), audio effects. Target: +80–100 → ~520 total.
-- **Batch 5**: the hard tail — PDF editor/annotator/compare/redact, keep-pitch audio DSP, playgrounds, HAR/TOML/GraphQL tooling, CORS-limited HTTP tester. Target: the remainder, minus the honest skips below.
+- **Batch 4** — DONE (2026-12-07): interactive and device tools — screen/webcam/voice recorders and webcam photo (real getDisplayMedia/getUserMedia/MediaRecorder with capability messaging), WebCrypto key-pair + RSA generators, a genuine OpenSSH SSH key generator, EXIF viewer/remover (own TIFF parser), AES-GCM text encryption, the full audio-effects suite (own STFT spectrogram, silence removal, joiner…), play-through video processors (trim/crop/resize/compress/rotate/speed/convert) and a local GIF codec (video→GIF, GIF frame extractor), social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp/noise/CVD checker). Delivered: +69 tools → 542 total at that point. Smoke tests after Batch 4+5: 1512/1512 pass.
+- **Batch 5** — DONE (2026-12-07): the hard tail — PDF Studio (workspace bundle) and PDF Editor (text/highlight/cover/stamp edits, rotate/delete, flattened export), keep-pitch tempo changer and pitch shifter on a verified WSOLA engine, and the HTTP tester shipped as an explicitly CORS-aware tool. Delivered: +5 tools → 547, plus the two noise-variant pages → **549 final**.
 - **Skipped honestly** (no placeholder pages): PDF password/permissions tools and Office→PDF converters — see the SKIP rows in the table for the exact technical reason and the local alternative we already ship.
 
 ## Full mapping — all 566 directory entries
@@ -114,8 +117,8 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 86 | Sprite Sheet Generator | image | Batch 3 — DONE | sprite-sheet-generator |
 | 87 | Placeholder Image Generator | image | Batch 2 — DONE | placeholder-image-generator |
 | 88 | Image to Base64 | image | HAVE — Batch 1 | image-to-base64 |
-| 89 | PDF Studio | pdf | Batch 5 | Workspace bundle of the PDF tools; ship after Annotator/Sign land |
-| 90 | PDF Editor | pdf | Batch 5 | Large interactive editor; partial features land earlier via Sign/Annotator |
+| 89 | PDF Studio | pdf | Batch 5 — DONE | pdf-studio (workspace: page counts/sizes, reorder + merge, links to every PDF tool) |
+| 90 | PDF Editor | pdf | Batch 5 — DONE | pdf-editor (text/highlight/cover/image-stamp edits, rotate + delete pages, flattened export via PDF-lib) |
 | 91 | PDF Viewer | pdf | Batch 3 — DONE | pdf-viewer |
 | 92 | Compress PDF | pdf | Batch 3 — DONE | compress-pdf |
 | 93 | Merge PDF | pdf | HAVE — Batch 1 | merge-pdf |
@@ -251,7 +254,7 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 223 | Query String Builder | developer | Batch 2 — DONE | query-string-tools |
 | 224 | Query String Parser | developer | Batch 2 — DONE | query-string-tools |
 | 225 | UTM Link Builder | developer | Batch 2 — DONE | utm-builder |
-| 226 | HTTP Client | developer | SKIP | Browser fetch is bound by target-site CORS, so a general HTTP client silently fails for most APIs. Revisit in Batch 5 as an explicitly CORS-limited tester. |
+| 226 | HTTP Client | developer | Batch 5 — DONE | http-tester — built as an honest CORS-aware tester: full status/headers/body for CORS-enabled APIs, and a plain explanation when a target blocks browser calls |
 | 227 | cURL Converter | developer | Batch 3 — DONE | curl-converter |
 | 228 | cURL Generator | developer | Batch 3 — DONE | curl-generator |
 | 229 | fetch() Code Generator | developer | Batch 3 — DONE | fetch-code-generator |
@@ -357,30 +360,30 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 329 | Shadow Generator | design | HAVE — Batch 1 | box-shadow-generator |
 | 330 | Border Radius | design | Batch 2 — DONE | border-radius-generator |
 | 331 | Contrast Checker | design | Batch 2 — DONE | contrast-checker |
-| 332 | Type Scale | design | Batch 4 |  |
-| 333 | Font Pairing | design | Batch 4 |  |
-| 334 | Font Preview | design | Batch 4 |  |
-| 335 | SVG Viewer | design | Batch 4 |  |
-| 336 | SVG Optimizer | design | Batch 4 |  |
+| 332 | Type Scale | design | Batch 4 — DONE | type-scale-generator (already shipped in Batch 2; entry closed in Batch 4) |
+| 333 | Font Pairing | design | Batch 4 — DONE | font-pairing-finder |
+| 334 | Font Preview | design | Batch 4 — DONE | font-preview-tool |
+| 335 | SVG Viewer | design | Batch 4 — DONE | svg-viewer |
+| 336 | SVG Optimizer | design | Batch 4 — DONE | svg-optimizer |
 | 337 | SVG to PNG | design | Batch 2 — DONE | svg-to-png |
-| 338 | SVG Inspector | design | Batch 4 |  |
+| 338 | SVG Inspector | design | Batch 4 — DONE | svg-inspector |
 | 339 | Aspect Ratio Calculator | design | Batch 2 — DONE | aspect-ratio-calculator |
 | 340 | Spacing Calculator | design | Batch 2 — DONE | px-rem-converter (px/rem spacing side) |
 | 341 | Text Shadow Generator | design | Batch 2 — DONE | text-shadow-generator |
 | 342 | Glassmorphism Generator | design | Batch 2 — DONE | glassmorphism-generator |
-| 343 | Neumorphism Generator | design | Batch 4 |  |
-| 344 | Neo-Brutalism Generator | design | Batch 4 |  |
+| 343 | Neumorphism Generator | design | Batch 4 — DONE | neumorphism-generator |
+| 344 | Neo-Brutalism Generator | design | Batch 4 — DONE | neo-brutalism-generator |
 | 345 | CSS Button Generator | design | Batch 2 — DONE | css-button-generator |
-| 346 | CSS Blob Generator | design | Batch 4 |  |
-| 347 | CSS Noise Generator | design | Batch 4 |  |
-| 348 | CSS clamp() Generator | design | Batch 4 |  |
-| 349 | Responsive Font Calculator | design | Batch 4 |  |
-| 350 | Color Blindness Simulator | design | Batch 4 |  |
-| 351 | Background Generator | design | Batch 4 |  |
-| 352 | Mesh Gradient Generator | design | Batch 4 |  |
-| 353 | Pattern Generator | design | Batch 4 |  |
-| 354 | Noise Texture Generator | design | Batch 4 |  |
-| 355 | CSS Pattern Generator | design | Batch 4 |  |
+| 346 | CSS Blob Generator | design | Batch 4 — DONE | css-blob-generator |
+| 347 | CSS Noise Generator | design | Batch 4 — DONE | css-noise-generator |
+| 348 | CSS clamp() Generator | design | Batch 4 — DONE | css-clamp-generator |
+| 349 | Responsive Font Calculator | design | Batch 4 — DONE | responsive-font-calculator |
+| 350 | Color Blindness Simulator | design | Batch 4 — DONE | color-blindness-checker (palette/UI simulation; the image version shipped in Batch 3) |
+| 351 | Background Generator | design | Batch 4 — DONE | css-background-generator |
+| 352 | Mesh Gradient Generator | design | Batch 4 — DONE | mesh-gradient-generator |
+| 353 | Pattern Generator | design | Batch 4 — DONE | pattern-generator |
+| 354 | Noise Texture Generator | design | Batch 4 — DONE | noise-texture-generator |
+| 355 | CSS Pattern Generator | design | Batch 4 — DONE | css-pattern-generator |
 | 356 | File Inspector | file | HAVE — Batch 1 | file-inspector |
 | 357 | ZIP Extractor | file | HAVE — Batch 1 | zip-extractor |
 | 358 | ZIP Creator | file | HAVE — Batch 1 | zip-creator |
@@ -476,8 +479,8 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 448 | Passphrase Generator | security | Batch 2 — DONE | passphrase-generator |
 | 449 | Random String Generator | security | Batch 2 — DONE | random-string-generator |
 | 450 | Secret Key Generator | security | Batch 2 — DONE | secret-key-generator |
-| 451 | EXIF Viewer | security | Batch 4 |  |
-| 452 | EXIF Remover | security | Batch 4 |  |
+| 451 | EXIF Viewer | security | Batch 4 — DONE | exif-viewer |
+| 452 | EXIF Remover | security | Batch 4 — DONE | exif-remover |
 | 453 | Text Redactor | security | Batch 2 — DONE | text-redactor |
 | 454 | Token Inspector | security | Batch 2 — DONE | jwt-decoder (Batch 1) |
 | 455 | Random Hex Generator | security | Batch 2 — DONE | secret-key-generator (hex output) |
@@ -486,52 +489,52 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 458 | File Hash / Checksum | security | Batch 2 — DONE | file-hash-checksum |
 | 459 | Encrypt File | security | HAVE — Batch 1 | file-encryption |
 | 460 | Decrypt File | security | HAVE — Batch 1 | file-encryption (same tool, unlock mode) |
-| 461 | Encrypt Text | security | Batch 4 |  |
-| 462 | Decrypt Text | security | Batch 4 |  |
+| 461 | Encrypt Text | security | Batch 4 — DONE | encrypt-text |
+| 462 | Decrypt Text | security | Batch 4 — DONE | decrypt-text |
 | 463 | 2FA Code Generator (TOTP) | security | Batch 2 — DONE | totp-generator |
-| 464 | Key Pair Generator | security | Batch 4 | WebCrypto generateKey + JWK/PEM export |
-| 465 | SSH Key Generator | security | Batch 4 | WebCrypto Ed25519 + OpenSSH encoding |
-| 466 | RSA Key Generator | security | Batch 4 | WebCrypto RSA generateKey + PEM export |
-| 467 | Audio Inspector | media | Batch 4 |  |
-| 468 | Waveform Viewer | media | Batch 4 |  |
+| 464 | Key Pair Generator | security | Batch 4 — DONE | key-pair-generator (WebCrypto + PEM/JWK export) |
+| 465 | SSH Key Generator | security | Batch 4 — DONE | ssh-key-generator (Ed25519 via WebCrypto + genuine OpenSSH encoding; ECDSA P-256 fallback) |
+| 466 | RSA Key Generator | security | Batch 4 — DONE | rsa-key-generator (2048/3072/4096) |
+| 467 | Audio Inspector | media | Batch 4 — DONE | audio-inspector |
+| 468 | Waveform Viewer | media | Batch 4 — DONE | waveform-viewer |
 | 469 | Audio Trimmer | media | HAVE — Batch 1 | audio-trimmer |
-| 470 | Video Metadata | media | Batch 4 |  |
+| 470 | Video Metadata | media | Batch 4 — DONE | video-metadata |
 | 471 | Video Frame Extractor | media | HAVE — Batch 1 | video-frame |
-| 472 | Video Thumbnails | media | Batch 4 |  |
-| 473 | Video to GIF | media | Batch 4 |  |
-| 474 | GIF Frame Extractor | media | Batch 4 |  |
-| 475 | Audio Spectrogram | media | Batch 4 |  |
-| 476 | Extract Audio from Video | media | Batch 4 |  |
-| 477 | Change Audio Volume | media | Batch 4 |  |
-| 478 | Audio Fade In / Out | media | Batch 4 |  |
-| 479 | Trim Video | media | Batch 4 |  |
-| 480 | Crop Video | media | Batch 4 |  |
-| 481 | Compress Video | media | Batch 4 |  |
-| 482 | Resize Video | media | Batch 4 |  |
-| 483 | Remove Audio from Video | media | Batch 4 |  |
-| 484 | Images to GIF | media | Batch 4 |  |
-| 485 | Screen Recorder | media | Batch 4 | getDisplayMedia + MediaRecorder — genuinely buildable client-side |
-| 486 | Webcam Recorder | media | Batch 4 | getUserMedia + MediaRecorder |
-| 487 | Voice Recorder | media | Batch 4 | getUserMedia audio + MediaRecorder |
-| 488 | Webcam Photo | media | Batch 4 | getUserMedia + canvas capture |
-| 489 | Change Audio Speed | media | Batch 4 |  |
-| 490 | Change Tempo (Keep Pitch) | media | Batch 5 | Needs a phase-vocoder/OLA DSP pipeline; pitch-follows-speed variant is easy, keep-pitch is not |
-| 491 | Pitch Shifter | media | Batch 5 | Same DSP family as tempo-keep-pitch |
-| 492 | Reverse Audio | media | Batch 4 |  |
-| 493 | Normalize Audio | media | Batch 4 |  |
-| 494 | Remove Silence | media | Batch 4 |  |
-| 495 | Stereo ↔ Mono | media | Batch 4 |  |
-| 496 | Audio to WAV Converter | media | Batch 4 |  |
-| 497 | Audio Joiner | media | Batch 4 |  |
+| 472 | Video Thumbnails | media | Batch 4 — DONE | video-thumbnails |
+| 473 | Video to GIF | media | Batch 4 — DONE | video-to-gif |
+| 474 | GIF Frame Extractor | media | Batch 4 — DONE | gif-frame-extractor |
+| 475 | Audio Spectrogram | media | Batch 4 — DONE | audio-spectrogram |
+| 476 | Extract Audio from Video | media | Batch 4 — DONE | extract-audio-from-video |
+| 477 | Change Audio Volume | media | Batch 4 — DONE | change-audio-volume |
+| 478 | Audio Fade In / Out | media | Batch 4 — DONE | audio-fade-in-out |
+| 479 | Trim Video | media | Batch 4 — DONE | trim-video |
+| 480 | Crop Video | media | Batch 4 — DONE | crop-video |
+| 481 | Compress Video | media | Batch 4 — DONE | compress-video |
+| 482 | Resize Video | media | Batch 4 — DONE | resize-video |
+| 483 | Remove Audio from Video | media | Batch 4 — DONE | remove-audio-from-video |
+| 484 | Images to GIF | media | Batch 4 — DONE | images-to-gif |
+| 485 | Screen Recorder | media | Batch 4 — DONE | screen-recorder (getDisplayMedia + MediaRecorder) |
+| 486 | Webcam Recorder | media | Batch 4 — DONE | webcam-recorder (getUserMedia + MediaRecorder) |
+| 487 | Voice Recorder | media | Batch 4 — DONE | voice-recorder (getUserMedia audio + MediaRecorder) |
+| 488 | Webcam Photo | media | Batch 4 — DONE | webcam-photo (getUserMedia + canvas capture) |
+| 489 | Change Audio Speed | media | Batch 4 — DONE | change-audio-speed |
+| 490 | Change Tempo (Keep Pitch) | media | Batch 5 — DONE | tempo-changer-keep-pitch (WSOLA time-stretch engine, verified pitch-preserving) |
+| 491 | Pitch Shifter | media | Batch 5 — DONE | pitch-shifter (resample + WSOLA duration restore, verified) |
+| 492 | Reverse Audio | media | Batch 4 — DONE | reverse-audio |
+| 493 | Normalize Audio | media | Batch 4 — DONE | normalize-audio |
+| 494 | Remove Silence | media | Batch 4 — DONE | remove-silence |
+| 495 | Stereo ↔ Mono | media | Batch 4 — DONE | stereo-mono-converter |
+| 496 | Audio to WAV Converter | media | Batch 4 — DONE | audio-to-wav |
+| 497 | Audio Joiner | media | Batch 4 — DONE | audio-joiner |
 | 498 | Tone Generator | media | Batch 2 — DONE | tone-generator |
-| 499 | White / Pink / Brown Noise | media | Batch 2 — DONE | noise-generator (white noise WAV; pink/brown = Batch 4 filter variants) |
-| 500 | Frequency Sweep | media | Batch 4 |  |
-| 501 | Binaural Beats | media | Batch 4 |  |
-| 502 | DTMF Tone Generator | media | Batch 4 |  |
+| 499 | White / Pink / Brown Noise | media | Batch 2 — DONE | noise-generator (white noise WAV) + pink-noise-generator and brown-noise-generator (Batch 4, own pages) |
+| 500 | Frequency Sweep | media | Batch 4 — DONE | frequency-sweep-generator |
+| 501 | Binaural Beats | media | Batch 4 — DONE | binaural-beats-generator |
+| 502 | DTMF Tone Generator | media | Batch 4 — DONE | dtmf-generator |
 | 503 | Metronome | media | Batch 2 — DONE | metronome |
-| 504 | Rotate / Flip Video | media | Batch 4 |  |
-| 505 | Change Video Speed | media | Batch 4 |  |
-| 506 | Video Converter (WebM / MP4) | media | Batch 4 |  |
+| 504 | Rotate / Flip Video | media | Batch 4 — DONE | rotate-flip-video |
+| 505 | Change Video Speed | media | Batch 4 — DONE | change-video-speed |
+| 506 | Video Converter (WebM / MP4) | media | Batch 4 — DONE | video-converter |
 | 507 | Invoice Generator | business | HAVE — Batch 1 | invoice-generator |
 | 508 | Receipt Generator | business | Batch 2 — DONE | receipt-generator |
 | 509 | Quote / Estimate Generator | business | Batch 2 — DONE | quote-generator |
@@ -555,18 +558,18 @@ ToolKaro totals after Batch 3: **473 tools** (Batch 1: 63, Batch 2: +184, Batch 
 | 527 | Proforma Invoice | business | Batch 3 — DONE | proforma-invoice-generator |
 | 528 | Credit Note | business | Batch 3 — DONE | credit-note-generator |
 | 529 | Freelance Rate Calculator | business | Batch 2 — DONE | freelance-rate-calculator |
-| 530 | Social Image Maker | social | Batch 4 |  |
-| 531 | Social Image Resizer | social | Batch 4 |  |
-| 532 | Instagram Post (1080×1080) | social | Batch 4 |  |
-| 533 | Instagram Story (1080×1920) | social | Batch 4 |  |
-| 534 | X / Twitter Post Image (1600×900) | social | Batch 4 |  |
-| 535 | X / Twitter Header (1500×500) | social | Batch 4 |  |
-| 536 | LinkedIn Post (1200×627) | social | Batch 4 |  |
-| 537 | LinkedIn Banner (1584×396) | social | Batch 4 |  |
-| 538 | YouTube Thumbnail (1280×720) | social | Batch 4 |  |
-| 539 | YouTube Banner (2560×1440) | social | Batch 4 |  |
-| 540 | Open Graph Image (1200×630) | social | Batch 4 |  |
-| 541 | Profile Picture Maker | social | Batch 4 |  |
+| 530 | Social Image Maker | social | Batch 4 — DONE | social-image-maker |
+| 531 | Social Image Resizer | social | Batch 4 — DONE | social-image-resizer |
+| 532 | Instagram Post (1080×1080) | social | Batch 4 — DONE | instagram-post-maker (1080×1080) |
+| 533 | Instagram Story (1080×1920) | social | Batch 4 — DONE | instagram-story-maker (1080×1920) |
+| 534 | X / Twitter Post Image (1600×900) | social | Batch 4 — DONE | x-twitter-post-image (1600×900) |
+| 535 | X / Twitter Header (1500×500) | social | Batch 4 — DONE | x-twitter-header-image (1500×500) |
+| 536 | LinkedIn Post (1200×627) | social | Batch 4 — DONE | linkedin-post-image (1200×627) |
+| 537 | LinkedIn Banner (1584×396) | social | Batch 4 — DONE | linkedin-banner-maker (1584×396) |
+| 538 | YouTube Thumbnail (1280×720) | social | Batch 4 — DONE | youtube-thumbnail-maker (1280×720) |
+| 539 | YouTube Banner (2560×1440) | social | Batch 4 — DONE | youtube-banner-maker (2560×1440, safe-area guide on preview) |
+| 540 | Open Graph Image (1200×630) | social | Batch 4 — DONE | open-graph-image-maker (1200×630) |
+| 541 | Profile Picture Maker | social | Batch 4 — DONE | profile-picture-maker |
 | 542 | Social Character Counter | social | HAVE — Batch 1 | social-characters |
 | 543 | Caption Formatter | social | HAVE — Batch 1 | caption-formatter |
 | 544 | Line Break Formatter | social | Batch 2 — DONE | caption-formatter (Batch 1) |
