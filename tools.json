@@ -89,6 +89,12 @@
    "icon": "➗",
    "name": "Maths Lab",
    "slug": "maths"
+  },
+  {
+   "blurb": "Physics, chemistry, biology and earth science — every formula named, every answer with its working shown.",
+   "icon": "🔬",
+   "name": "Science Lab",
+   "slug": "science"
   }
  ],
  "tools": [
@@ -5769,6 +5775,391 @@
    "id": "gradient-and-midpoint-calculator",
    "kw": "gradient midpoint distance two points slope line segment coordinate geometry",
    "name": "Gradient and Midpoint Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find speed, velocity, acceleration, final velocity or distance from the basic motion formulas, with every step of the working shown.",
+   "id": "speed-velocity-acceleration-calculator",
+   "kw": "speed velocity acceleration distance time motion v d t final velocity equations of motion kinematics",
+   "name": "Speed Velocity Acceleration Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Use Newton's second law, F = m × a, to find force, mass or acceleration — enter any two and the third is worked out step by step.",
+   "id": "newton-second-law-calculator",
+   "kw": "newton second law force mass acceleration F ma newtons laws dynamics",
+   "name": "Newton Second Law Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate kinetic energy with KE = ½mv², or work backwards to mass or speed, with the substitution shown step by step.",
+   "id": "kinetic-energy-calculator",
+   "kw": "kinetic energy KE mass speed velocity 1/2 mv squared joules energy motion",
+   "name": "Kinetic Energy Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate gravitational potential energy with PE = mgh using g = 9.81 m/s², or solve for mass or height, step by step.",
+   "id": "potential-energy-calculator",
+   "kw": "potential energy PE mgh gravitational mass height gravity joules energy",
+   "name": "Potential Energy Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate momentum with p = m × v, or solve for mass or velocity, with units and working shown.",
+   "id": "momentum-calculator",
+   "kw": "momentum p mv mass velocity linear momentum kg m/s",
+   "name": "Momentum Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Work out weight, normal force and friction (f = μN) on a flat surface, and whether a pushed object actually moves, step by step.",
+   "id": "force-and-friction-calculator",
+   "kw": "force friction weight normal force mu coefficient friction net force applied force moves",
+   "name": "Force and Friction Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Launch angle and speed in — range, maximum height and flight time out, from the projectile formulas with g = 9.81 m/s² and full working.",
+   "id": "projectile-motion-calculator",
+   "kw": "projectile motion range maximum height flight time launch angle speed trajectory",
+   "name": "Projectile Motion Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find a simple pendulum's period and frequency from its length with T = 2π√(L/g), or the length needed for a target period.",
+   "id": "pendulum-period-calculator",
+   "kw": "pendulum period frequency length simple pendulum T 2pi oscillation swing",
+   "name": "Pendulum Period Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate work done (W = F × d) and power (P = W ÷ t) from force, distance and time, with the working shown.",
+   "id": "work-and-power-calculator",
+   "kw": "work power work done force distance time W Fd P watts joules",
+   "name": "Work and Power Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate pressure with P = F ÷ A, or solve for force or area, with pascals explained and the working shown step by step.",
+   "id": "pressure-calculator",
+   "kw": "pressure P F A force area pascal Pa physics",
+   "name": "Pressure Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Use Ohm's law, V = I × R, to find voltage, current or resistance — enter any two values and see the third worked out.",
+   "id": "ohm-law-calculator",
+   "kw": "ohm law voltage current resistance volt amp ohm V IR electrical circuit",
+   "name": "Ohm Law Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate electrical power with P = V × I, or solve for voltage or current, and see the equivalent I²R and V²/R forms.",
+   "id": "electrical-power-calculator",
+   "kw": "electrical power watt voltage current P VI I2R V2R circuit energy",
+   "name": "Electrical Power Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Add resistors in series: type the values and get the total resistance with the addition shown step by step.",
+   "id": "series-resistance-calculator",
+   "kw": "series resistance resistors total ohm circuit add",
+   "name": "Series Resistance Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Combine resistors in parallel with 1/R = 1/R₁ + 1/R₂ + …, worked through step by step including the reciprocals.",
+   "id": "parallel-resistance-calculator",
+   "kw": "parallel resistance resistors reciprocal total ohm circuit",
+   "name": "Parallel Resistance Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Use v = f × λ to find wave speed, frequency or wavelength for any wave, with the substitution and units shown.",
+   "id": "wave-speed-calculator",
+   "kw": "wave speed frequency wavelength v f lambda hertz sound light",
+   "name": "Wave Speed Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert between frequency and wavelength for light and other electromagnetic waves using c = 3 × 10⁸ m/s, with period included.",
+   "id": "frequency-and-wavelength-calculator",
+   "kw": "frequency wavelength light electromagnetic speed of light period hertz convert",
+   "name": "Frequency and Wavelength Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Solve the lens equation 1/f = 1/v + 1/u for focal length, object or image distance, with magnification and the real-is-positive convention explained.",
+   "id": "lens-equation-calculator",
+   "kw": "lens equation focal length magnification image distance object optics 1f",
+   "name": "Lens Equation Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Solve the mirror equation 1/f = 1/v + 1/u for curved mirrors, with magnification, image nature and the sign convention explained.",
+   "id": "mirror-equation-calculator",
+   "kw": "mirror equation concave convex focal length magnification image optics",
+   "name": "Mirror Equation Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find refractive index from the speed of light in a material, the speed from an index, or bend light with Snell's law — including total internal reflection.",
+   "id": "refractive-index-calculator",
+   "kw": "refractive index snell law refraction total internal reflection critical angle speed of light bending",
+   "name": "Refractive Index Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert sound intensity to decibels with β = 10 log₁₀(I/I₀), or back from decibels to intensity, with I₀ = 10⁻¹² W/m² stated.",
+   "id": "sound-intensity-level-calculator",
+   "kw": "sound intensity level decibel db beta log loudness watts per metre",
+   "name": "Sound Intensity Level Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert between mass and moles, count particles with Avogadro's constant, or find moles in a gas volume at STP — each route worked step by step.",
+   "id": "mole-calculator",
+   "kw": "mole moles mass particles avogadro gas volume stp 22.4 chemistry convert",
+   "name": "Mole Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Type a formula like Ca(OH)2 and get its molar mass, element by element, using standard atomic weights — brackets and multiples handled.",
+   "id": "molar-mass-calculator",
+   "kw": "molar mass molecular weight formula atomic weight Ca(OH)2 chemistry g/mol",
+   "name": "Molar Mass Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Work with molarity M = moles ÷ litres: solve for any one of molarity, moles or volume, or start from a mass and molar mass.",
+   "id": "concentration-and-molarity-calculator",
+   "kw": "concentration molarity moles volume litres solution M chemistry",
+   "name": "Concentration and Molarity Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Dilute a stock solution with M₁V₁ = M₂V₂: leave one value blank and it is solved for you, with the working shown.",
+   "id": "dilution-calculator",
+   "kw": "dilution M1V1 M2V2 stock solution concentration volume chemistry",
+   "name": "Dilution Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find pH from hydrogen-ion concentration, from hydroxide concentration via pOH, or turn a pH back into a concentration — with the acid/alkali verdict.",
+   "id": "ph-calculator",
+   "kw": "ph poh hydrogen hydroxide concentration acid alkaline neutral chemistry log",
+   "name": "pH Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Solve PV = nRT for pressure, volume, moles or temperature with R = 0.0821 L·atm/(mol·K), leaving one value blank to solve for it.",
+   "id": "ideal-gas-law-calculator",
+   "kw": "ideal gas law PV nRT pressure volume moles temperature kelvin chemistry",
+   "name": "Ideal Gas Law Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Break a formula down by mass: each element's percentage of the total molar mass, worked element by element.",
+   "id": "percentage-composition-calculator",
+   "kw": "percentage composition percent mass formula element chemistry",
+   "name": "Percentage Composition Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Turn percentage composition into an empirical formula: percentages become moles, moles become the simplest whole-number ratio.",
+   "id": "empirical-formula-calculator",
+   "kw": "empirical formula percentage composition simplest ratio moles chemistry",
+   "name": "Empirical Formula Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Count the atoms in any formula, element by element, plus the total protons and electrons in the neutral species.",
+   "id": "atom-and-electron-counter",
+   "kw": "atom counter electron proton count formula atoms chemistry",
+   "name": "Atom and Electron Counter"
+  },
+  {
+   "cat": "science",
+   "desc": "Find an element's oxidation number in a compound from the standard rules — fixed values for H, O, halogens and group 1 and 2 metals, charge balanced to zero.",
+   "id": "oxidation-number-calculator",
+   "kw": "oxidation number state compound rules peroxide chemistry redox",
+   "name": "Oxidation Number Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Explore all 118 elements in a full periodic table grid — click any element for its atomic number, mass, group, period and family.",
+   "id": "periodic-table-explorer",
+   "kw": "periodic table explorer elements 118 grid atomic number mass group period family chemistry",
+   "name": "Periodic Table Explorer"
+  },
+  {
+   "cat": "science",
+   "desc": "Type a symbol, name or atomic number and get the element's key facts: mass, group, period, block, family and typical neutrons.",
+   "id": "element-quick-facts-finder",
+   "kw": "element quick facts finder symbol name atomic number mass group period block neutrons protons electrons",
+   "name": "Element Quick Facts Finder"
+  },
+  {
+   "cat": "science",
+   "desc": "Balance chemical equations automatically: type the reactants and products and get the smallest whole-number coefficients, with the atom counts checked.",
+   "id": "chemical-equation-balancer",
+   "kw": "chemical equation balancer balance coefficients reactants products atoms reaction",
+   "name": "Chemical Equation Balancer"
+  },
+  {
+   "cat": "science",
+   "desc": "Use a balanced equation to convert between substances: moles of one reactant to moles or grams of a product, through the mole ratio.",
+   "id": "stoichiometry-calculator",
+   "kw": "stoichiometry calculator mole ratio moles grams balanced equation reactant product conversion",
+   "name": "Stoichiometry Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find which reactant runs out first: give the balanced equation and the moles of each reactant, and see the limiting reagent, what's left over and how much product forms.",
+   "id": "limiting-reagent-finder",
+   "kw": "limiting reagent finder reactant runs out excess leftover product formed extent moles",
+   "name": "Limiting Reagent Finder"
+  },
+  {
+   "cat": "science",
+   "desc": "Compare actual and theoretical yield: percentage yield = actual ÷ theoretical × 100, with the working shown and losses explained.",
+   "id": "percentage-yield-calculator",
+   "kw": "percentage yield calculator percent actual theoretical yield reaction efficiency",
+   "name": "Percentage Yield Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Work with radioactive decay: how much remains after a time, the decay constant λ = ln2 ÷ t½, or the age of a sample from what is left.",
+   "id": "half-life-calculator",
+   "kw": "half life calculator radioactive decay decay constant lambda age sample remaining",
+   "name": "Half-Life Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Predict ionic, polar covalent or nonpolar covalent bonding from the electronegativity difference between two elements, on the Pauling scale.",
+   "id": "bond-type-predictor",
+   "kw": "bond type predictor ionic polar covalent nonpolar electronegativity difference pauling",
+   "name": "Bond Type Predictor"
+  },
+  {
+   "cat": "science",
+   "desc": "Cross two parents and see the full Punnett square: genotype ratios and phenotype ratios for one or two genes, worked cell by cell.",
+   "id": "punnett-square-generator",
+   "kw": "punnett square genetics cross genotype phenotype alleles dominant recessive monohybrid dihybrid Aa AaBb inheritance",
+   "name": "Punnett Square Generator"
+  },
+  {
+   "cat": "science",
+   "desc": "Paste a DNA sequence and get its complement and reverse complement, base counts and GC percentage — A pairs with T, C with G.",
+   "id": "dna-base-complement-finder",
+   "kw": "dna base complement reverse complement sequence gc content percentage adenine thymine guanine cytosine base pairing",
+   "name": "DNA Base Complement Finder"
+  },
+  {
+   "cat": "science",
+   "desc": "Look up any codon in the standard genetic code, or translate a whole mRNA sequence into amino acids, including start and stop codons.",
+   "id": "codon-table-lookup",
+   "kw": "codon table genetic code lookup translate mrna amino acids start codon stop codon AUG protein synthesis",
+   "name": "Codon Table Lookup"
+  },
+  {
+   "cat": "science",
+   "desc": "BMI for ages 2 to 19 the right way: converted to a BMI-for-age percentile with the CDC LMS method, because adult BMI cut-offs do not apply to children.",
+   "id": "bmi-for-children-and-teens-calculator",
+   "kw": "bmi children teens kids percentile cdc lms body mass index age growth chart healthy weight",
+   "name": "BMI for Children and Teens Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Find your five heart-rate training zones from your age with max HR = 220 − age, or use the Karvonen method with your resting heart rate.",
+   "id": "heart-rate-zone-calculator-science",
+   "kw": "heart rate zones training karvonen max hr 220 minus age resting heart rate bpm exercise fat burn aerobic",
+   "name": "Heart Rate Zone Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Model exponential population growth P = P₀e^(rt): future size, and the doubling time for a growth rate, with the working shown.",
+   "id": "population-growth-calculator",
+   "kw": "population growth exponential doubling time ecology P0 e rt growth rate future size",
+   "name": "Population Growth Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Estimate a student's yearly carbon footprint from electricity, travel and flights, using clearly stated typical emission factors.",
+   "id": "carbon-footprint-estimator-student",
+   "kw": "carbon footprint estimator co2 emissions electricity car bus flights student yearly kg tonnes climate",
+   "name": "Carbon Footprint Estimator"
+  },
+  {
+   "cat": "science",
+   "desc": "A labelled water-cycle diagram with a twist: print the blank version as a worksheet, label the stages, then check against the answer key.",
+   "id": "water-cycle-diagram-label-maker",
+   "kw": "water cycle diagram label worksheet evaporation transpiration condensation precipitation runoff collection printable answer key",
+   "name": "Water Cycle Diagram Label Maker"
+  },
+  {
+   "cat": "science",
+   "desc": "Generate a rock-cycle quiz with multiple-choice questions about igneous, sedimentary and metamorphic rocks — answers kept in a separate key.",
+   "id": "rock-cycle-quiz-maker",
+   "kw": "rock cycle quiz igneous sedimentary metamorphic rocks multiple choice questions worksheet answer key geology",
+   "name": "Rock Cycle Quiz Maker"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert coordinates between decimal degrees and degrees–minutes–seconds, with the hemisphere handled correctly for latitude and longitude.",
+   "id": "latitude-longitude-converter-geography",
+   "kw": "latitude longitude converter decimal degrees dms degrees minutes seconds hemisphere geography coordinates",
+   "name": "Latitude Longitude Converter"
+  },
+  {
+   "cat": "science",
+   "desc": "Explore 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂: change the amount of carbon dioxide and see every other amount follow, with atom balance checked.",
+   "id": "photosynthesis-equation-explorer",
+   "kw": "photosynthesis equation explorer carbon dioxide water glucose oxygen moles balanced equation plants",
+   "name": "Photosynthesis Equation Explorer"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert ordinary numbers into scientific notation (a × 10ⁿ) and back again, digit by digit so nothing is lost.",
+   "id": "scientific-notation-converter",
+   "kw": "scientific notation converter standard form exponent mantissa power of ten ordinary number",
+   "name": "Scientific Notation Converter"
+  },
+  {
+   "cat": "science",
+   "desc": "Count the significant figures in a measurement and round numbers to a chosen count, with the rules applied one by one.",
+   "id": "significant-figures-counter",
+   "kw": "significant figures counter sig figs rounding measurement trailing zeros leading zeros",
+   "name": "Significant Figures Counter"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert between SI prefixes — kilo, milli, micro and the rest — through the base unit, with the power of ten shown at each step.",
+   "id": "si-prefix-converter",
+   "kw": "si prefix converter kilo milli micro mega giga nano metric prefixes power of ten unit conversion",
+   "name": "SI Prefix Converter"
+  },
+  {
+   "cat": "science",
+   "desc": "Calculate density with ρ = m ÷ V, or solve for mass or volume, in g/cm³ or kg/m³ with the unit conversion shown.",
+   "id": "density-calculator-science",
+   "kw": "density calculator mass volume rho g/cm3 kg/m3 density formula float",
+   "name": "Density Calculator"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert between Celsius, Fahrenheit and Kelvin with the formula written out for every conversion, and absolute zero explained.",
+   "id": "temperature-conversion-science-lab",
+   "kw": "temperature conversion celsius fahrenheit kelvin convert absolute zero degrees",
+   "name": "Temperature Conversion"
+  },
+  {
+   "cat": "science",
+   "desc": "Convert energy between joules, kilojoules, calories, kilocalories, kilowatt-hours and electron-volts, with the conversion factor shown.",
+   "id": "energy-unit-converter-science",
+   "kw": "energy unit converter joules kilojoules calories kilocalories kilowatt hours electron volts kwh ev",
+   "name": "Energy Unit Converter"
   }
  ]
 }

@@ -18,6 +18,7 @@
   <url><loc>https://manojstars.github.io/toolkaro/category/career/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/study/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/maths/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/category/science/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/merge-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/split-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/rotate-pdf/</loc></url>
@@ -697,4 +698,59 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/dot-product-calculator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/straight-line-equation-finder/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/gradient-and-midpoint-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/speed-velocity-acceleration-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/newton-second-law-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/kinetic-energy-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/potential-energy-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/momentum-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/force-and-friction-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/projectile-motion-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pendulum-period-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/work-and-power-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pressure-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ohm-law-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/electrical-power-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/series-resistance-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/parallel-resistance-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/wave-speed-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/frequency-and-wavelength-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/lens-equation-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mirror-equation-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/refractive-index-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sound-intensity-level-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mole-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/molar-mass-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/concentration-and-molarity-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/dilution-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ph-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ideal-gas-law-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/percentage-composition-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/empirical-formula-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/atom-and-electron-counter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/oxidation-number-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/periodic-table-explorer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/element-quick-facts-finder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/chemical-equation-balancer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/stoichiometry-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/limiting-reagent-finder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/percentage-yield-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/half-life-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/bond-type-predictor/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/punnett-square-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/dna-base-complement-finder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/codon-table-lookup/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/bmi-for-children-and-teens-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/heart-rate-zone-calculator-science/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/population-growth-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/carbon-footprint-estimator-student/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/water-cycle-diagram-label-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/rock-cycle-quiz-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/latitude-longitude-converter-geography/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/photosynthesis-equation-explorer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/scientific-notation-converter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/significant-figures-counter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/si-prefix-converter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/density-calculator-science/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/temperature-conversion-science-lab/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/energy-unit-converter-science/</loc></url>
 </urlset>
