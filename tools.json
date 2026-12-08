@@ -83,6 +83,12 @@
    "icon": "📚",
    "name": "Study & Learning",
    "slug": "study"
+  },
+  {
+   "blurb": "Equations, geometry, trigonometry, statistics and number theory — every answer with its full working shown.",
+   "icon": "➗",
+   "name": "Maths Lab",
+   "slug": "maths"
   }
  ],
  "tools": [
@@ -5273,6 +5279,496 @@
    "id": "teacher-feedback-form-maker",
    "kw": "teacher feedback form maker printable rating criteria class evaluation",
    "name": "Teacher Feedback Form Maker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve ax² + bx + c = 0 with the quadratic formula, showing the discriminant and step-by-step working for real, repeated and complex roots.",
+   "id": "quadratic-equation-solver",
+   "kw": "quadratic equation solver roots discriminant formula ax2 bx c parabola",
+   "name": "Quadratic Equation Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve a linear equation of the form ax + b = cx + d for x, with step-by-step working and no-solution and infinite-solution cases explained.",
+   "id": "linear-equation-solver",
+   "kw": "linear equation solver solve for x one variable algebra equation",
+   "name": "Linear Equation Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve two simultaneous equations in x and y together, with the determinant and step-by-step working shown.",
+   "id": "simultaneous-equations-two-variable",
+   "kw": "simultaneous equations two variable solver x y pair of linear equations cramer",
+   "name": "Two-Variable Simultaneous Equation Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve three simultaneous equations in x, y and z using Cramer's rule, with every determinant and step-by-step working shown.",
+   "id": "simultaneous-equations-three-variable",
+   "kw": "simultaneous equations three variable solver x y z cramer rule determinants",
+   "name": "Three-Variable Simultaneous Equation Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve a cubic equation ax³ + bx² + cx + d = 0 for all three roots, with step-by-step working using Cardano's formula and the trigonometric method.",
+   "id": "cubic-equation-solver",
+   "kw": "cubic equation solver roots cardano three roots polynomial degree three",
+   "name": "Cubic Equation Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve a linear inequality in one variable step by step, including flipping the sign when dividing by a negative number.",
+   "id": "inequality-solver",
+   "kw": "inequality solver linear inequality less than greater than solve x sign flip",
+   "name": "Inequality Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Work out a logarithm in any base plus the natural and common logs of the same value, with the log rules and step-by-step working shown.",
+   "id": "log-rules-worksheet",
+   "kw": "log rules worksheet natural logarithm ln log10 change of base product quotient power rule",
+   "name": "Log Rules and Natural Logarithm Worksheet"
+  },
+  {
+   "cat": "maths",
+   "desc": "Calculate a base raised to any power, including negative and fractional exponents, with step-by-step working explaining reciprocals and roots.",
+   "id": "exponent-calculator",
+   "kw": "exponent calculator power base index fractional negative exponent root",
+   "name": "Exponent Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Simplify a square-root surd by pulling out the largest square factor, with step-by-step working.",
+   "id": "surd-simplifier",
+   "kw": "surd simplifier simplify square root radical root 72 simplest form",
+   "name": "Surd Simplifier"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the nth term and the sum of an arithmetic progression from the first term, common difference and number of terms, with step-by-step working.",
+   "id": "arithmetic-progression-calculator",
+   "kw": "arithmetic progression calculator ap nth term sum series common difference sequence",
+   "name": "Arithmetic Progression Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the nth term and the sum of a geometric progression from the first term, common ratio and number of terms, with step-by-step working.",
+   "id": "geometric-progression-calculator",
+   "kw": "geometric progression calculator gp nth term sum series common ratio sequence",
+   "name": "Geometric Progression Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the remainder and quotient when a polynomial is divided by (x − r) using synthetic division, with step-by-step working and the Factor Theorem note.",
+   "id": "polynomial-remainder-calculator",
+   "kw": "polynomial remainder calculator remainder theorem synthetic division factor theorem quotient",
+   "name": "Polynomial Remainder Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the area of a triangle from its base and height, or from all three sides with Heron's formula, with step-by-step working.",
+   "id": "triangle-area-calculator",
+   "kw": "triangle area calculator base height heron formula three sides geometry",
+   "name": "Triangle Area Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find a circle's area, circumference and diameter from its radius, with step-by-step working.",
+   "id": "circle-area-and-circumference-calculator",
+   "kw": "circle area circumference calculator radius diameter pi geometry",
+   "name": "Circle Area and Circumference Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the area of a trapezium from its two parallel sides and height, with step-by-step working.",
+   "id": "trapezium-area-calculator",
+   "kw": "trapezium trapezoid area calculator parallel sides height geometry",
+   "name": "Trapezium Area Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the area and perimeter of a parallelogram from its base, height and slanted side, with step-by-step working.",
+   "id": "parallelogram-area-calculator",
+   "kw": "parallelogram area perimeter calculator base height side geometry",
+   "name": "Parallelogram Area Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the sector area, segment area and arc length of a circle from its radius and angle, with step-by-step working.",
+   "id": "sector-and-segment-calculator",
+   "kw": "sector segment area arc length calculator circle angle geometry",
+   "name": "Sector and Segment Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the surface area and volume of a cube from its side length, with step-by-step working.",
+   "id": "cube-surface-area-and-volume",
+   "kw": "cube surface area volume calculator side length geometry 3d shapes",
+   "name": "Cube Surface Area and Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the surface area and volume of a cuboid from its length, width and height, with step-by-step working.",
+   "id": "cuboid-surface-area-and-volume",
+   "kw": "cuboid surface area volume calculator length width height geometry 3d shapes",
+   "name": "Cuboid Surface Area and Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the volume, curved surface area and total surface area of a cylinder from its radius and height, with step-by-step working.",
+   "id": "cylinder-surface-area-and-volume",
+   "kw": "cylinder volume surface area calculator curved total radius height geometry",
+   "name": "Cylinder Surface Area and Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the slant height, volume, curved surface area and total surface area of a cone from its radius and height, with step-by-step working.",
+   "id": "cone-surface-area-and-volume",
+   "kw": "cone volume surface area slant height calculator radius geometry",
+   "name": "Cone Surface Area and Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the surface area and volume of a sphere from its radius, with step-by-step working.",
+   "id": "sphere-surface-area-and-volume",
+   "kw": "sphere surface area volume calculator radius geometry 3d shapes",
+   "name": "Sphere Surface Area and Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the volume of a pyramid from its base shape and height, with the base area worked out and step-by-step working shown.",
+   "id": "pyramid-volume-calculator",
+   "kw": "pyramid volume calculator base area height square rectangle triangle geometry",
+   "name": "Pyramid Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the volume of a prism from its cross-section shape and length, with the cross-section area worked out and step-by-step working shown.",
+   "id": "prism-volume-calculator",
+   "kw": "prism volume calculator cross section area length triangular rectangular geometry",
+   "name": "Prism Volume Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the sum of interior angles and each interior and exterior angle of a regular polygon from its number of sides, with step-by-step working.",
+   "id": "polygon-interior-angle-calculator",
+   "kw": "polygon interior angle calculator exterior angle sum regular sides geometry",
+   "name": "Polygon Interior Angle Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Use Pythagoras' theorem to find the hypotenuse of a right-angled triangle, or a missing shorter side, with step-by-step working.",
+   "id": "pythagoras-theorem-solver",
+   "kw": "pythagoras theorem solver hypotenuse missing side right angled triangle geometry",
+   "name": "Pythagoras Theorem Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find sin, cos and tan of any angle in degrees, with step-by-step working and tan marked undefined where it has no value.",
+   "id": "sine-cosine-tangent-calculator",
+   "kw": "sine cosine tangent calculator sin cos tan angle degrees trigonometry ratio",
+   "name": "Sine Cosine Tangent Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the angle from a sin, cos or tan value using the principal value in degrees, with step-by-step working.",
+   "id": "inverse-trigonometric-calculator",
+   "kw": "inverse trigonometric calculator arcsin arccos arctan asin acos atan angle from ratio degrees",
+   "name": "Inverse Trigonometric Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find a missing side or angle in any triangle with the sine rule, with step-by-step working and the ambiguous case explained.",
+   "id": "sine-rule-solver",
+   "kw": "sine rule solver triangle missing side angle ambiguous case a over sin A trigonometry",
+   "name": "Sine Rule Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find a missing side or angle in any triangle with the cosine rule, with step-by-step working and the angle labelled by the side it faces.",
+   "id": "cosine-rule-solver",
+   "kw": "cosine rule solver triangle missing side angle a squared b squared c squared trigonometry",
+   "name": "Cosine Rule Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the third angle of a triangle from the other two and see whether it is acute, obtuse or right-angled, with step-by-step working.",
+   "id": "triangle-angle-finder",
+   "kw": "triangle angle finder third angle missing angle 180 acute obtuse right angled",
+   "name": "Triangle Angle Finder"
+  },
+  {
+   "cat": "maths",
+   "desc": "Convert angles between degrees and radians using pi rad equals 180 degrees, with step-by-step working.",
+   "id": "radian-degree-converter-maths",
+   "kw": "radian degree converter degrees to radians radians to degrees pi 180 angle conversion",
+   "name": "Radian Degree Converter"
+  },
+  {
+   "cat": "maths",
+   "desc": "Work out a back bearing or a new bearing after a clockwise or anticlockwise turn, shown as a three-figure bearing with step-by-step working.",
+   "id": "bearing-calculator",
+   "kw": "bearing calculator back bearing three figure clockwise north turn direction navigation",
+   "name": "Bearing Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the angle of elevation, a height or a ground distance with tan, with step-by-step working for the standard level-ground model.",
+   "id": "angle-of-elevation-calculator",
+   "kw": "angle of elevation calculator height distance tan trigonometry depression right angled triangle",
+   "name": "Angle of Elevation Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Check whether a number is prime and see its smallest factor, with step-by-step trial division working.",
+   "id": "prime-number-checker",
+   "kw": "prime number checker is prime composite smallest factor trial division",
+   "name": "Prime Number Checker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Break a number into its prime factors with repeated division steps and the answer written with powers.",
+   "id": "prime-factorisation-tool",
+   "kw": "prime factorisation factorize factors powers prime factors of 360",
+   "name": "Prime Factorisation Tool"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the HCF and LCM of two positive whole numbers using Euclid's algorithm, with every division step shown.",
+   "id": "hcf-and-lcm-calculator",
+   "kw": "hcf lcm calculator gcd highest common factor lowest common multiple euclid",
+   "name": "HCF and LCM Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Check if one number divides exactly by another, with the school divisibility rule for the divisor, quotient and remainder.",
+   "id": "divisibility-checker",
+   "kw": "divisibility checker divisible by rule quotient remainder test",
+   "name": "Divisibility Checker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Work out factorials and permutations P(n, r) exactly, even for very large answers, with the expansion shown.",
+   "id": "factorial-and-permutation-calculator",
+   "kw": "factorial permutation calculator npr n factorial arrangements big numbers",
+   "name": "Factorial and Permutation Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Calculate combinations C(n, r) exactly with the formula and cancelling shortcut shown step by step.",
+   "id": "combination-ncr-calculator",
+   "kw": "combination ncr calculator choose binomial coefficient combinations formula",
+   "name": "Combination nCr Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find remainders the modular arithmetic way — a mod m with the congruence written out — the same remainder idea as the Remainder Theorem.",
+   "id": "modular-arithmetic-tool",
+   "kw": "modular arithmetic remainder theorem mod congruence quotient remainder negative",
+   "name": "Remainder Theorem and Modular Arithmetic Tool"
+  },
+  {
+   "cat": "maths",
+   "desc": "Keep adding a number's digits until one digit is left and find its digital root, step by step.",
+   "id": "digital-root-calculator",
+   "kw": "digital root calculator digit sum repeated single digit",
+   "name": "Digital Root Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Check whether a number is perfect, abundant or deficient by adding up its proper divisors step by step.",
+   "id": "perfect-number-checker",
+   "kw": "perfect number checker abundant deficient proper divisors sum",
+   "name": "Perfect Number Checker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Check whether a number is an Armstrong number by raising each digit to the power of the digit count, step by step.",
+   "id": "armstrong-number-checker",
+   "kw": "armstrong number checker narcissistic digit powers 153",
+   "name": "Armstrong Number Checker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Check whether a number reads the same backwards and forwards, with the reversed number shown step by step.",
+   "id": "palindrome-number-checker",
+   "kw": "palindrome number checker reverse digits reads same backwards",
+   "name": "Palindrome Number Checker"
+  },
+  {
+   "cat": "maths",
+   "desc": "Convert a number from 1 to 3999 into Roman numerals, broken into place-value parts step by step.",
+   "id": "number-to-roman-maths-lab",
+   "kw": "number to roman numerals converter roman numerals 1 to 3999 maths lab",
+   "name": "Number to Roman"
+  },
+  {
+   "cat": "maths",
+   "desc": "Reduce any fraction to its simplest form by dividing the top and bottom by their HCF, with step-by-step working and the decimal value.",
+   "id": "fraction-simplifier",
+   "kw": "fraction simplifier simplify reduce lowest terms hcf gcd numerator denominator maths",
+   "name": "Fraction Simplifier"
+  },
+  {
+   "cat": "maths",
+   "desc": "Add or subtract two fractions using the lowest common denominator, with step-by-step working and the answer reduced to its simplest form.",
+   "id": "fraction-addition-calculator",
+   "kw": "fraction addition calculator add subtract fractions common denominator lcd maths",
+   "name": "Fraction Addition Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Convert a fraction to a decimal by long division, showing any recurring cycle in brackets, with step-by-step working and the percentage value.",
+   "id": "fraction-to-decimal-converter-maths",
+   "kw": "fraction to decimal converter recurring repeating decimal long division percent maths",
+   "name": "Fraction to Decimal Converter"
+  },
+  {
+   "cat": "maths",
+   "desc": "Convert improper fractions to mixed numbers and mixed numbers back to improper fractions, with step-by-step working for both directions.",
+   "id": "mixed-number-converter",
+   "kw": "mixed number converter improper fraction whole part convert maths fractions",
+   "name": "Mixed Number Converter"
+  },
+  {
+   "cat": "maths",
+   "desc": "Simplify a ratio with two or more parts by dividing every part by their HCF, with step-by-step working.",
+   "id": "ratio-simplifier",
+   "kw": "ratio simplifier simplify ratio lowest terms hcf parts proportion maths",
+   "name": "Ratio Simplifier"
+  },
+  {
+   "cat": "maths",
+   "desc": "Split a total amount in a given ratio and see each share, the value of one part and the exact fraction shares, with step-by-step working.",
+   "id": "ratio-split-calculator",
+   "kw": "ratio split calculator share divide amount in ratio parts unit value maths",
+   "name": "Ratio Split Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Solve a proportion a/b = c/d for the one unknown value by cross-multiplying, with step-by-step working.",
+   "id": "proportion-solver",
+   "kw": "proportion solver solve for x cross multiply a/b c/d unknown ratio maths",
+   "name": "Proportion Solver"
+  },
+  {
+   "cat": "maths",
+   "desc": "Work out the percentage increase or decrease between an old value and a new value, with step-by-step working.",
+   "id": "percentage-change-maths-lab",
+   "kw": "percentage change calculator increase decrease percent difference old new value maths",
+   "name": "Percentage Change Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the mean, median and mode of a list of numbers with step-by-step working.",
+   "id": "mean-median-mode-calculator",
+   "kw": "mean median mode calculator average middle most frequent statistics data set",
+   "name": "Mean Median Mode Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Work out the range, quartiles and interquartile range of a data set with step-by-step working.",
+   "id": "range-and-quartile-calculator",
+   "kw": "range quartile calculator q1 q3 iqr interquartile range spread five number summary",
+   "name": "Range and Quartile Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Turn favourable and total outcomes into a probability as a decimal, reduced fraction and percentage, with step-by-step working.",
+   "id": "probability-calculator",
+   "kw": "probability calculator chance favourable outcomes fraction percent likelihood",
+   "name": "Probability Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the probability of rolling any total with two fair dice, with the winning pairs listed step by step.",
+   "id": "dice-probability-calculator",
+   "kw": "dice probability calculator two dice roll total sum chance pairs",
+   "name": "Dice Probability Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the probability of getting an exact number of heads in a set of fair coin tosses, with step-by-step working.",
+   "id": "coin-toss-probability-calculator",
+   "kw": "coin toss probability calculator heads exactly binomial combinations flips chance",
+   "name": "Coin Toss Probability Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the z-score and the probability below or above a value in a normal distribution, with step-by-step working.",
+   "id": "normal-distribution-calculator",
+   "kw": "normal distribution calculator z table probability below above bell curve gaussian",
+   "name": "Normal Distribution Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Convert a value into a z-score and see how many standard deviations it sits from the mean, with step-by-step working.",
+   "id": "z-score-calculator",
+   "kw": "z score calculator standard score mean standard deviation how far from average",
+   "name": "Z-Score Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Calculate Pearson's correlation coefficient r between two lists of values, with its strength and step-by-step working.",
+   "id": "correlation-coefficient-calculator",
+   "kw": "correlation coefficient calculator pearson r r squared relationship two variables scatter",
+   "name": "Correlation Coefficient Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Add two matrices of the same size entry by entry, with step-by-step working for every entry.",
+   "id": "matrix-addition-calculator",
+   "kw": "matrix addition add matrices matrix sum same size entries",
+   "name": "Matrix Addition Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Multiply two matrices using the row-by-column rule, with step-by-step working for every entry.",
+   "id": "matrix-multiplication-calculator",
+   "kw": "matrix multiplication multiply matrices times product row column",
+   "name": "Matrix Multiplication Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the determinant of a 2x2 or 3x3 square matrix, with step-by-step working shown.",
+   "id": "matrix-determinant-calculator",
+   "kw": "matrix determinant det 2x2 3x3 square matrix sarrus cofactor",
+   "name": "Matrix Determinant Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the inverse of a 2x2 or 3x3 matrix by Gauss-Jordan elimination, with step-by-step row operations shown.",
+   "id": "matrix-inverse-calculator",
+   "kw": "matrix inverse invert matrix gauss jordan elimination adjoint determinant",
+   "name": "Matrix Inverse Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the magnitude (length) and unit vector of a 2D or 3D vector, with step-by-step working shown.",
+   "id": "vector-magnitude-calculator",
+   "kw": "vector magnitude length size unit vector norm components 2d 3d",
+   "name": "Vector Magnitude Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Calculate the dot product of two vectors and the angle between them, with step-by-step working shown.",
+   "id": "dot-product-calculator",
+   "kw": "dot product scalar product vectors angle between vectors components",
+   "name": "Dot Product Calculator"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the equation of the straight line through two points in the form y = mx + c, with step-by-step working shown.",
+   "id": "straight-line-equation-finder",
+   "kw": "straight line equation two points gradient intercept y mx c line finder",
+   "name": "Straight Line Equation Finder"
+  },
+  {
+   "cat": "maths",
+   "desc": "Find the gradient, midpoint and distance between two points, with step-by-step working shown.",
+   "id": "gradient-and-midpoint-calculator",
+   "kw": "gradient midpoint distance two points slope line segment coordinate geometry",
+   "name": "Gradient and Midpoint Calculator"
   }
  ]
 }

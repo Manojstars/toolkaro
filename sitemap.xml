@@ -17,6 +17,7 @@
   <url><loc>https://manojstars.github.io/toolkaro/category/social/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/career/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/study/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/category/maths/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/merge-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/split-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/rotate-pdf/</loc></url>
@@ -626,4 +627,74 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/study-buddy-schedule-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/class-notes-sharing-index-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/teacher-feedback-form-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/quadratic-equation-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/linear-equation-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/simultaneous-equations-two-variable/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/simultaneous-equations-three-variable/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cubic-equation-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/inequality-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/log-rules-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/exponent-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/surd-simplifier/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/arithmetic-progression-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/geometric-progression-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/polynomial-remainder-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/triangle-area-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/circle-area-and-circumference-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/trapezium-area-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/parallelogram-area-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sector-and-segment-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cube-surface-area-and-volume/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cuboid-surface-area-and-volume/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cylinder-surface-area-and-volume/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cone-surface-area-and-volume/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sphere-surface-area-and-volume/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pyramid-volume-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/prism-volume-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/polygon-interior-angle-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pythagoras-theorem-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sine-cosine-tangent-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/inverse-trigonometric-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sine-rule-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cosine-rule-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/triangle-angle-finder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/radian-degree-converter-maths/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/bearing-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/angle-of-elevation-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/prime-number-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/prime-factorisation-tool/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/hcf-and-lcm-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/divisibility-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/factorial-and-permutation-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/combination-ncr-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/modular-arithmetic-tool/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/digital-root-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/perfect-number-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/armstrong-number-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/palindrome-number-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/number-to-roman-maths-lab/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/fraction-simplifier/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/fraction-addition-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/fraction-to-decimal-converter-maths/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mixed-number-converter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ratio-simplifier/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ratio-split-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/proportion-solver/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/percentage-change-maths-lab/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mean-median-mode-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/range-and-quartile-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/probability-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/dice-probability-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/coin-toss-probability-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/normal-distribution-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/z-score-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/correlation-coefficient-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/matrix-addition-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/matrix-multiplication-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/matrix-determinant-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/matrix-inverse-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/vector-magnitude-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/dot-product-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/straight-line-equation-finder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/gradient-and-midpoint-calculator/</loc></url>
 </urlset>
