@@ -1,0 +1,118 @@
+{ // Batch 9 Cluster E — code-indentation-fixer
+  const { logic, close } = await logicOf("code-indentation-fixer");
+  check("reindent known", logic("if (a) {\nreturn 1;\n}", 2) === "if (a) {\n  return 1;\n}", logic("if (a) {\nreturn 1;\n}", 2));
+  check("reindent ignores brace in string", logic('if (a) {\nprint("}");\n}', 2) === 'if (a) {\n  print("}");\n}');
+  check("reindent ignores brace in comment", logic("if (a) {\n// } closes nothing\nx();\n}", 2) === "if (a) {\n  // } closes nothing\n  x();\n}");
+  close();
+}
+{ // Batch 9 Cluster E — variable-name-generator
+  const { logic, close } = await logicOf("variable-name-generator");
+  check("names camel variable", logic("user login count", "camelCase", "variable").includes("userLoginCount"), JSON.stringify(logic("user login count", "camelCase", "variable")));
+  check("names boolean is prefix", logic("logged in", "camelCase", "boolean").includes("isLoggedIn"), JSON.stringify(logic("logged in", "camelCase", "boolean")));
+  check("names class pascal first", logic("user login count", "camelCase", "class")[0] === "UserLoginCount");
+  close();
+}
+{ // Batch 9 Cluster E — comment-header-generator
+  const { logic, close } = await logicOf("comment-header-generator");
+  const py = logic({ file: "app.py", author: "A. Student", description: "Reads marks.", date: "2026-12-08", lang: "python" });
+  check("header python file line", py.includes("# File: app.py"), py);
+  check("header python author line", py.includes("# Author: A. Student"));
+  const js = logic({ file: "app.js", author: "A", description: "D", date: "2026-01-01", lang: "javascript" });
+  check("header js block format", js.startsWith("/*") && js.includes(" * File: app.js"), js);
+  close();
+}
+{ // Batch 9 Cluster E — code-line-counter
+  const { logic, close } = await logicOf("code-line-counter");
+  // Hand-counted 6-line C-like sample: 1 comment header, 1 code (trailing comment
+  // still counts as code), 1 blank, 2 block-comment lines, 1 code.
+  const r = logic("// Header comment\nint a = 1; // trailing comment\n\n/* block\n   comment */\nint b = 2;", "c-like");
+  check("line counter total", r.total === 6, JSON.stringify(r));
+  check("line counter split", r.code === 2 && r.comment === 3 && r.blank === 1, JSON.stringify(r));
+  const p = logic("# comment\nx = 1  # trailing\n\ny = 2", "python");
+  check("line counter python", p.total === 4 && p.code === 2 && p.comment === 1 && p.blank === 1, JSON.stringify(p));
+  close();
+}
+{ // Batch 9 Cluster E — code-readability-scorer
+  const { logic, close } = await logicOf("code-readability-scorer");
+  const clean = logic("// Add two numbers\nint add(int a, int b) {\n  return a + b;\n}");
+  check("readability clean high band", clean.score >= 85, JSON.stringify(clean));
+  check("readability clean metrics", clean.metrics.totalLines === 4 && clean.metrics.maxNesting === 1 && clean.metrics.longLines === 0, JSON.stringify(clean.metrics));
+  let deep = "";
+  for (let i = 0; i < 6; i++) deep += "if (x) {\n";
+  deep += "doThing();\n";
+  for (let i = 0; i < 6; i++) deep += "}\n";
+  deep += "x".repeat(200) + ";\n";
+  const bad = logic(deep);
+  check("readability bad metrics", bad.metrics.maxNesting === 6 && bad.metrics.longLines === 1, JSON.stringify(bad.metrics));
+  check("readability bad scores lower", bad.score < clean.score, clean.score + " vs " + bad.score);
+  close();
+}
+{ // Batch 9 Cluster E — flowchart-symbol-reference
+  const { logic, close } = await logicOf("flowchart-symbol-reference");
+  check("flowchart symbols at least 8", logic.length >= 8, String(logic.length));
+  check("flowchart symbols all fields", logic.every(s => s.id && s.name && s.meaning && s.usedFor && s.svg));
+  check("flowchart decision is diamond polygon", logic.find(s => s.id === "decision").svg.includes("<polygon"));
+  close();
+}
+{ // Batch 9 Cluster E — er-diagram-entity-list-maker
+  const { logic, close } = await logicOf("er-diagram-entity-list-maker");
+  const out = logic(
+    [{ name: "Student", attributes: [{ name: "student_id", pk: true, fk: false }, { name: "name", pk: false, fk: false }, { name: "course_id", pk: false, fk: true }] }],
+    [{ from: "Student", to: "Course", cardinality: "M:N", label: "enrols in" }]);
+  check("er student pk line", out.includes("Student (PK: student_id)"), out);
+  check("er fk marked", out.includes("- course_id (FK)"));
+  check("er relationship line", out.includes("Student -> Course (M:N): enrols in"));
+  close();
+}
+{ // Batch 9 Cluster E — dfd-level-planner
+  const { logic, close } = await logicOf("dfd-level-planner");
+  const r = logic({ entities: ["Customer", "Admin"], processes: ["Place Order", "Process Payment"], stores: ["Orders DB"], flows: ["Order details", "Payment confirmation"] });
+  check("dfd process numbering", r.text.includes("1.0 Place Order") && r.text.includes("2.0 Process Payment"), r.text);
+  check("dfd counts match inputs", r.counts.flows === 2 && r.counts.processes === 2 && r.counts.entities === 2 && r.counts.stores === 1, JSON.stringify(r.counts));
+  check("dfd checklist flow balance", r.checklist[0].includes("Level 0 flows: 2") && r.checklist[0].includes("Level 1 flows: 2"), r.checklist[0]);
+  close();
+}
+{ // Batch 9 Cluster E — test-case-table-maker
+  const { logic, close } = await logicOf("test-case-table-maker");
+  const r = logic([
+    { module: "Login", description: "Valid login", steps: "Enter details", expected: "Dashboard opens", priority: "High" },
+    { module: "Login", description: "Wrong password", steps: "Enter wrong password", expected: "Error shown", priority: "High" }]);
+  check("test case count", r.count === 2, JSON.stringify(r.count));
+  check("test case markdown header exact", r.markdown.split("\n")[0] === "| ID | Module | Test Case | Steps | Expected Result | Priority |", r.markdown.split("\n")[0]);
+  check("test case auto ids", r.markdown.includes("TC-01") && r.markdown.includes("TC-02"));
+  close();
+}
+{ // Batch 9 Cluster E — lab-record-index-maker
+  const { logic, close } = await logicOf("lab-record-index-maker");
+  const r = logic([{ title: "Sorting algorithms", date: "2026-11-02", page: "3" }, { title: "Binary search", date: "2026-11-09", page: "9" }]);
+  const first = r.text.split("\n").find(l => l.startsWith("1 |"));
+  check("lab index first line numbered with title", !!first && first.includes("1") && first.includes("Sorting algorithms"), r.text);
+  check("lab index count and signature column", r.count === 2 && r.text.includes("Signature"));
+  close();
+}
+{ // Batch 9 Cluster E — viva-question-practice-maker
+  const { logic, close } = await logicOf("viva-question-practice-maker");
+  check("viva bank five subjects six each", ["DBMS", "Operating Systems", "Computer Networks", "OOP", "Data Structures"].every(s => Array.isArray(logic.VIVA_BANK[s]) && logic.VIVA_BANK[s].length === 6));
+  check("viva bank entries non-empty", Object.values(logic.VIVA_BANK).flat().every(e => e.q && e.a));
+  const picked = logic.pickViva("DBMS", 3, 42);
+  check("viva pick 3 distinct from bank", picked.length === 3 && new Set(picked.map(p => p.q)).size === 3 && picked.every(p => logic.VIVA_BANK["DBMS"].some(b => b.q === p.q)), JSON.stringify(picked.map(p => p.q)));
+  check("viva pick deterministic", JSON.stringify(logic.pickViva("DBMS", 3, 42)) === JSON.stringify(picked));
+  close();
+}
+{ // Batch 9 Cluster E — project-synopsis-outline-maker
+  const { logic, close } = await logicOf("project-synopsis-outline-maker");
+  const out = logic({ title: "Online Book Store", domain: "E-commerce", problem: "Paper registers are slow.", objectives: ["Computerise catalogue", "Speed up billing"], modules: ["Catalogue", "Billing"], tech: "PHP, MySQL", teamSize: 3 });
+  check("synopsis all headings", ["1. Introduction", "2. Problem Statement", "3. Objectives", "4. Proposed System", "5. Modules", "6. Technology Stack", "7. Expected Outcome"].every(h => out.includes(h)));
+  check("synopsis objectives numbered list", out.includes("1. Computerise catalogue") && out.includes("2. Speed up billing"));
+  close();
+}
+{ // Batch 9 Cluster E — project-demo-script-outline-maker
+  const { logic, close } = await logicOf("project-demo-script-outline-maker");
+  const r = logic({ project: "Online Book Store", presenter: "A. Student", totalMinutes: 10, features: ["Book search", "Cart and billing"] });
+  check("demo sections sum exactly to total", r.sections.reduce((a, s) => a + s.minutes, 0) === 10, JSON.stringify(r.sections));
+  check("demo split 10 percent 10 percent features qa", JSON.stringify(r.sections.map(s => s.minutes)) === "[1,1,3,3,2]", JSON.stringify(r.sections.map(s => s.minutes)));
+  check("demo feature names appear", r.text.includes("Book search") && r.text.includes("Cart and billing"));
+  const odd = logic({ project: "P", presenter: "X", totalMinutes: 7, features: ["F1", "F2", "F3"] });
+  check("demo odd total still sums exactly", odd.sections.reduce((a, s) => a + s.minutes, 0) === 7, JSON.stringify(odd.sections));
+  close();
+}
