@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Codon Table Lookup — Free, Private, No Upload | ToolKaro</title>
+<meta name="description" content="Look up any codon in the standard genetic code, or translate a whole mRNA sequence into amino acids, including start and stop codons. Free on ToolKaro: runs 100% in your browser, no signup, no watermark, no daily limit.">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#FF5C38">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="tool">
+<header class="topbar">
+  <a class="brand" href="../../" aria-label="ToolKaro home">
+    <span class="brand-mark">TK</span>
+    <span class="brand-name" id="brandName">ToolKaro</span>
+  </a>
+  <button class="search-trigger" id="searchTrigger" type="button">
+    <span>Search 734 tools…</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+  <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
+</header>
+<main>
+
+<nav class="crumbs"><a href="../../">Home</a> › <a href="../../category/science/">Science Lab</a> › Codon Table Lookup</nav>
+<h1>Codon Table Lookup</h1>
+<p class="tool-desc">Look up any codon in the standard genetic code, or translate a whole mRNA sequence into amino acids, including start and stop codons.</p>
+<div class="tool-shell"><div id="toolRoot" data-tool="codon-table-lookup"></div></div>
+<p class="privacy-note">🔒 <strong>Private by design:</strong> this tool runs entirely in your browser using local web APIs. Your files and text are never uploaded — you can verify in your browser's Network tab, or disconnect from the internet and it will still work.</p>
+<section class="related"><h2>More science lab</h2><div class="tool-grid">
+<a class="tool-card" href="../../tools/speed-velocity-acceleration-calculator/"><strong>Speed Velocity Acceleration Calculator</strong><span>Find speed, velocity, acceleration, final velocity or distance from the basic motion formulas, with every step of the working shown.</span></a>
+<a class="tool-card" href="../../tools/newton-second-law-calculator/"><strong>Newton Second Law Calculator</strong><span>Use Newton's second law, F = m × a, to find force, mass or acceleration — enter any two and the third is worked out step by step.</span></a>
+<a class="tool-card" href="../../tools/kinetic-energy-calculator/"><strong>Kinetic Energy Calculator</strong><span>Calculate kinetic energy with KE = ½mv², or work backwards to mass or speed, with the substitution shown step by step.</span></a>
+<a class="tool-card" href="../../tools/potential-energy-calculator/"><strong>Potential Energy Calculator</strong><span>Calculate gravitational potential energy with PE = mgh using g = 9.81 m/s², or solve for mass or height, step by step.</span></a>
+<a class="tool-card" href="../../tools/momentum-calculator/"><strong>Momentum Calculator</strong><span>Calculate momentum with p = m × v, or solve for mass or velocity, with units and working shown.</span></a>
+<a class="tool-card" href="../../tools/force-and-friction-calculator/"><strong>Force and Friction Calculator</strong><span>Work out weight, normal force and friction (f = μN) on a flat surface, and whether a pushed object actually moves, step by step.</span></a>
+</div></section>
+</main>
+<footer class="footer">
+  <p><strong id="brandNameFoot">ToolKaro</strong> — free tools that respect your privacy. Every tool runs 100% in your browser: no uploads, no servers, no signup, no watermarks, no daily limits. Works offline after the first load. <a href="../../about/">How it works</a> · <a href="../../directory/">All tools A–Z</a></p>
+</footer>
+<div class="palette-backdrop" id="paletteBackdrop" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Search tools">
+    <input id="paletteInput" type="text" placeholder="Type a tool name… try “merge”, “emi”, “json”" autocomplete="off">
+    <div class="palette-list" id="paletteList"></div>
+    <div class="palette-hint">↑ ↓ to navigate · Enter to open · Esc to close</div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="../../vendor/pdf-lib.min.js"></script>
+<script src="../../vendor/pdf.min.js"></script>
+<script src="../../vendor/jszip.min.js"></script>
+<script src="../../vendor/qrcode.min.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/core.js"></script>
+<script src="../../js/catalog.js"></script>
+<script src="../../js/tools-text.js"></script>
+<script src="../../js/tools-dev.js"></script>
+<script src="../../js/tools-pdf.js"></script>
+<script src="../../js/tools-image.js"></script>
+<script src="../../js/tools-design.js"></script>
+<script src="../../js/tools-calc.js"></script>
+<script src="../../js/tools-business.js"></script>
+<script src="../../js/tools-misc.js"></script>
+<script src="../../js/tools-batch2.js"></script>
+<script src="../../js/tools-b3-imga.js"></script>
+<script src="../../js/tools-b3-imgb.js"></script>
+<script src="../../js/tools-b3-pdf.js"></script>
+<script src="../../js/tools-b3-data.js"></script>
+<script src="../../js/tools-b3-dev.js"></script>
+<script src="../../js/tools-b3-util.js"></script>
+<script src="../../js/tools-b4-design.js"></script>
+<script src="../../js/tools-b4-security.js"></script>
+<script src="../../js/tools-b4-audio.js"></script>
+<script src="../../js/tools-b4-video.js"></script>
+<script src="../../js/tools-b4-social.js"></script>
+<script src="../../js/tools-b5-dsp.js"></script>
+<script src="../../js/tools-b5-pdf.js"></script>
+<script src="../../js/tools-b5-dev.js"></script>
+<script src="../../js/tools-b6-study.js"></script>
+<script src="../../js/tools-b6-flashcards.js"></script>
+<script src="../../js/tools-b6-notes.js"></script>
+<script src="../../js/tools-b6-citations.js"></script>
+<script src="../../js/tools-b6-reading.js"></script>
+<script src="../../js/tools-b6-classroom.js"></script>
+<script src="../../js/tools-b7-algebra.js"></script>
+<script src="../../js/tools-b7-geometry.js"></script>
+<script src="../../js/tools-b7-trig.js"></script>
+<script src="../../js/tools-b7-number.js"></script>
+<script src="../../js/tools-b7-fractions.js"></script>
+<script src="../../js/tools-b7-stats.js"></script>
+<script src="../../js/tools-b7-matrices.js"></script>
+<script src="../../js/tools-b8-mechanics.js"></script>
+<script src="../../js/tools-b8-electricity.js"></script>
+<script src="../../js/tools-b8-chemistry.js"></script>
+<script src="../../js/tools-b8-reactions.js"></script>
+<script src="../../js/tools-b8-biology.js"></script>
+<script src="../../js/tools-b8-units.js"></script>
+<script src="../../js/app.js"></script>
+</body>
+</html>
