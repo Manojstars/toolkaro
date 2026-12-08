@@ -910,6 +910,172 @@ await logicCheck("density-calculator-science", l => { check("b8 density", l({ de
 await logicCheck("temperature-conversion-science-lab", l => { check("b8 temp F", l(100, "C", "F").result === 212); check("b8 temp K", l(0, "C", "K").result === 273.15); check("b8 temp minus40", l(-40, "C", "F").result === -40); let threw = false; try { l(-300, "C", "F"); } catch (e) { threw = true; } check("b8 temp below zero throws", threw); });
 await logicCheck("energy-unit-converter-science", l => { check("b8 energy kcal", l(1, "kcal", "J").result === 4184); check("b8 energy kwh", l(1, "kWh", "J").result === 3600000); check("b8 energy back", l(4184, "J", "kcal").result === 1); check("b8 energy eV", Math.abs(l(1, "eV", "J").result - 1.602176634e-19) < 1e-30); });
 
+
+// ── Batch 9 logic assertions (Developer & Coding Expansion) ──
+{ const { logic, close } = await logicOf("binary-to-decimal-converter-cs"); check("b9 bin2dec fraction", logic("1011.01").decimal === 11.25, JSON.stringify(logic("1011.01"))); check("b9 bin2dec 255", logic("11111111").decimal === 255); check("b9 bin2dec steps", logic("1011.01").steps.length >= 5); close(); }
+{ const { logic, close } = await logicOf("decimal-to-binary-converter-cs"); check("b9 dec2bin 13", logic("13").binary === "1101", logic("13").binary); check("b9 dec2bin fraction", logic("10.625").binary === "1010.101", logic("10.625").binary); close(); }
+{ const { logic, close } = await logicOf("octal-converter"); check("b9 octal 17", logic("17", "octal").decimal === 15 && logic("17", "octal").binary === "1111" && logic("17", "octal").hex === "F", JSON.stringify(logic("17", "octal"))); check("b9 octal from decimal", logic("15", "decimal").octal === "17" && logic("15", "decimal").binary === "1111"); close(); }
+{ const { logic, close } = await logicOf("hexadecimal-to-decimal-converter-cs"); check("b9 hex FF", logic("FF").decimal === 255); check("b9 hex fraction", logic("A.8").decimal === 10.5, String(logic("A.8").decimal)); close(); }
+{ const { logic, close } = await logicOf("binary-addition-calculator"); check("b9 binary add", logic("1011", "110").sum === "10001", logic("1011", "110").sum); check("b9 binary add decimal check", logic("1011", "110").decimalCheck === "11 + 6 = 17" && logic("1011", "110").rows.length === 4); close(); }
+{ const { logic, close } = await logicOf("binary-multiplication-calculator"); check("b9 binary multiply", logic("101", "11").product === "1111", logic("101", "11").product); check("b9 binary multiply partials", JSON.stringify(logic("101", "11").partials) === '["101","1010"]' && logic("101", "11").decimalCheck === "5 × 3 = 15"); close(); }
+{ const { logic, close } = await logicOf("ones-complement-calculator"); check("b9 ones -5 in 8 bits", logic.onesComplement(-5, 8).representation === "11111010", logic.onesComplement(-5, 8).representation); check("b9 ones value", logic.onesValue("11111010") === -5 && logic.onesComplement(0, 8).range.min === -127 && logic.onesComplement(0, 8).range.max === 127); close(); }
+{ const { logic, close } = await logicOf("twos-complement-calculator"); check("b9 twos -5 in 8 bits", logic.twosComplement(-5, 8).representation === "11111011", logic.twosComplement(-5, 8).representation); check("b9 twos value + range", logic.twosValue("11111011") === -5 && logic.twosComplement(0, 8).range.min === -128 && logic.twosComplement(0, 8).range.max === 127); close(); }
+{ const { logic, close } = await logicOf("ieee-754-explorer"); check("b9 ieee 1.5", logic.ieee754FromDecimal("1.5").bits === "00111111110000000000000000000000" && logic.ieee754FromDecimal("1.5").hex === "3FC00000", logic.ieee754FromDecimal("1.5").hex); check("b9 ieee -2", logic.ieee754FromDecimal("-2").bits === "11000000000000000000000000000000" && logic.ieee754FromDecimal("-2").hex === "C0000000"); check("b9 ieee roundtrip 3.14", Math.abs(logic.ieee754ToDecimal(logic.ieee754FromDecimal("3.14").bits) - 3.14) < 0.001); close(); }
+{ const { logic, close } = await logicOf("bitwise-operation-calculator"); check("b9 bitwise AND/OR", logic(12, 10, "AND", 8).decResult === 8 && logic(12, 10, "OR", 8).decResult === 14); check("b9 bitwise XOR/NOT", logic(12, 10, "XOR", 8).decResult === 6 && logic(0, null, "NOT", 8).decResult === 255); close(); }
+{ const { logic, close } = await logicOf("bit-shift-calculator"); check("b9 shift left", logic(8, 1, "left", 8).decResult === 16 && logic(8, 1, "left", 8).afterBits === "00010000"); check("b9 shift arithmetic", logic(-8, 1, "right-arithmetic", 8).decResult === -4 && logic(-8, 1, "right-arithmetic", 8).beforeBits === "11111000" && logic(-8, 1, "right-arithmetic", 8).afterBits === "11111100"); close(); }
+{ const { logic, close } = await logicOf("boolean-expression-evaluator"); check("b9 boolean NOT", logic.evalBoolean("A AND NOT B", { A: 1, B: 0 }).result === 1); check("b9 boolean precedence", logic.evalBoolean("A OR B AND B", { A: 1, B: 0 }).result === 1 && logic.evalBoolean("(A OR B) AND B", { A: 1, B: 0 }).result === 0); close(); }
+// ── Batch 9 logic assertions — Cluster B: Data structures & algorithms ──
+// Drop into tests/smoke.mjs under the "Batch 9 logic assertions" banner.
+// Verified locally against js/tools-b9-dsa.js before delivery.
+{ const { logic, close } = await logicOf("sorting-algorithm-visualiser"); const r = logic("bubble", [5, 2, 4]); check("b9 sort bubble ends sorted", JSON.stringify(r.steps[r.steps.length - 1].array) === "[2,4,5]", JSON.stringify(r.steps[r.steps.length - 1].array)); check("b9 sort bubble first step swaps 5,2", r.steps[0].swapped === true && JSON.stringify(r.steps[0].array) === "[2,5,4]" && JSON.stringify(r.steps[0].comparing) === "[0,1]", JSON.stringify(r.steps[0])); check("b9 sort insertion ends sorted", JSON.stringify(logic("insertion", [3, 1, 2]).steps.slice(-1)[0].array) === "[1,2,3]"); check("b9 sort selection ends sorted", JSON.stringify(logic("selection", [4, 1, 3]).steps.slice(-1)[0].array) === "[1,3,4]"); close(); }
+{ const { logic, close } = await logicOf("binary-search-visualiser"); const r = logic([1, 3, 5, 7, 9], 7); check("b9 binary search finds index 3", r.found === true && r.index === 3, JSON.stringify(r)); check("b9 binary search first mid is index 2 value 5", r.steps[0].mid === 2 && r.steps[0].midVal === 5, JSON.stringify(r.steps[0])); let threw = false; try { logic([3, 1, 2], 1); } catch (e) { threw = /sorted/.test(e.message); } check("b9 binary search rejects unsorted list", threw); close(); }
+{ const { logic, close } = await logicOf("stack-operation-simulator"); const r = logic([{ op: "push", value: 1 }, { op: "push", value: 2 }, { op: "pop" }]); check("b9 stack ends [1] after push push pop", JSON.stringify(r.states[r.states.length - 1]) === "[1]", JSON.stringify(r.states)); check("b9 stack pop removed 2", r.outputs[0] === 2 && r.log.join(" ").includes("removed 2"), JSON.stringify(r.outputs)); const u = logic([{ op: "pop" }]); check("b9 stack underflow is logged not thrown", u.error === "Stack underflow" && u.log[0].includes("Stack underflow"), JSON.stringify(u.log)); close(); }
+{ const { logic, close } = await logicOf("queue-operation-simulator"); const r = logic([{ op: "enqueue", value: "A" }, { op: "enqueue", value: "B" }, { op: "dequeue" }]); check("b9 queue contents [B] after dequeue", JSON.stringify(r.states[r.states.length - 1]) === '["B"]', JSON.stringify(r.states)); check("b9 queue front is B after dequeue", r.log.join(" ").includes("Front is now B") && r.outputs[0] === "A", JSON.stringify(r.log)); const e2 = logic([{ op: "dequeue" }]); check("b9 queue empty dequeue logs Queue is empty", e2.error === "Queue is empty" && e2.log[0].includes("Queue is empty"), JSON.stringify(e2.log)); close(); }
+{ const { logic, close } = await logicOf("linked-list-visualiser"); const r = logic([{ op: "insertTail", value: 10 }, { op: "insertTail", value: 20 }, { op: "insertHead", value: 5 }]); check("b9 linked list builds [5,10,20]", JSON.stringify(r.states[r.states.length - 1]) === "[5,10,20]", JSON.stringify(r.states)); const r2 = logic([{ op: "insertTail", value: 10 }, { op: "insertTail", value: 20 }, { op: "insertHead", value: 5 }, { op: "deleteValue", value: 10 }, { op: "search", value: 20 }]); check("b9 linked list delete leaves [5,20]", JSON.stringify(r2.states[r2.states.length - 1]) === "[5,20]", JSON.stringify(r2.states)); check("b9 linked list search 20 at position 2", r2.log[r2.log.length - 1].includes("position 2"), r2.log[r2.log.length - 1]); close(); }
+{ const { logic, close } = await logicOf("binary-tree-traversal-tool"); const r = logic([1, 2, 3, 4, 5]); check("b9 tree inorder", JSON.stringify(r.inorder) === "[4,2,5,1,3]", JSON.stringify(r.inorder)); check("b9 tree preorder", JSON.stringify(r.preorder) === "[1,2,4,5,3]", JSON.stringify(r.preorder)); check("b9 tree postorder", JSON.stringify(r.postorder) === "[4,5,2,3,1]", JSON.stringify(r.postorder)); check("b9 tree levelorder", JSON.stringify(r.levelorder) === "[1,2,3,4,5]", JSON.stringify(r.levelorder)); close(); }
+{ const { logic, close } = await logicOf("big-o-cheatsheet-maker"); const o1 = logic.BIG_O_ROWS.find(r => r.notation === "O(1)"); check("b9 big-o O(1) growth at 1000 is 1", o1.growth1000 === 1, String(o1.growth1000)); const onl = logic.BIG_O_ROWS.find(r => r.notation === "O(n log n)"); check("b9 big-o O(n log n) growth at 100 is 664", onl.growth100 === 664, String(onl.growth100)); const o2n = logic.BIG_O_ROWS.find(r => r.notation === "O(2^n)"); check("b9 big-o exponential growth is capped not Infinity", typeof o2n.growth1000 === "string" && o2n.growth1000.includes("10^300"), String(o2n.growth1000)); check("b9 big-o sheet contains selected row", logic.makeBigOCheatsheet(["o1"]).includes("O(1) | Constant"), logic.makeBigOCheatsheet(["o1"])); close(); }
+{ const { logic, close } = await logicOf("recursion-trace-worksheet"); const f = logic("factorial", 4); check("b9 recursion factorial(4) is 24 in 4 calls", f.result === 24 && f.calls === 4, JSON.stringify({ result: f.result, calls: f.calls })); const fb = logic("fibonacci", 5); check("b9 recursion fibonacci(5) is 5 in 15 calls", fb.result === 5 && fb.calls === 15, JSON.stringify({ result: fb.result, calls: fb.calls })); const p = logic("power", 3, 2); check("b9 recursion power(2,3) is 8", p.result === 8, String(p.result)); close(); }
+{ const { logic, close } = await logicOf("pseudocode-to-flowchart-outline"); const r = logic('INPUT n\nIF n > 0\nOUTPUT "Positive"\nEND IF'); const dec = r.nodes.find(n => n.type === "decision"); check("b9 pseudocode has decision node for n > 0", !!dec && dec.condition === "n > 0", JSON.stringify(r.nodes)); const outp = r.nodes.find(n => n.type === "output"); check("b9 pseudocode output node sits inside the IF", !!outp && outp.depth === 1, JSON.stringify(outp)); check("b9 pseudocode outline shows the decision marker", r.outline.includes("◆") && r.outline.includes("n > 0"), r.outline); let threw = false; try { logic("END IF"); } catch (e) { threw = /Line 1/.test(e.message); } check("b9 pseudocode unbalanced END names the line", threw); close(); }
+{ const { logic, close } = await logicOf("truth-table-generator"); const contra = logic("A AND NOT A"); check("b9 truth table contradiction is all 0", contra.rows.length === 2 && contra.rows.every(r => r.result === 0), JSON.stringify(contra.rows)); const taut = logic("A OR NOT A"); check("b9 truth table tautology is all 1", taut.rows.every(r => r.result === 1), JSON.stringify(taut.rows)); const imp = logic("A -> B"); const row10 = imp.rows.find(r => r.inputs[0] === 1 && r.inputs[1] === 0); check("b9 truth table A->B false only for 1,0", row10.result === 0 && imp.rows.filter(r => r.result === 0).length === 1, JSON.stringify(imp.rows)); close(); }
+// ── Batch 9 logic assertions — Cluster C: Web & coding practice (tools-b9-web.js) ──
+{ const { logic, close } = await logicOf("html-colour-code-picker-cs-lab"); const red = logic.colourInfo("#FF0000"); check("b9 colour red rgb+hsl+name", red.rgb.r === 255 && red.rgb.g === 0 && red.rgb.b === 0 && red.hsl.h === 0 && red.hsl.s === 100 && red.hsl.l === 50 && red.name === "red", JSON.stringify(red)); check("b9 colour teal name", logic.colourInfo("#008080").name === "teal" && logic.NAMED_COLOURS.length === 148, String(logic.NAMED_COLOURS.length)); close(); }
+{ const { logic, close } = await logicOf("css-unit-converter-cs-lab"); check("b9 css 16px is 1rem", logic(16, "px", { rootPx: 16 }).rem === 1 && logic(16, "px", { rootPx: 16 }).px === 16); check("b9 css 2rem is 32px, 50% of 400 is 200px, 12pt is 16px", logic(2, "rem", { rootPx: 16 }).px === 32 && logic(50, "%", { percentBase: 400 }).px === 200 && logic(12, "pt").px === 16); close(); }
+{ const { logic, close } = await logicOf("keyboard-shortcut-reference-maker"); const vs = logic.SHORTCUT_SETS.vscode.rows; check("b9 shortcuts vscode starter has command palette", vs.some(r => r.keys === "Ctrl+Shift+P" && r.action === "Command Palette") && vs.length === 10); const sheet = logic.shortcutSheet("My VS Code Shortcuts", vs); check("b9 shortcuts sheet renders keys — action", sheet.text.includes("Ctrl+Shift+P — Command Palette") && sheet.markdown.includes("| Command Palette | Ctrl+Shift+P |"), sheet.text); close(); }
+{ const { logic, close } = await logicOf("regex-cheatsheet-maker"); const tok = logic.REGEX_TOKENS.find(t => t.pattern === "\\d"); const m = tok.sample.match(new RegExp(tok.pattern)); check("b9 regex \\d example matches in sample at index 1", !!m && m[0] === tok.example && m.index === 1 && tok.sample === "a5", JSON.stringify(m)); check("b9 regex cheatsheet builds and lists tokens", logic.REGEX_TOKENS.length >= 30 && logic.makeRegexCheatsheet(["\\d"]).includes("\\d") && logic.makeRegexCheatsheet().includes("[a-z]")); close(); }
+{ const { logic, close } = await logicOf("git-command-generator"); check("b9 git commit command", logic("commit", { message: "Fix bug" }).command === 'git commit -m "Fix bug"', logic("commit", { message: "Fix bug" }).command); check("b9 git create-branch command + switch form in explain", logic("create-branch", { branch: "login" }).command === "git checkout -b login" && logic("create-branch", { branch: "login" }).explain.includes("git switch -c login")); close(); }
+{ const { logic, close } = await logicOf("linux-command-reference-maker"); const grep = logic.LINUX_COMMANDS.find(c => c.cmd === "grep"); check("b9 linux grep entry example contains grep", !!grep && grep.example.includes("grep") && logic.LINUX_COMMANDS.length >= 30, JSON.stringify(grep)); check("b9 linux sheet builds with selected + custom rows", logic.makeLinuxSheet(["ls"]).includes("ls —") && logic.makeLinuxSheet(["ls"], [{ cmd: "ssh", what: "Log in remotely", example: "ssh user@server" }]).includes("ssh — Log in remotely")); close(); }
+{ const { logic, close } = await logicOf("sql-query-practice-worksheet"); const sales = logic.EMPLOYEES.filter(e => e.dept === "Sales").map(e => e.name); const q1 = logic.SQL_QUESTIONS.find(q => q.id === "Q1"); check("b9 sql Q1 expected rows are the Sales names in the data", JSON.stringify(q1.expectedResult) === JSON.stringify(sales), JSON.stringify(sales)); check("b9 sql model answer passes its own check, wrong query fails", logic.checkSql("Q1", q1.modelAnswer).ok === true && logic.checkSql("Q1", "SELECT name FROM employees;").ok === false && logic.SQL_QUESTIONS.length === 6); close(); }
+{ const { logic, close } = await logicOf("database-normal-form-checker"); const a = logic.analyseNormalForm("A,B,C", "A->B; B->C"); check("b9 normal form case 1 key A, highest 2NF", JSON.stringify(a.candidateKeys) === '["A"]' && a.highest === "2NF", JSON.stringify(a)); const b = logic.analyseNormalForm("A,B,C", "AB->C; C->B"); check("b9 normal form case 2 keys AB and AC, highest 3NF", JSON.stringify(b.candidateKeys) === '["AB","AC"]' && b.highest === "3NF" && JSON.stringify(b.primeAttributes) === '["A","B","C"]', JSON.stringify(b)); close(); }
+// ── Batch 9 Cluster D: Encoding, crypto & networks ──────────
+{ const { logic, close } = await logicOf("caesar-cipher-cs-lab"); check("b9 caesar encode", logic.caesarLab("HELLO", 3) === "KHOOR"); check("b9 caesar decode", logic.caesarLabDecode("KHOOR", 3) === "HELLO"); check("b9 caesar brute row 3", logic.caesarBrute("KHOOR").find(r => r.shift === 3).text === "HELLO" && logic.caesarBrute("KHOOR").length === 25); check("b9 caesar case and punctuation", logic.caesarLab("Hello, World!", 3) === "Khoor, Zruog!"); check("b9 caesar map", logic.caesarMap(3).length === 26 && logic.caesarMap(3)[0].cipher === "D"); close(); }
+{ const { logic, close } = await logicOf("vigenere-cipher-tool"); check("b9 vigenere classic", logic.vigenere("ATTACKATDAWN", "LEMON", false).result === "LXFOPVEFRNHR"); check("b9 vigenere decode reverses", logic.vigenere("LXFOPVEFRNHR", "LEMON", true).result === "ATTACKATDAWN"); check("b9 vigenere key stream", logic.vigenere("ATTACKATDAWN", "LEMON", false).keyStream === "LEMONLEMONLE"); check("b9 vigenere non-letters skip key", logic.vigenere("ATTACK AT DAWN", "LEMON", false).result === "LXFOPV EF RNHR"); close(); }
+{ const { logic, close } = await logicOf("playfair-cipher-tool"); const pf = logic.playfair("Hide the gold in the tree stump", "PLAYFAIR EXAMPLE", false); check("b9 playfair classic vector", pf.result === "BMODZBXDNABEKUDMUIXMMOUVIF", pf.result); check("b9 playfair square", JSON.stringify(pf.square) === JSON.stringify(["PLAYF", "IREXM", "BCDGH", "KNOQS", "TUVWZ"])); const pm = logic.playfair("HELLO", "MONARCHY", false); check("b9 playfair monarchy", pm.result === "CFSUPM" && JSON.stringify(pm.digraphs) === JSON.stringify(["HE", "LX", "LO"]), pm.result); check("b9 playfair decode", logic.playfair("CFSUPM", "MONARCHY", true).result === "HELXLO"); close(); }
+{ const { logic, close } = await logicOf("rail-fence-cipher-tool"); check("b9 rail fence encode", logic.railFence("HELLOWORLD", 3, false).result === "HOLELWRDLO", logic.railFence("HELLOWORLD", 3, false).result); check("b9 rail fence decode reverses", logic.railFence("HOLELWRDLO", 3, true).result === "HELLOWORLD"); check("b9 rail fence roundtrip with spaces", logic.railFence(logic.railFence("HELLO WORLD", 4, false).result, 4, true).result === "HELLO WORLD"); close(); }
+{ const { logic, close } = await logicOf("ipv4-to-ipv6-format-mapper"); const m = logic("192.168.0.1"); check("b9 ipv6 mapped", m.mapped === "::ffff:192.168.0.1" && m.compatible === "::192.168.0.1", JSON.stringify(m)); check("b9 ipv6 mapped hex", m.mappedHex === "::ffff:c0a8:1", m.mappedHex); check("b9 ipv6 6to4", m.sixToFour === "2002:c0a8:0001::/48", m.sixToFour); let threw = false; try { logic("192.168.0.256"); } catch (e) { threw = true; } check("b9 ipv6 bad octet throws", threw); close(); }
+{ const { logic, close } = await logicOf("subnet-practice-generator"); check("b9 subnet cross-check /24", logic.subnetInfo("192.168.1.0", 24).usableHosts === 254 && logic.subnetInfo("192.168.1.0", 24).broadcast === "192.168.1.255"); check("b9 subnet /26", (() => { const i = logic.subnetInfo("192.168.1.70", 26); return i.network === "192.168.1.64" && i.broadcast === "192.168.1.127" && i.usableHosts === 62 && i.firstHost === "192.168.1.65" && i.lastHost === "192.168.1.126"; })()); check("b9 subnet practice deterministic", JSON.stringify(logic.subnetPractice(7, 5)) === JSON.stringify(logic.subnetPractice(7, 5)) && logic.subnetPractice(7, 5).length === 5); close(); }
+{ const { logic, close } = await logicOf("binary-ip-calculator"); const b = logic.binaryIp("192.168.1.10", 24); check("b9 binary ip bits", b.ipBinary === "11000000.10101000.00000001.00001010", b.ipBinary); check("b9 binary ip network", b.network === "192.168.1.0" && b.mask === "255.255.255.0" && b.networkBinary === "11000000.10101000.00000001.00000000", JSON.stringify(b)); close(); }
+{ const { logic, close } = await logicOf("mac-address-formatter"); const a = logic.formatMac("aabbccddeeff"); check("b9 mac formats", a.colon === "AA:BB:CC:DD:EE:FF" && a.cisco === "aabb.ccdd.eeff" && a.oui === "AA:BB:CC", JSON.stringify(a)); check("b9 mac flags", a.multicast === false && logic.formatMac("01:00:5e:00:00:01").multicast === true); let threw = false; try { logic.formatMac("aabbcc"); } catch (e) { threw = true; } check("b9 mac short input throws", threw); close(); }
+{ const { logic, close } = await logicOf("port-number-reference-finder"); check("b9 ports count", logic.PORTS.length >= 45, logic.PORTS.length); check("b9 port 443", (() => { const r = logic.searchPorts("443"); return r.length === 1 && r[0].service === "HTTPS" && r[0].transport === "TCP"; })()); check("b9 port 53 dns", logic.searchPorts("53").some(x => x.service === "DNS" && x.transport === "UDP/TCP")); check("b9 port 22 ssh", logic.searchPorts("22").some(x => x.service === "SSH")); close(); }
+{ const { logic, close } = await logicOf("http-status-practice-quiz"); check("b9 status data", logic.STATUS_QUIZ.length === 17 && logic.STATUS_QUIZ.find(e => e.code === 404).meaning === "Not Found"); check("b9 status 404 answer any seed", [1, 3, 42, 99].every(seed => { const q = logic.makeStatusQuiz(seed, 17).find(x => x.code === 404); return q.options[q.answerIndex] === "Not Found"; })); check("b9 status options contain answer once", logic.makeStatusQuiz(3, 5).every(q => q.options.length === 4 && new Set(q.options).size === 4)); check("b9 status deterministic", JSON.stringify(logic.makeStatusQuiz(3, 5)) === JSON.stringify(logic.makeStatusQuiz(3, 5))); close(); }
+{ // Batch 9 Cluster E — code-indentation-fixer
+  const { logic, close } = await logicOf("code-indentation-fixer");
+  check("reindent known", logic("if (a) {\nreturn 1;\n}", 2) === "if (a) {\n  return 1;\n}", logic("if (a) {\nreturn 1;\n}", 2));
+  check("reindent ignores brace in string", logic('if (a) {\nprint("}");\n}', 2) === 'if (a) {\n  print("}");\n}');
+  check("reindent ignores brace in comment", logic("if (a) {\n// } closes nothing\nx();\n}", 2) === "if (a) {\n  // } closes nothing\n  x();\n}");
+  close();
+}
+{ // Batch 9 Cluster E — variable-name-generator
+  const { logic, close } = await logicOf("variable-name-generator");
+  check("names camel variable", logic("user login count", "camelCase", "variable").includes("userLoginCount"), JSON.stringify(logic("user login count", "camelCase", "variable")));
+  check("names boolean is prefix", logic("logged in", "camelCase", "boolean").includes("isLoggedIn"), JSON.stringify(logic("logged in", "camelCase", "boolean")));
+  check("names class pascal first", logic("user login count", "camelCase", "class")[0] === "UserLoginCount");
+  close();
+}
+{ // Batch 9 Cluster E — comment-header-generator
+  const { logic, close } = await logicOf("comment-header-generator");
+  const py = logic({ file: "app.py", author: "A. Student", description: "Reads marks.", date: "2026-12-08", lang: "python" });
+  check("header python file line", py.includes("# File: app.py"), py);
+  check("header python author line", py.includes("# Author: A. Student"));
+  const js = logic({ file: "app.js", author: "A", description: "D", date: "2026-01-01", lang: "javascript" });
+  check("header js block format", js.startsWith("/*") && js.includes(" * File: app.js"), js);
+  close();
+}
+{ // Batch 9 Cluster E — code-line-counter
+  const { logic, close } = await logicOf("code-line-counter");
+  // Hand-counted 6-line C-like sample: 1 comment header, 1 code (trailing comment
+  // still counts as code), 1 blank, 2 block-comment lines, 1 code.
+  const r = logic("// Header comment\nint a = 1; // trailing comment\n\n/* block\n   comment */\nint b = 2;", "c-like");
+  check("line counter total", r.total === 6, JSON.stringify(r));
+  check("line counter split", r.code === 2 && r.comment === 3 && r.blank === 1, JSON.stringify(r));
+  const p = logic("# comment\nx = 1  # trailing\n\ny = 2", "python");
+  check("line counter python", p.total === 4 && p.code === 2 && p.comment === 1 && p.blank === 1, JSON.stringify(p));
+  close();
+}
+{ // Batch 9 Cluster E — code-readability-scorer
+  const { logic, close } = await logicOf("code-readability-scorer");
+  const clean = logic("// Add two numbers\nint add(int a, int b) {\n  return a + b;\n}");
+  check("readability clean high band", clean.score >= 85, JSON.stringify(clean));
+  check("readability clean metrics", clean.metrics.totalLines === 4 && clean.metrics.maxNesting === 1 && clean.metrics.longLines === 0, JSON.stringify(clean.metrics));
+  let deep = "";
+  for (let i = 0; i < 6; i++) deep += "if (x) {\n";
+  deep += "doThing();\n";
+  for (let i = 0; i < 6; i++) deep += "}\n";
+  deep += "x".repeat(200) + ";\n";
+  const bad = logic(deep);
+  check("readability bad metrics", bad.metrics.maxNesting === 6 && bad.metrics.longLines === 1, JSON.stringify(bad.metrics));
+  check("readability bad scores lower", bad.score < clean.score, clean.score + " vs " + bad.score);
+  close();
+}
+{ // Batch 9 Cluster E — flowchart-symbol-reference
+  const { logic, close } = await logicOf("flowchart-symbol-reference");
+  check("flowchart symbols at least 8", logic.length >= 8, String(logic.length));
+  check("flowchart symbols all fields", logic.every(s => s.id && s.name && s.meaning && s.usedFor && s.svg));
+  check("flowchart decision is diamond polygon", logic.find(s => s.id === "decision").svg.includes("<polygon"));
+  close();
+}
+{ // Batch 9 Cluster E — er-diagram-entity-list-maker
+  const { logic, close } = await logicOf("er-diagram-entity-list-maker");
+  const out = logic(
+    [{ name: "Student", attributes: [{ name: "student_id", pk: true, fk: false }, { name: "name", pk: false, fk: false }, { name: "course_id", pk: false, fk: true }] }],
+    [{ from: "Student", to: "Course", cardinality: "M:N", label: "enrols in" }]);
+  check("er student pk line", out.includes("Student (PK: student_id)"), out);
+  check("er fk marked", out.includes("- course_id (FK)"));
+  check("er relationship line", out.includes("Student -> Course (M:N): enrols in"));
+  close();
+}
+{ // Batch 9 Cluster E — dfd-level-planner
+  const { logic, close } = await logicOf("dfd-level-planner");
+  const r = logic({ entities: ["Customer", "Admin"], processes: ["Place Order", "Process Payment"], stores: ["Orders DB"], flows: ["Order details", "Payment confirmation"] });
+  check("dfd process numbering", r.text.includes("1.0 Place Order") && r.text.includes("2.0 Process Payment"), r.text);
+  check("dfd counts match inputs", r.counts.flows === 2 && r.counts.processes === 2 && r.counts.entities === 2 && r.counts.stores === 1, JSON.stringify(r.counts));
+  check("dfd checklist flow balance", r.checklist[0].includes("Level 0 flows: 2") && r.checklist[0].includes("Level 1 flows: 2"), r.checklist[0]);
+  close();
+}
+{ // Batch 9 Cluster E — test-case-table-maker
+  const { logic, close } = await logicOf("test-case-table-maker");
+  const r = logic([
+    { module: "Login", description: "Valid login", steps: "Enter details", expected: "Dashboard opens", priority: "High" },
+    { module: "Login", description: "Wrong password", steps: "Enter wrong password", expected: "Error shown", priority: "High" }]);
+  check("test case count", r.count === 2, JSON.stringify(r.count));
+  check("test case markdown header exact", r.markdown.split("\n")[0] === "| ID | Module | Test Case | Steps | Expected Result | Priority |", r.markdown.split("\n")[0]);
+  check("test case auto ids", r.markdown.includes("TC-01") && r.markdown.includes("TC-02"));
+  close();
+}
+{ // Batch 9 Cluster E — lab-record-index-maker
+  const { logic, close } = await logicOf("lab-record-index-maker");
+  const r = logic([{ title: "Sorting algorithms", date: "2026-11-02", page: "3" }, { title: "Binary search", date: "2026-11-09", page: "9" }]);
+  const first = r.text.split("\n").find(l => l.startsWith("1 |"));
+  check("lab index first line numbered with title", !!first && first.includes("1") && first.includes("Sorting algorithms"), r.text);
+  check("lab index count and signature column", r.count === 2 && r.text.includes("Signature"));
+  close();
+}
+{ // Batch 9 Cluster E — viva-question-practice-maker
+  const { logic, close } = await logicOf("viva-question-practice-maker");
+  check("viva bank five subjects six each", ["DBMS", "Operating Systems", "Computer Networks", "OOP", "Data Structures"].every(s => Array.isArray(logic.VIVA_BANK[s]) && logic.VIVA_BANK[s].length === 6));
+  check("viva bank entries non-empty", Object.values(logic.VIVA_BANK).flat().every(e => e.q && e.a));
+  const picked = logic.pickViva("DBMS", 3, 42);
+  check("viva pick 3 distinct from bank", picked.length === 3 && new Set(picked.map(p => p.q)).size === 3 && picked.every(p => logic.VIVA_BANK["DBMS"].some(b => b.q === p.q)), JSON.stringify(picked.map(p => p.q)));
+  check("viva pick deterministic", JSON.stringify(logic.pickViva("DBMS", 3, 42)) === JSON.stringify(picked));
+  close();
+}
+{ // Batch 9 Cluster E — project-synopsis-outline-maker
+  const { logic, close } = await logicOf("project-synopsis-outline-maker");
+  const out = logic({ title: "Online Book Store", domain: "E-commerce", problem: "Paper registers are slow.", objectives: ["Computerise catalogue", "Speed up billing"], modules: ["Catalogue", "Billing"], tech: "PHP, MySQL", teamSize: 3 });
+  check("synopsis all headings", ["1. Introduction", "2. Problem Statement", "3. Objectives", "4. Proposed System", "5. Modules", "6. Technology Stack", "7. Expected Outcome"].every(h => out.includes(h)));
+  check("synopsis objectives numbered list", out.includes("1. Computerise catalogue") && out.includes("2. Speed up billing"));
+  close();
+}
+{ // Batch 9 Cluster E — project-demo-script-outline-maker
+  const { logic, close } = await logicOf("project-demo-script-outline-maker");
+  const r = logic({ project: "Online Book Store", presenter: "A. Student", totalMinutes: 10, features: ["Book search", "Cart and billing"] });
+  check("demo sections sum exactly to total", r.sections.reduce((a, s) => a + s.minutes, 0) === 10, JSON.stringify(r.sections));
+  check("demo split 10 percent 10 percent features qa", JSON.stringify(r.sections.map(s => s.minutes)) === "[1,1,3,3,2]", JSON.stringify(r.sections.map(s => s.minutes)));
+  check("demo feature names appear", r.text.includes("Book search") && r.text.includes("Cart and billing"));
+  const odd = logic({ project: "P", presenter: "X", totalMinutes: 7, features: ["F1", "F2", "F3"] });
+  check("demo odd total still sums exactly", odd.sections.reduce((a, s) => a + s.minutes, 0) === 7, JSON.stringify(odd.sections));
+  close();
+}
+
 console.log("\n── Per-category render results ──");
 for (const c of catalog.categories) {
   const r = catResults[c.slug] || { pass: 0, total: 0 };

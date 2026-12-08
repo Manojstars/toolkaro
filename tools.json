@@ -6160,6 +6160,377 @@
    "id": "energy-unit-converter-science",
    "kw": "energy unit converter joules kilojoules calories kilocalories kilowatt hours electron volts kwh ev",
    "name": "Energy Unit Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert a binary number, including fraction bits, into decimal with every positional power-of-two step shown.",
+   "id": "binary-to-decimal-converter-cs",
+   "kw": "binary to decimal converter base 2 positional expansion fraction bits computer science",
+   "name": "Binary to Decimal Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert a decimal number into binary using repeated division for the whole part and multiplication by two for the fraction.",
+   "id": "decimal-to-binary-converter-cs",
+   "kw": "decimal to binary converter repeated division multiply by two fraction base 2",
+   "name": "Decimal to Binary Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert between octal and decimal, with binary shown by 3-bit grouping and hexadecimal alongside.",
+   "id": "octal-converter",
+   "kw": "octal converter base 8 decimal binary hex 3 bit grouping number system",
+   "name": "Octal Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert a hexadecimal number, including fraction digits, into decimal with every power-of-sixteen step shown.",
+   "id": "hexadecimal-to-decimal-converter-cs",
+   "kw": "hexadecimal to decimal converter hex base 16 fraction A F number system",
+   "name": "Hexadecimal to Decimal Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Add two binary numbers column by column with every carry shown and a decimal check of the answer.",
+   "id": "binary-addition-calculator",
+   "kw": "binary addition calculator carry sum bits add binary numbers decimal check",
+   "name": "Binary Addition Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Multiply two binary numbers with the shifted partial products listed and a decimal check of the answer.",
+   "id": "binary-multiplication-calculator",
+   "kw": "binary multiplication calculator partial products shift multiply binary numbers",
+   "name": "Binary Multiplication Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Find the one's complement representation of a signed decimal value at a chosen bit width, and read bit strings back to decimal.",
+   "id": "ones-complement-calculator",
+   "kw": "ones complement calculator signed binary negative numbers flip bits representation range",
+   "name": "Ones Complement Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Find the two's complement representation of a signed decimal value at a chosen bit width, and read bit strings back to decimal.",
+   "id": "twos-complement-calculator",
+   "kw": "twos complement calculator signed binary negative numbers flip bits add one range",
+   "name": "Twos Complement Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Explore how a decimal number is stored as a single-precision IEEE 754 binary32 float, bit field by bit field, and decode bits back.",
+   "id": "ieee-754-explorer",
+   "kw": "ieee 754 explorer floating point binary32 single precision sign exponent mantissa hex",
+   "name": "Floating Point IEEE 754 Explorer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Apply AND, OR, XOR, NAND, NOR, XNOR or NOT to numbers at a chosen bit width, with the result shown bit by bit.",
+   "id": "bitwise-operation-calculator",
+   "kw": "bitwise operation calculator and or xor nand nor xnor not bits binary",
+   "name": "Bitwise Operation Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Shift a value's bits left, right-arithmetic or right-logical at a chosen width, with the sign-bit behaviour on negatives explained.",
+   "id": "bit-shift-calculator",
+   "kw": "bit shift calculator left right arithmetic logical sign bit binary shift",
+   "name": "Bit Shift Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Evaluate a Boolean expression in variables A to Z with NOT, AND, OR and XOR, showing each reduction step in precedence order.",
+   "id": "boolean-expression-evaluator",
+   "kw": "boolean expression evaluator logic and or not xor precedence truth variables",
+   "name": "Boolean Expression Evaluator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Step through bubble, selection and insertion sort one comparison at a time, with bar views and comparison and swap counts.",
+   "id": "sorting-algorithm-visualiser",
+   "kw": "sorting algorithm visualiser bubble selection insertion sort steps comparisons swaps bars array",
+   "name": "Sorting Algorithm Visualiser"
+  },
+  {
+   "cat": "developer",
+   "desc": "Watch binary search halve a sorted list step by step until it finds the target or runs out of places to look.",
+   "id": "binary-search-visualiser",
+   "kw": "binary search visualiser sorted list target mid lo hi halve steps algorithm",
+   "name": "Binary Search Visualiser"
+  },
+  {
+   "cat": "developer",
+   "desc": "Push, pop and peek on a visual stack and see last-in first-out behaviour, including what stack underflow means.",
+   "id": "stack-operation-simulator",
+   "kw": "stack simulator push pop peek lifo underflow data structure operations",
+   "name": "Stack Operation Simulator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Enqueue, dequeue and check the front of a visual queue to see first-in first-out behaviour in action.",
+   "id": "queue-operation-simulator",
+   "kw": "queue simulator enqueue dequeue front fifo data structure operations",
+   "name": "Queue Operation Simulator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a linked list with head, tail and index inserts, delete and search values, and see the node boxes point to NULL.",
+   "id": "linked-list-visualiser",
+   "kw": "linked list visualiser insert head tail delete search nodes pointers null data structure",
+   "name": "Linked List Visualiser"
+  },
+  {
+   "cat": "developer",
+   "desc": "Enter a binary tree in level order, see it drawn, and get its inorder, preorder, postorder and level-order traversals.",
+   "id": "binary-tree-traversal-tool",
+   "kw": "binary tree traversal inorder preorder postorder level order level-order tree drawing data structure",
+   "name": "Binary Tree Traversal Tool"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a printable Big-O cheatsheet with growth at n = 10, 100 and 1000 and a real example algorithm for each notation.",
+   "id": "big-o-cheatsheet-maker",
+   "kw": "big o complexity cheatsheet maker notation growth constant linear quadratic exponential time complexity",
+   "name": "Big-O Complexity Cheatsheet Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Trace factorial, fibonacci and power calls line by line with indentation, then practise on three traces with a separate answer key.",
+   "id": "recursion-trace-worksheet",
+   "kw": "recursion trace worksheet factorial fibonacci power call stack base case practice answer key",
+   "name": "Recursion Trace Worksheet"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn school pseudocode with IF, WHILE and FOR blocks into an indented flowchart outline and a simple drawn flowchart.",
+   "id": "pseudocode-to-flowchart-outline",
+   "kw": "pseudocode flowchart outline converter if while for input output decision process school subset",
+   "name": "Pseudocode to Flowchart Outline"
+  },
+  {
+   "cat": "developer",
+   "desc": "Generate the full truth table for a boolean expression with NOT, AND, OR, XOR, implies and iff, and spot tautologies and contradictions.",
+   "id": "truth-table-generator",
+   "kw": "truth table generator boolean expression and or not xor implies iff tautology contradiction logic",
+   "name": "Truth Table Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pick a colour and get its hex, RGB, HSL and HSV values plus copy-ready CSS, with the full searchable library of 148 named HTML/CSS colours.",
+   "id": "html-colour-code-picker-cs-lab",
+   "kw": "html colour code picker css named colors hex rgb hsl hsv swatch palette coursework",
+   "name": "HTML Colour Code Picker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Convert a CSS length between px, rem, em, %, vw, vh, pt, pc, in, cm and mm using the CSS reference pixel rules and your own context sizes.",
+   "id": "css-unit-converter-cs-lab",
+   "kw": "css unit converter px rem em percent vw vh pt pc inch cm mm root font size",
+   "name": "CSS Unit Converter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a printable keyboard shortcut reference sheet from starter sets for VS Code, Windows and Chrome, plus your own rows, as Markdown or plain text.",
+   "id": "keyboard-shortcut-reference-maker",
+   "kw": "keyboard shortcut reference maker vscode windows chrome hotkeys cheatsheet command palette",
+   "name": "Keyboard Shortcut Reference Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a personal regular expression syntax cheatsheet by ticking the tokens you need, each with its meaning and a worked example match.",
+   "id": "regex-cheatsheet-maker",
+   "kw": "regex regular expression cheatsheet maker tokens syntax digit word character class quantifier",
+   "name": "Regular Expression Cheatsheet Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Pick what you want to do in Git — clone, branch, commit, push, merge, stash and more — and get the exact command with a plain-language explanation.",
+   "id": "git-command-generator",
+   "kw": "git command generator clone branch commit push pull merge stash undo remote checkout switch",
+   "name": "Git Command Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a Linux command reference sheet from 30 everyday commands with what each does and an example, plus your own custom rows.",
+   "id": "linux-command-reference-maker",
+   "kw": "linux command reference maker ls cd grep chmod terminal shell cheatsheet unix",
+   "name": "Linux Command Reference Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Practise SQL against a fixed 8-row employees table with six questions, key-part checking, expected results and model answers.",
+   "id": "sql-query-practice-worksheet",
+   "kw": "sql query practice worksheet select where order by count avg employees exercises",
+   "name": "SQL Query Practice Worksheet"
+  },
+  {
+   "cat": "developer",
+   "desc": "Enter attributes and functional dependencies and get candidate keys, prime attributes and the highest normal form (1NF, 2NF, 3NF or BCNF) with reasons.",
+   "id": "database-normal-form-checker",
+   "kw": "database normal form checker 1nf 2nf 3nf bcnf functional dependency candidate key closure dbms",
+   "name": "Database Normal Form Checker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Encode and decode Caesar ciphers with any shift, see the full alphabet map, and crack a message with a 25-row brute-force table.",
+   "id": "caesar-cipher-cs-lab",
+   "kw": "caesar cipher lab shift cipher encode decode brute force cryptography rot",
+   "name": "Caesar Cipher Lab"
+  },
+  {
+   "cat": "developer",
+   "desc": "Encode and decode Vigenere ciphers with a repeating key word, with the key stream aligned over your letters shown step by step.",
+   "id": "vigenere-cipher-tool",
+   "kw": "vigenere cipher polyalphabetic key word encode decode cryptography lemon",
+   "name": "Vigenere Cipher Tool"
+  },
+  {
+   "cat": "developer",
+   "desc": "Encode and decode Playfair ciphers in letter pairs on a 5x5 key square, with the square and digraphs shown.",
+   "id": "playfair-cipher-tool",
+   "kw": "playfair cipher digraph 5x5 square key cryptography encode decode monarchy",
+   "name": "Playfair Cipher Tool"
+  },
+  {
+   "cat": "developer",
+   "desc": "Encode and decode rail fence ciphers on any number of rails, with the zigzag fence drawn out.",
+   "id": "rail-fence-cipher-tool",
+   "kw": "rail fence cipher zigzag transposition rails encode decode cryptography",
+   "name": "Rail Fence Cipher Tool"
+  },
+  {
+   "cat": "developer",
+   "desc": "Map any IPv4 address to its IPv6 forms: IPv4-mapped, hex groups, IPv4-compatible and the 6to4 tunnel prefix.",
+   "id": "ipv4-to-ipv6-format-mapper",
+   "kw": "ipv4 ipv6 mapper mapped ffff 6to4 compatible hex address conversion networks",
+   "name": "IPv4 to IPv6 Format Mapper"
+  },
+  {
+   "cat": "developer",
+   "desc": "Generate seeded subnetting practice questions — network, broadcast, usable hosts, first and last host — with a separate answer key.",
+   "id": "subnet-practice-generator",
+   "kw": "subnet practice generator questions network broadcast usable hosts cidr worksheet networks",
+   "name": "Subnet Practice Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "See an IPv4 address and its subnet mask in binary, AND-ed bit by bit to reveal the network address.",
+   "id": "binary-ip-calculator",
+   "kw": "binary ip calculator subnet mask and operation network address bits networks",
+   "name": "Binary IP Calculator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Reformat a MAC address as colon, hyphen, Cisco dotted or bare hex, and read its OUI plus multicast and locally-administered bits.",
+   "id": "mac-address-formatter",
+   "kw": "mac address formatter colon hyphen cisco oui multicast locally administered ethernet",
+   "name": "MAC Address Formatter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Look up well-known port numbers by number, service or keyword — 46 common ports with their transport and what they are used for.",
+   "id": "port-number-reference-finder",
+   "kw": "port number reference finder https dns ssh tcp udp service well known ports",
+   "name": "Port Number Reference Finder"
+  },
+  {
+   "cat": "developer",
+   "desc": "Practise HTTP status codes with a seeded multiple-choice quiz and a separate answer key.",
+   "id": "http-status-practice-quiz",
+   "kw": "http status codes practice quiz 404 500 301 meanings web networks",
+   "name": "HTTP Status Practice Quiz"
+  },
+  {
+   "cat": "developer",
+   "desc": "Re-indent C-like code from its braces, ignoring braces inside strings and comments.",
+   "id": "code-indentation-fixer",
+   "kw": "code indentation fixer reindent braces formatting c java javascript",
+   "name": "Code Indentation Fixer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn plain words into well-formed variable, function, class and boolean names in camelCase, PascalCase, snake_case, CONSTANT_CASE or kebab-case.",
+   "id": "variable-name-generator",
+   "kw": "variable name generator naming camelcase pascalcase snake case constant boolean function class",
+   "name": "Variable Name Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a ready-to-paste file header comment with file name, author, date and description in your language's comment style.",
+   "id": "comment-header-generator",
+   "kw": "comment header generator file header author documentation block python javascript java sql html",
+   "name": "Comment Header Generator"
+  },
+  {
+   "cat": "developer",
+   "desc": "Count total, code, comment and blank lines in pasted code for C-like, Python or SQL sources.",
+   "id": "code-line-counter",
+   "kw": "code line counter lines of code loc comment blank count",
+   "name": "Code Line Counter"
+  },
+  {
+   "cat": "developer",
+   "desc": "Score pasted code from 0 to 100 with a simple documented heuristic covering line length, nesting and comments, plus tips to improve it.",
+   "id": "code-readability-scorer",
+   "kw": "code readability scorer score quality nesting line length heuristic linter coursework",
+   "name": "Code Readability Scorer"
+  },
+  {
+   "cat": "developer",
+   "desc": "Look up the standard flowchart symbols — terminator, process, decision, input/output and more — with meanings and examples of use.",
+   "id": "flowchart-symbol-reference",
+   "kw": "flowchart symbol reference terminator process decision input output connector diagram",
+   "name": "Flowchart Symbol Reference"
+  },
+  {
+   "cat": "developer",
+   "desc": "Turn your entities, attributes and relationships into a tidy ER diagram entity list with primary and foreign keys marked.",
+   "id": "er-diagram-entity-list-maker",
+   "kw": "er diagram entity list maker attributes primary key foreign key relationships dbms",
+   "name": "ER Diagram Entity List Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Plan Level 0 and Level 1 data flow diagrams with numbered processes, data stores and a balancing checklist.",
+   "id": "dfd-level-planner",
+   "kw": "dfd level planner data flow diagram context diagram level 0 level 1 balancing",
+   "name": "DFD Level Planner"
+  },
+  {
+   "cat": "developer",
+   "desc": "Build a numbered test case table with TC ids and export it as Markdown or CSV for your lab record.",
+   "id": "test-case-table-maker",
+   "kw": "test case table maker tc id markdown csv software testing lab record",
+   "name": "Test Case Table Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Make a numbered lab record index page with experiment titles, dates, page numbers and a signature column.",
+   "id": "lab-record-index-maker",
+   "kw": "lab record index maker experiments serial number signature page contents",
+   "name": "Lab Record Index Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Practise viva questions with short model answers across DBMS, operating systems, networks, OOP and data structures.",
+   "id": "viva-question-practice-maker",
+   "kw": "viva question practice maker dbms operating systems networks oop data structures oral exam",
+   "name": "Viva Question Practice Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Generate a structured project synopsis with introduction, problem statement, objectives, modules, technology stack and expected outcome.",
+   "id": "project-synopsis-outline-maker",
+   "kw": "project synopsis outline maker problem statement objectives modules technology stack proposal",
+   "name": "Project Synopsis Outline Maker"
+  },
+  {
+   "cat": "developer",
+   "desc": "Plan a timed project demo script where introduction, problem, features and Q&A minutes always add up exactly to your total.",
+   "id": "project-demo-script-outline-maker",
+   "kw": "project demo script outline maker presentation timing minutes features question answer",
+   "name": "Project Demo Script Outline Maker"
   }
  ]
 }
