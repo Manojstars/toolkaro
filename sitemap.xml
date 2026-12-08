@@ -16,6 +16,7 @@
   <url><loc>https://manojstars.github.io/toolkaro/category/media/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/social/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/career/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/category/study/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/merge-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/split-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/rotate-pdf/</loc></url>
@@ -565,4 +566,64 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-studio/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-editor/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/http-tester/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/study-session-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/revision-timetable-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/exam-countdown-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/syllabus-progress-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/spaced-repetition-scheduler/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/study-hours-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/daily-revision-checklist-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/subject-priority-ranker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/flashcard-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/flashcard-csv-importer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/anki-deck-exporter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mnemonic-sentence-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/acronym-memory-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/first-letter-memory-cue-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/memory-palace-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/flashcard-print-sheet-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cornell-notes-template-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/notes-outline-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/chapter-summary-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/key-terms-glossary-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/question-bank-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/fill-in-the-blanks-quiz-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/true-or-false-quiz-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/one-page-revision-sheet-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/concept-map-outline-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/notes-highlighter-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/apa-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/mla-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/chicago-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/harvard-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/vancouver-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ieee-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/bibtex-entry-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/reference-list-alphabetiser/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/doi-citation-builder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/website-citation-generator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/reading-speed-tester/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/reading-time-estimator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/text-difficulty-scorer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/vocabulary-list-builder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/unknown-words-highlighter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/paragraph-summariser-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sq3r-reading-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/book-reading-progress-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/essay-word-count-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/assignment-deadline-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/presentation-slide-timer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/speech-duration-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/group-project-task-splitter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/assignment-cover-page-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/table-of-contents-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/bibliography-page-formatter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/group-study-session-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/peer-quiz-exchange-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/class-debate-teams-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/seminar-attendance-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/doubt-list-organiser/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/study-buddy-schedule-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/class-notes-sharing-index-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/teacher-feedback-form-maker/</loc></url>
 </urlset>

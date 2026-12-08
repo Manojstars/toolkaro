@@ -6,7 +6,7 @@
 
 ## What's inside
 
-549 tools across 13 categories (Batch 1: 63, Batch 2: +184, Batch 3: +226, Batch 4: +69, Batch 5: +5, plus pink/brown noise variants: +2):
+609 tools across 14 categories (Batch 1: 63, Batch 2: +184, Batch 3: +226, Batch 4: +69, Batch 5: +5, plus pink/brown noise variants: +2, Batch 6: +60):
 
 | Category | Tools | Highlights |
 |---|---|---|
@@ -23,11 +23,12 @@
 | Media Tools | 42 | Audio trimmer, inspector, waveform + spectrogram, volume/fade/reverse/normalize/silence-removal, stereo↔mono, WAV converter, joiner, speed + keep-pitch tempo (WSOLA) + pitch shifter, sweep/binaural/DTMF generators, white/pink/brown noise, video metadata/thumbnails, video→GIF + GIF frame extractor, trim/crop/resize/compress/rotate/speed video, WebM/MP4 converter, screen/webcam/voice recorders, webcam photo |
 | Social Media Tools | 17 | Platform character counter, caption formatter, hashtag formatter, thread splitter, LinkedIn text formatter, social image maker + resizer at exact platform sizes (Instagram post/story, X post/header, LinkedIn post/banner, YouTube thumbnail/banner, Open Graph), profile picture maker |
 | Career Tools | 3 | ATS resume keyword checker, resume bullet scorer, cover-letter audit |
+| Study & Learning | 60 | Study/session planners, revision timetables, exam countdown, spaced repetition, flashcards (maker, CSV import, Anki export, print sheets), Cornell notes, quiz/worksheet makers, citation generators (APA 7, MLA 9, Chicago, Harvard, Vancouver, IEEE, BibTeX), reading-speed and Flesch difficulty tools, assignment/presentation planners, group-study and classroom tools |
 
 ## Architecture
 
 - **Zero-upload by design.** There is no backend. Every tool executes locally using native web platform APIs — HTML5 Canvas (images), Web Crypto (hashing, AES-GCM), Web Audio (audio trimming), the File API — plus three vendored open-source libraries in `vendor/`: [PDF-lib](https://pdf-lib.js.org/) (PDF editing), [PDF.js](https://mozilla.github.io/pdf.js/) (PDF rendering) and [JSZip](https://stuk.github.io/jszip/) (archives), and a small QR library. Because the libraries are vendored, the site makes **zero network calls during tool use** — open DevTools' Network tab and check, or load a tool and switch off Wi-Fi.
-- **Pre-rendered static pages.** `tools.json` is the single catalogue (id, name, category, description, keywords, accepted file kinds). `node build.mjs` generates real static HTML for the home page, 13 category hubs, one page per tool, an A–Z directory, an about page, `sitemap.xml`, PWA icons and the service worker's precache list. Pages use relative paths throughout, so the site works from any static host root or sub-path (GitHub Pages project sites included).
+- **Pre-rendered static pages.** `tools.json` is the single catalogue (id, name, category, description, keywords, accepted file kinds). `node build.mjs` generates real static HTML for the home page, 14 category hubs, one page per tool, an A–Z directory, an about page, `sitemap.xml`, PWA icons and the service worker's precache list. Pages use relative paths throughout, so the site works from any static host root or sub-path (GitHub Pages project sites included).
 - **Offline PWA.** `sw.js` precaches every page and asset (cache-first, versioned by `CACHE_VERSION`); `manifest.webmanifest` + icons make it installable.
 - **Command-palette search.** Ctrl/Cmd+K opens a fuzzy search across the whole catalogue; the home page also accepts a dropped file and suggests tools that can handle its type.
 
@@ -83,6 +84,12 @@ This repo is designed to be served from its own repository root:
 - **Batch 3 — DONE (+226 tools → 473):** image batch/filter/effects suite and per-format converters, PDF compress/sign/annotate/N-up/booklet/page-ops, data studio pieces (charts, cleaner, column tools, JSONPath, JSON ⇄ SQL), remaining developer generators/references and code-gen helpers, remaining utility calculators (scientific, time, unit-price, weighted average…), business documents (proforma, credit note, purchase order, expense report, packing slip). Smoke tests: 1299/1299 pass (493 HTTP + 473 render + 333 logic assertions).
 - **Batch 4 — DONE (+69 tools):** device tools (screen/webcam/voice recorders, webcam photo — real device APIs with capability messaging), key-pair generators (WebCrypto RSA/EC/Ed25519, genuine OpenSSH SSH keys), EXIF viewer/remover, social image makers at exact platform sizes, design generators (mesh/pattern/blob/clamp/noise, CVD checker, SVG suite), the full audio-effects suite and play-through video processors with a local GIF codec.
 - **Batch 5 — DONE (+5 tools, final):** PDF Studio + PDF Editor, keep-pitch tempo and pitch shifting on a verified WSOLA engine, and the HTTP tester as an explicitly CORS-aware tool. **Roadmap complete: 549 tools; 560/566 reference entries covered; the only skips are the 6 documented engine limits.** Smoke tests: 1512/1512 pass (569 HTTP + 549 render + 394 logic assertions).
+
+## Road to 1,000 — see plan-1000/
+
+The approved Road-to-1,000 plan (Version 2, general-public + Quality Charter edition) lives in `plan-1000/` (`plan_data.py` is its machine-readable source; progress is tracked in `plan-1000/PROGRESS.md`). It adds Batches 6–14 (451 tools) on top of the 549 above.
+
+- **Batch 6 — DONE (+60 tools → 609):** the new **Study & Learning** category — study planning & time (spaced repetition, revision timetables, exam countdown), flashcards & memory (incl. real Anki TSV export), notes & revision material (Cornell templates, quiz makers with separated answer keys, glossary, concept maps), citations & referencing (APA 7 / MLA 9 / Chicago / Harvard / Vancouver / IEEE / BibTeX formatters verified byte-for-byte against worked examples), reading & comprehension (real Flesch formulas, reading-speed tester), assignment & presentation help, and group-study/classroom tools. Smoke tests: **1697/1697 pass** (630 HTTP + 609 render + 458 logic assertions).
 - **Honest skips (no placeholder pages, ever):** PDF password add/remove/change and permission restriction (needs a qpdf-class encryption engine PDF-lib doesn't have — our AES-256-GCM file encryption is the shipped alternative), and Word/PowerPoint → PDF (needs an Office-grade rendering engine; a text-only approximation would misrepresent the tool).
 
 ## An honest note on the competitive picture

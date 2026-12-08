@@ -77,6 +77,12 @@
    "icon": "🎯",
    "name": "Career Tools",
    "slug": "career"
+  },
+  {
+   "blurb": "Plan study time, make flashcards and quizzes, cite sources properly and turn notes into revision material.",
+   "icon": "📚",
+   "name": "Study & Learning",
+   "slug": "study"
   }
  ],
  "tools": [
@@ -4847,6 +4853,426 @@
    "id": "http-tester",
    "kw": "http tester api request client cors fetch headers",
    "name": "HTTP Tester"
+  },
+  {
+   "cat": "study",
+   "desc": "Split your available study time into focused work blocks and breaks with start and finish clock times.",
+   "id": "study-session-planner",
+   "kw": "study session planner pomodoro focus blocks breaks timetable plan",
+   "name": "Study Session Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Build a day-by-day revision timetable that rotates your subjects evenly from today until your exam.",
+   "id": "revision-timetable-generator",
+   "kw": "revision timetable generator schedule subjects exam study plan rotation",
+   "name": "Revision Timetable Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "See exactly how many days, weeks and study days are left until your exam date.",
+   "id": "exam-countdown-calculator",
+   "kw": "exam countdown calculator days left weeks remaining study days",
+   "name": "Exam Countdown Calculator"
+  },
+  {
+   "cat": "study",
+   "desc": "Track how much of your syllabus is done and estimate your finish date at your current pace.",
+   "id": "syllabus-progress-tracker",
+   "kw": "syllabus progress tracker percent complete topics done finish date pace",
+   "name": "Syllabus Progress Tracker"
+  },
+  {
+   "cat": "study",
+   "desc": "Get your next six review dates for a topic using spaced repetition gaps based on how well you remember it.",
+   "id": "spaced-repetition-scheduler",
+   "kw": "spaced repetition scheduler review dates memory intervals revision",
+   "name": "Spaced Repetition Scheduler"
+  },
+  {
+   "cat": "study",
+   "desc": "Add up a simple study log to see total hours, hours per subject and your best study day.",
+   "id": "study-hours-tracker",
+   "kw": "study hours tracker log total per subject per day best day",
+   "name": "Study Hours Tracker"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn your topics into a printable daily revision checklist with tick boxes you can download.",
+   "id": "daily-revision-checklist-maker",
+   "kw": "daily revision checklist maker printable tick boxes sessions download",
+   "name": "Daily Revision Checklist Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Rank your subjects by exam urgency, syllabus left and marks weight so you study the right thing first.",
+   "id": "subject-priority-ranker",
+   "kw": "subject priority ranker urgency exam date syllabus remaining weight marks score",
+   "name": "Subject Priority Ranker"
+  },
+  {
+   "cat": "study",
+   "desc": "Type cards as front :: back lines, then study them with flip, shuffle and a still-learning pile that brings missed cards back round.",
+   "id": "flashcard-maker",
+   "kw": "flashcards study cards flip deck memorise revision quiz yourself",
+   "name": "Flashcard Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Paste or drop a CSV of questions and answers and turn it into a clean flashcard list you can download as text or CSV.",
+   "id": "flashcard-csv-importer",
+   "kw": "flashcard csv import spreadsheet questions answers convert deck",
+   "name": "Flashcard CSV Importer"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn front :: back cards into a tab-separated file with deck headers that Anki can import directly.",
+   "id": "anki-deck-exporter",
+   "kw": "anki deck export tsv import spaced repetition flashcards",
+   "name": "Anki Deck Exporter"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a list of things to remember, in order, into a silly mnemonic sentence built from their first letters.",
+   "id": "mnemonic-sentence-generator",
+   "kw": "mnemonic sentence memory aid first letters planets order remember",
+   "name": "Mnemonic Sentence Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Make an acronym from the first letters of a list and see ways to pronounce it so it sticks in your memory.",
+   "id": "acronym-memory-maker",
+   "kw": "acronym first letters memory aid pronounceable word remember list",
+   "name": "Acronym Memory Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Shrink a passage to the first letter of every word, practise reciting it from the cues, then reveal the original to check yourself.",
+   "id": "first-letter-memory-cue-maker",
+   "kw": "first letter memorise passage cue method recite learn by heart",
+   "name": "First-Letter Memory Cue Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Pair each thing you want to remember with a stop on a walk through a familiar place, with a vivid picture to build at each stop.",
+   "id": "memory-palace-planner",
+   "kw": "memory palace method of loci journey stations visualise remember list",
+   "name": "Memory Palace Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Lay your flashcards out as a printable grid, with the backs mirrored on page two so double-sided printing lines up behind the fronts.",
+   "id": "flashcard-print-sheet-maker",
+   "kw": "flashcard print sheet grid double sided duplex cut out paper cards",
+   "name": "Flashcard Print Sheet Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Make a printable Cornell notes page for any topic, with a cues column, a notes area and a summary section at the bottom.",
+   "id": "cornell-notes-template-maker",
+   "kw": "cornell notes template study revision cue column summary printable",
+   "name": "Cornell Notes Template Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn pasted notes into a tidy hierarchical outline, with headings, bullet points and an optional I. A. 1. numbered style.",
+   "id": "notes-outline-generator",
+   "kw": "notes outline generator hierarchy headings bullets study revision",
+   "name": "Notes Outline Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Create a fill-in worksheet for any chapter, with key idea blanks, important words, a one-sentence summary and self-test questions.",
+   "id": "chapter-summary-worksheet",
+   "kw": "chapter summary worksheet key ideas fill in study revision",
+   "name": "Chapter Summary Worksheet"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn Term :: definition lines into a sorted A-Z glossary, plus a terms-only study list for quick self-testing.",
+   "id": "key-terms-glossary-maker",
+   "kw": "key terms glossary maker vocabulary definitions sorted study",
+   "name": "Key Terms Glossary Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Build a numbered question bank skeleton for any topic, with short answer, long answer and MCQ sections and marks hints.",
+   "id": "question-bank-maker",
+   "kw": "question bank maker exam questions mcq short answer long answer marks",
+   "name": "Question Bank Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a passage into a fill-in-the-blanks quiz by blanking every Nth word or words from your own list, with an answer key at the end.",
+   "id": "fill-in-the-blanks-quiz-maker",
+   "kw": "fill in the blanks quiz maker cloze passage answer key revision",
+   "name": "Fill-in-the-Blanks Quiz Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Make a true or false quiz from your own statements, in your order, with a clearly separated answer key at the end.",
+   "id": "true-or-false-quiz-maker",
+   "kw": "true or false quiz maker statements answer key worksheet revision",
+   "name": "True or False Quiz Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Build a dense one-page revision sheet for a subject, with a days-to-exam countdown, your top topics and a last-day checklist.",
+   "id": "one-page-revision-sheet-maker",
+   "kw": "one page revision sheet maker exam countdown topics checklist study",
+   "name": "One-Page Revision Sheet Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a central concept and its branches into an indented text concept map, plus a simple diagram drawn from the same notes.",
+   "id": "concept-map-outline-maker",
+   "kw": "concept map outline maker branches diagram mind map study",
+   "name": "Concept Map Outline Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Plan your highlighting before you start: find ALL-CAPS key terms, definitions and examples in your notes, with counts and a colour-coded preview.",
+   "id": "notes-highlighter-planner",
+   "kw": "notes highlighter planner colour coded key terms definitions examples study",
+   "name": "Notes Highlighter Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book, chapter or website in APA 7th edition, with sentence-case titles and DOI links.",
+   "id": "apa-citation-generator",
+   "kw": "apa citation reference bibliography formatting 7th edition academic",
+   "name": "APA Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book, chapter or website in MLA 9th edition with Works Cited style author names and page ranges.",
+   "id": "mla-citation-generator",
+   "kw": "mla citation works cited reference bibliography formatting 9th edition",
+   "name": "MLA Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book, chapter or website in Chicago 17th edition author-date bibliography style.",
+   "id": "chicago-citation-generator",
+   "kw": "chicago citation bibliography reference formatting 17th edition author date",
+   "name": "Chicago Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book, chapter or website in Harvard referencing style with authors, year and page numbers.",
+   "id": "harvard-citation-generator",
+   "kw": "harvard referencing citation bibliography reference list formatting",
+   "name": "Harvard Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book or chapter in Vancouver style with shortened journal names and page ranges for medical writing.",
+   "id": "vancouver-citation-generator",
+   "kw": "vancouver citation reference medical scientific bibliography formatting",
+   "name": "Vancouver Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Format a journal article, book or chapter in IEEE style with numbered bracketed citations for engineering papers.",
+   "id": "ieee-citation-generator",
+   "kw": "ieee citation reference formatting numbered bibliography engineering paper",
+   "name": "IEEE Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a journal article, book, chapter or website into a ready-to-paste BibTeX entry for LaTeX documents.",
+   "id": "bibtex-entry-generator",
+   "kw": "bibtex entry latex bibliography article book misc citation key",
+   "name": "BibTeX Entry Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Paste a messy reference list and get it sorted A to Z, with duplicate references flagged for you.",
+   "id": "reference-list-alphabetiser",
+   "kw": "alphabetise sort reference list bibliography order duplicates a to z",
+   "name": "Reference List Alphabetiser"
+  },
+  {
+   "cat": "study",
+   "desc": "Paste a DOI in any form, add the article details, and get a clean APA, MLA or IEEE citation. Nothing is fetched or sent anywhere.",
+   "id": "doi-citation-builder",
+   "kw": "doi citation builder 10. identifier apa mla ieee reference from doi",
+   "name": "DOI Citation Builder"
+  },
+  {
+   "cat": "study",
+   "desc": "Cite a web page properly in APA 7 and MLA 9, with author or organisation, site name, URL and access date.",
+   "id": "website-citation-generator",
+   "kw": "website citation web page reference apa mla url access date online source",
+   "name": "Website Citation Generator"
+  },
+  {
+   "cat": "study",
+   "desc": "Time yourself reading a passage and find your words-per-minute pace with a plain-English label for what it means.",
+   "id": "reading-speed-tester",
+   "kw": "wpm reading speed test timer pace words per minute",
+   "name": "Reading Speed Tester"
+  },
+  {
+   "cat": "study",
+   "desc": "Paste any text to see how long it takes to read silently or speak aloud, at a reading speed you choose.",
+   "id": "reading-time-estimator",
+   "kw": "reading time speaking time duration minutes wpm estimate speech",
+   "name": "Reading Time Estimator"
+  },
+  {
+   "cat": "study",
+   "desc": "Score text with the real Flesch Reading Ease and Flesch-Kincaid Grade formulas and get a plain verdict on who can read it.",
+   "id": "text-difficulty-scorer",
+   "kw": "flesch reading ease kincaid grade level readability difficulty syllables",
+   "name": "Text Difficulty Scorer"
+  },
+  {
+   "cat": "study",
+   "desc": "Build a sorted A-Z vocabulary list with word counts from any text, filter by length and hide common words.",
+   "id": "vocabulary-list-builder",
+   "kw": "vocabulary word list unique words counts frequency learn words",
+   "name": "Vocabulary List Builder"
+  },
+  {
+   "cat": "study",
+   "desc": "Highlight every word in a passage that is not on your known-words list and see what percentage you already know.",
+   "id": "unknown-words-highlighter",
+   "kw": "unknown words highlighter known vocabulary comprehension highlight new words",
+   "name": "Unknown Words Highlighter"
+  },
+  {
+   "cat": "study",
+   "desc": "A guided worksheet, not a fake summary: topic sentences and key words are picked out, then you write each summary yourself.",
+   "id": "paragraph-summariser-worksheet",
+   "kw": "summarise summary worksheet paragraph topic sentence key words guided",
+   "name": "Paragraph Summariser Worksheet"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a chapter title and its headings into a full SQ3R worksheet: Survey, Question, Read, Recite and Review.",
+   "id": "sq3r-reading-worksheet",
+   "kw": "sq3r study method worksheet survey question read recite review chapter",
+   "name": "SQ3R Reading Worksheet"
+  },
+  {
+   "cat": "study",
+   "desc": "Track a book: percent read, pages left, pages a day needed for your target date, and your projected finish date.",
+   "id": "book-reading-progress-tracker",
+   "kw": "book reading progress tracker pages target finish date pace percent",
+   "name": "Book Reading Progress Tracker"
+  },
+  {
+   "cat": "study",
+   "desc": "Split a total essay word count across introduction, body and conclusion by percentage, with a paragraph estimate for each section.",
+   "id": "essay-word-count-planner",
+   "kw": "essay word count planner sections introduction body conclusion paragraphs assignment",
+   "name": "Essay Word Count Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Work backwards from a deadline and give every stage of an assignment — research, outline, draft, edit — its own finish date.",
+   "id": "assignment-deadline-planner",
+   "kw": "assignment deadline planner stages schedule backward plan homework due date",
+   "name": "Assignment Deadline Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Divide your total presentation time evenly across slides, see the time window for each slide, and rehearse with a live present-mode timer.",
+   "id": "presentation-slide-timer",
+   "kw": "presentation slide timer rehearsal minutes per slide speaking practice",
+   "name": "Presentation Slide Timer"
+  },
+  {
+   "cat": "study",
+   "desc": "Paste your speech and find out how long it will take to deliver at a slow, normal or fast speaking speed.",
+   "id": "speech-duration-calculator",
+   "kw": "speech duration calculator words per minute speaking time length talk",
+   "name": "Speech Duration Calculator"
+  },
+  {
+   "cat": "study",
+   "desc": "Split group project tasks fairly by effort, so every member ends up with a balanced share of the work.",
+   "id": "group-project-task-splitter",
+   "kw": "group project task splitter fair division effort members teamwork assignment",
+   "name": "Group Project Task Splitter"
+  },
+  {
+   "cat": "study",
+   "desc": "Make a clean, printable assignment cover page with title, subject, student, teacher, school and date, plus a text download.",
+   "id": "assignment-cover-page-maker",
+   "kw": "assignment cover page maker title page student teacher school printable front page",
+   "name": "Assignment Cover Page Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Turn a list of headings and page numbers into a neat table of contents with dot leaders and aligned page numbers.",
+   "id": "table-of-contents-maker",
+   "kw": "table of contents maker headings page numbers dot leaders index project report",
+   "name": "Table of Contents Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Sort bibliography entries A to Z and format the page with a proper hanging indent, ready to paste or download.",
+   "id": "bibliography-page-formatter",
+   "kw": "bibliography formatter references sorted hanging indent citations sources page",
+   "name": "Bibliography Page Formatter"
+  },
+  {
+   "cat": "study",
+   "desc": "Plan a group study session: split the time across topics and rotate who explains each one, with regular breaks.",
+   "id": "group-study-session-planner",
+   "kw": "group study session planner agenda topics explainer rotation breaks timetable",
+   "name": "Group Study Session Planner"
+  },
+  {
+   "cat": "study",
+   "desc": "Make a quiz sheet without answers to swap with a study partner, plus a matching answer key that stays with you.",
+   "id": "peer-quiz-exchange-maker",
+   "kw": "peer quiz exchange maker questions answers partner test each other study",
+   "name": "Peer Quiz Exchange Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Split a class into fair debate teams — For and Against or more — and assign speaker, rebuttal and researcher roles in order.",
+   "id": "class-debate-teams-maker",
+   "kw": "class debate teams maker for against speakers roles groups classroom",
+   "name": "Class Debate Teams Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Track seminar attendance from a class register: sessions attended and percentage per person, plus absentees for each session.",
+   "id": "seminar-attendance-tracker",
+   "kw": "seminar attendance tracker register sessions present absent percentage students",
+   "name": "Seminar Attendance Tracker"
+  },
+  {
+   "cat": "study",
+   "desc": "Organise a messy list of doubts by topic, numbered and ready as a checklist of questions to ask in class.",
+   "id": "doubt-list-organiser",
+   "kw": "doubt list organiser questions by topic checklist ask teacher study",
+   "name": "Doubt List Organiser"
+  },
+  {
+   "cat": "study",
+   "desc": "Compare two study buddies' free slots and find the overlapping times you can actually study together, with the longest slot highlighted.",
+   "id": "study-buddy-schedule-maker",
+   "kw": "study buddy schedule maker common free slots overlap timetable together",
+   "name": "Study Buddy Schedule Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Build a tidy index of shared class notes grouped by subject and sorted by topic, and flag entries with missing details.",
+   "id": "class-notes-sharing-index-maker",
+   "kw": "class notes sharing index maker subjects topics shared by link file catalogue",
+   "name": "Class Notes Sharing Index Maker"
+  },
+  {
+   "cat": "study",
+   "desc": "Create a printable teacher feedback form with five rated criteria and space for the best thing and one suggestion.",
+   "id": "teacher-feedback-form-maker",
+   "kw": "teacher feedback form maker printable rating criteria class evaluation",
+   "name": "Teacher Feedback Form Maker"
   }
  ]
 }
