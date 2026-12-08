@@ -7139,6 +7139,234 @@
    "id": "video-chapter-list-maker",
    "kw": "video chapter list maker youtube chapters timestamps description validated",
    "name": "Video Chapter List Maker"
+  },
+  {
+   "cat": "pdf",
+   "desc": "Turn typed notes into a real print-ready A4 PDF with a title block (title, subject, name, date), section headings from lines starting with \"# \", bullets from \"- \" lines, footer page numbers and binding-friendly margins — unlike plain text-to-PDF, the notes layout is structured for printing and binding.",
+   "id": "notes-to-printable-pdf-maker",
+   "kw": "notes printable pdf maker typed notes title block headings bullets binding margins print ready a4 structured",
+   "name": "Notes to Printable PDF Maker"
+  },
+  {
+   "accept": [
+    "image"
+   ],
+   "cat": "pdf",
+   "desc": "Arrange JPG and PNG scans of handwritten notes in your own order, rotate pages that were scanned sideways, fit every page to A4 or Letter, and download one real PDF with the images embedded.",
+   "id": "handwritten-notes-page-arranger",
+   "kw": "handwritten notes page arranger scanned pages reorder rotate fit a4 letter images to pdf",
+   "name": "Handwritten Notes Page Arranger"
+  },
+  {
+   "accept": [
+    "pdf"
+   ],
+   "cat": "pdf",
+   "desc": "Drop a PDF (up to 50 MB) and count its fillable AcroForm fields by type — text fields, checkboxes, dropdowns and more — with every field name, the page count and the PDF title.",
+   "id": "pdf-form-field-counter",
+   "kw": "pdf form field counter acroform fields by type text field checkbox dropdown field names count",
+   "name": "PDF Form Field Counter"
+  },
+  {
+   "cat": "pdf",
+   "desc": "Work out what printing your notes will cost in rupees: pages, copies, colour pages, black & white and colour rates, paper per sheet, binding per copy, and whether you print on both sides.",
+   "id": "print-cost-estimator-for-notes",
+   "kw": "print cost estimator notes printing cost copies colour pages binding duplex rupees xerox",
+   "name": "Print Cost Estimator for Notes"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Clean a survey responses CSV the survey way: headers become snake_case, cells are trimmed, blank rows and duplicate respondent IDs are removed, Yes/No variants (y, yes, true, 1) become Yes or No, and Likert labels become 1–5 numbers — with a report of everything that changed. This is survey-specific recoding: the generic CSV Cleaner does none of it.",
+   "id": "survey-data-cleaner",
+   "kw": "survey data cleaner responses csv respondent duplicate id yes no likert snake case recode",
+   "name": "Survey Data Cleaner"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Take a messy marks register — comma, semicolon or tab separated, detected automatically — and get a canonical CSV sorted by roll number, with names tidied and every mark checked against the maximum: out-of-range and non-numeric marks are listed as issues and kept visible, never silently dropped. It formats and cleans only — totals and percentages live in the separate Marks Calculator from Table.",
+   "id": "marks-sheet-data-formatter",
+   "kw": "marks sheet data formatter register roll name subject marks csv sort validate school",
+   "name": "Marks Sheet Data Formatter"
+  },
+  {
+   "cat": "data",
+   "desc": "Recover numbers from a graph picture by hand: calibrate each axis with two known points (pixel position + value, linear or log scale), then click points on the uploaded image — or type pixel coordinates, which works with no image at all — and download the data table as CSV.",
+   "id": "graph-data-point-extractor-manual",
+   "kw": "graph data point extractor manual digitise chart image pixels calibration axis log scale csv",
+   "name": "Graph Data Point Extractor (Manual)"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Paste a CSV, TSV or Markdown table, choose the label column and value columns, and get portable chart data out: a Chart.js-ready JSON ({labels, datasets}) plus a clean CSV. The existing CSV Charts tool only draws an on-screen chart from a CSV file; this one exports chart data you can reuse anywhere, from several table formats.",
+   "id": "data-table-to-chart-data-converter",
+   "kw": "data table to chart data converter chart.js json labels datasets csv tsv markdown table",
+   "name": "Data Table to Chart Data Converter"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Pick a fair random sample from a pasted list or the first column of a CSV: choose the sample size and a seed, with or without replacement. The seed makes the pick reproducible — the same list and seed always give the same sample, so an audit or class selection can be checked by anyone.",
+   "id": "random-sample-picker",
+   "kw": "random sample picker seed reproducible sampling list ids audit selection replacement fisher yates",
+   "name": "Random Sample Picker"
+  },
+  {
+   "cat": "data",
+   "desc": "Generate a clean list of roll numbers from a prefix, a starting number, a count (up to 5000), optional zero padding and a suffix — for example CS-101, CS-102, CS-103 — ready to download as CSV for registers, seating plans and answer-sheet labels.",
+   "id": "roll-number-list-generator",
+   "kw": "roll number list generator prefix padding suffix csv register class sequential ids",
+   "name": "Roll Number List Generator"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Format an attendance CSV — Roll, Name, then one column per session date with P, A or L codes — into a tidy register with normalised codes, plus each student's session count, present-equivalent (late counts as half) and attendance percentage. Codes that are not P, A or L are reported as issues, not guessed.",
+   "id": "attendance-register-formatter",
+   "kw": "attendance register formatter csv present absent late percentage sessions roll name school",
+   "name": "Attendance Register Formatter"
+  },
+  {
+   "cat": "data",
+   "desc": "Turn raw lab readings into a proper readings table: every observed value is corrected for the instrument's zero error (corrected = observed − zero error), the mean is worked out, and the table (Trial, Observed, Corrected) can state the least count as a ± uncertainty line — ready to copy into a lab record.",
+   "id": "lab-reading-table-maker",
+   "kw": "lab reading table maker zero error correction least count mean observed readings physics practical",
+   "name": "Lab Reading Table Maker"
+  },
+  {
+   "cat": "data",
+   "desc": "Generate a blank observation table with a Trial column and the columns you name, for 1 to 200 rows, as CSV or Markdown — the empty structure you print or paste into a record book before an experiment. This only makes the blank table; measured readings, zero-error correction and means are the Lab Reading Table Maker's job.",
+   "id": "observation-table-generator",
+   "kw": "observation table generator blank trial columns rows csv markdown lab record experiment template",
+   "name": "Observation Table Generator"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "From a results CSV (Roll, Name, Score), build a per-student report: every student gets a percentile rank — (students below + half the students equal) ÷ class size × 100 — and a competition rank in the 1, 2, 2, 4 style, downloadable as CSV. The existing Percentile Calculator only reports quartiles of a plain number list; this batch report is per student, with names and ranks.",
+   "id": "result-data-percentile-maker",
+   "kw": "result data percentile maker per student rank csv roll name score percentile rank competition",
+   "name": "Result Data Percentile Maker"
+  },
+  {
+   "cat": "file",
+   "desc": "Build a clear file name from the date, course, your name, roll number and assignment title, then optionally download a renamed copy of your file.",
+   "id": "assignment-file-namer",
+   "kw": "assignment file namer rename file name format student roll number course submission",
+   "name": "Assignment File Namer"
+  },
+  {
+   "cat": "file",
+   "desc": "Tick what your submission needs — cover page, index page, signature, group work — and get an ordered checklist to work through before you hand the file in.",
+   "id": "submission-checklist-maker",
+   "kw": "submission checklist maker assignment practical project cover page index signature before submitting",
+   "name": "Submission Checklist Maker"
+  },
+  {
+   "cat": "file",
+   "desc": "A planner, not a compressor: enter your file size and the limit you must fit under, and get the percent to cut plus the practical steps for a PDF, image, video or document.",
+   "id": "file-size-reducer-planner",
+   "kw": "file size reducer planner reduce file size plan compress pdf image video document limit mb",
+   "name": "File Size Reducer Planner"
+  },
+  {
+   "cat": "file",
+   "desc": "Plan the folders for a web, report or data project, see the structure as a tree, and download a real ZIP containing the folders and a starter README.",
+   "id": "folder-structure-maker-for-projects",
+   "kw": "folder structure maker projects folders tree zip web report data project organisation download",
+   "name": "Folder Structure Maker for Projects"
+  },
+  {
+   "cat": "file",
+   "desc": "Drop all your submission files, check the required ones are present and the pack stays under 200 MB, then download one ZIP with a manifest.txt listing every file.",
+   "id": "zip-submission-pack-maker",
+   "kw": "zip submission pack maker bundle files manifest submission zip 200 mb student course",
+   "name": "ZIP Submission Pack Maker"
+  },
+  {
+   "cat": "file",
+   "desc": "Type any file extension — pdf, docx, csv, zip, mp4 and more — and learn what the format is, what opens it, when to submit it and when to avoid it.",
+   "id": "file-format-guide-finder",
+   "kw": "file format guide finder extension pdf docx csv zip jpg png mp4 what opens submission advice",
+   "name": "File Format Guide Finder"
+  },
+  {
+   "cat": "file",
+   "desc": "Enter the words written so far, your target, the days left and today's words to see percent complete, words per day needed and today's progress.",
+   "id": "document-word-goal-tracker",
+   "kw": "document word goal tracker word count target per day deadline essay dissertation progress",
+   "name": "Document Word Goal Tracker"
+  },
+  {
+   "cat": "file",
+   "desc": "Build the contents page for your physical viva file — subject, numbered experiments, certificate and acknowledgement pages, observation tables and results. This is the file's contents list, not viva question practice.",
+   "id": "viva-file-contents-maker",
+   "kw": "viva file contents maker contents page experiments certificate acknowledgement index practical file",
+   "name": "Viva File Contents Maker"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Paste a class marks table as CSV — Roll, Name, then one column per subject — and get every student's total, percentage, grade and Pass or Fail, plus the class average, ready to download as CSV. Grades run A+ at 90 down to F below 40, and a student passes only when every subject reaches the pass percent.",
+   "id": "marks-calculator-from-table",
+   "kw": "marks calculator from table marksheet csv total percentage grade pass fail class average results",
+   "name": "Marks Calculator from Table"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Paste a course table as CSV — Course, Credits, Grade — and get your GPA on the Indian 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0), with quality points per course and a downloadable CSV. An F earns no points but its credits still count in the total.",
+   "id": "grade-point-average-from-table",
+   "kw": "grade point average gpa from table indian 10 point scale credits quality points semester sgpa",
+   "name": "Grade Point Average from Table"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "Swap the rows and columns of any table: paste comma, tab or semicolon separated data (detected automatically) and get the transposed table back as clean comma CSV with correct quoting, ready to copy or download. Every row must have the same number of columns.",
+   "id": "table-transpose-tool",
+   "kw": "table transpose tool swap rows columns csv tsv pivot flip table rotate data",
+   "name": "Table Transpose Tool"
+  },
+  {
+   "accept": [
+    "csv",
+    "txt"
+   ],
+   "cat": "data",
+   "desc": "See simple interest year by year: enter a principal, yearly rate and number of years and get a table showing opening balance, interest and closing balance for every year, downloadable as CSV. Unlike the Simple Interest Calculator, which gives one final answer, this shows the whole table — the interest stays the same each year because it is always charged on the original principal.",
+   "id": "simple-interest-table-generator",
+   "kw": "simple interest table generator year by year schedule principal rate years interest every year csv",
+   "name": "Simple Interest Table Generator"
   }
  ]
 }

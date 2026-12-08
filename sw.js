@@ -1,6 +1,6 @@
 // ToolKaro service worker — cache-first for offline use.
 // Bump CACHE_VERSION whenever the catalogue or assets change materially.
-const CACHE_VERSION = "toolkaro-v10";
+const CACHE_VERSION = "toolkaro-v11";
 const PRECACHE = [
   "",
   "styles.css",
@@ -898,6 +898,32 @@ const PRECACHE = [
   "tools/presentation-narration-timer/",
   "tools/lecture-audio-bookmarker/",
   "tools/video-chapter-list-maker/",
+  "tools/notes-to-printable-pdf-maker/",
+  "tools/handwritten-notes-page-arranger/",
+  "tools/pdf-form-field-counter/",
+  "tools/print-cost-estimator-for-notes/",
+  "tools/survey-data-cleaner/",
+  "tools/marks-sheet-data-formatter/",
+  "tools/graph-data-point-extractor-manual/",
+  "tools/data-table-to-chart-data-converter/",
+  "tools/random-sample-picker/",
+  "tools/roll-number-list-generator/",
+  "tools/attendance-register-formatter/",
+  "tools/lab-reading-table-maker/",
+  "tools/observation-table-generator/",
+  "tools/result-data-percentile-maker/",
+  "tools/assignment-file-namer/",
+  "tools/submission-checklist-maker/",
+  "tools/file-size-reducer-planner/",
+  "tools/folder-structure-maker-for-projects/",
+  "tools/zip-submission-pack-maker/",
+  "tools/file-format-guide-finder/",
+  "tools/document-word-goal-tracker/",
+  "tools/viva-file-contents-maker/",
+  "tools/marks-calculator-from-table/",
+  "tools/grade-point-average-from-table/",
+  "tools/table-transpose-tool/",
+  "tools/simple-interest-table-generator/",
   "vendor/pdf-lib.min.js",
   "vendor/pdf.min.js",
   "vendor/jszip.min.js",
@@ -962,6 +988,10 @@ const PRECACHE = [
   "js/tools-b11-media.js",
   "js/tools-b11-charts.js",
   "js/tools-b11-design.js",
+  "js/tools-b12-pdf.js",
+  "js/tools-b12-data.js",
+  "js/tools-b12-files.js",
+  "js/tools-b12-tables.js",
   "js/app.js"
 ];
 self.addEventListener("install", (e) => {
