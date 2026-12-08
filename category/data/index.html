@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Data Tools — 25 Free Browser Tools | ToolKaro</title>
-<meta name="description" content="Convert and tidy CSV, JSON and other structured data locally. 25 free data tools that run entirely in your browser on ToolKaro.">
+<title>Data Tools — 39 Free Browser Tools | ToolKaro</title>
+<meta name="description" content="Convert and tidy CSV, JSON and other structured data locally. 39 free data tools that run entirely in your browser on ToolKaro.">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#FF5C38">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
     <span class="brand-name" id="brandName">ToolKaro</span>
   </a>
   <button class="search-trigger" id="searchTrigger" type="button">
-    <span>Search 873 tools…</span>
+    <span>Search 899 tools…</span>
     <kbd>Ctrl K</kbd>
   </button>
   <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
@@ -53,6 +53,20 @@
 <a class="tool-card" href="../../tools/json-viewer/"><strong>JSON Viewer</strong><span>Browse JSON as a collapsible tree you can expand level by level, with types and sizes shown for every branch.</span></a>
 <a class="tool-card" href="../../tools/csv-validator/"><strong>CSV Validator</strong><span>Verify a CSV file is well formed: consistent column counts on every row and balanced quotes, with each problem listed by row.</span></a>
 <a class="tool-card" href="../../tools/csv-formatter/"><strong>CSV Formatter</strong><span>Re-emit CSV with the delimiter and quoting style you want, or pretty-align columns with spaces for easy reading.</span></a>
+<a class="tool-card" href="../../tools/survey-data-cleaner/"><strong>Survey Data Cleaner</strong><span>Clean a survey responses CSV the survey way: headers become snake_case, cells are trimmed, blank rows and duplicate respondent IDs are removed, Yes/No variants (y, yes, true, 1) become Yes or No, and Likert labels become 1–5 numbers — with a report of everything that changed. This is survey-specific recoding: the generic CSV Cleaner does none of it.</span></a>
+<a class="tool-card" href="../../tools/marks-sheet-data-formatter/"><strong>Marks Sheet Data Formatter</strong><span>Take a messy marks register — comma, semicolon or tab separated, detected automatically — and get a canonical CSV sorted by roll number, with names tidied and every mark checked against the maximum: out-of-range and non-numeric marks are listed as issues and kept visible, never silently dropped. It formats and cleans only — totals and percentages live in the separate Marks Calculator from Table.</span></a>
+<a class="tool-card" href="../../tools/graph-data-point-extractor-manual/"><strong>Graph Data Point Extractor (Manual)</strong><span>Recover numbers from a graph picture by hand: calibrate each axis with two known points (pixel position + value, linear or log scale), then click points on the uploaded image — or type pixel coordinates, which works with no image at all — and download the data table as CSV.</span></a>
+<a class="tool-card" href="../../tools/data-table-to-chart-data-converter/"><strong>Data Table to Chart Data Converter</strong><span>Paste a CSV, TSV or Markdown table, choose the label column and value columns, and get portable chart data out: a Chart.js-ready JSON ({labels, datasets}) plus a clean CSV. The existing CSV Charts tool only draws an on-screen chart from a CSV file; this one exports chart data you can reuse anywhere, from several table formats.</span></a>
+<a class="tool-card" href="../../tools/random-sample-picker/"><strong>Random Sample Picker</strong><span>Pick a fair random sample from a pasted list or the first column of a CSV: choose the sample size and a seed, with or without replacement. The seed makes the pick reproducible — the same list and seed always give the same sample, so an audit or class selection can be checked by anyone.</span></a>
+<a class="tool-card" href="../../tools/roll-number-list-generator/"><strong>Roll Number List Generator</strong><span>Generate a clean list of roll numbers from a prefix, a starting number, a count (up to 5000), optional zero padding and a suffix — for example CS-101, CS-102, CS-103 — ready to download as CSV for registers, seating plans and answer-sheet labels.</span></a>
+<a class="tool-card" href="../../tools/attendance-register-formatter/"><strong>Attendance Register Formatter</strong><span>Format an attendance CSV — Roll, Name, then one column per session date with P, A or L codes — into a tidy register with normalised codes, plus each student's session count, present-equivalent (late counts as half) and attendance percentage. Codes that are not P, A or L are reported as issues, not guessed.</span></a>
+<a class="tool-card" href="../../tools/lab-reading-table-maker/"><strong>Lab Reading Table Maker</strong><span>Turn raw lab readings into a proper readings table: every observed value is corrected for the instrument's zero error (corrected = observed − zero error), the mean is worked out, and the table (Trial, Observed, Corrected) can state the least count as a ± uncertainty line — ready to copy into a lab record.</span></a>
+<a class="tool-card" href="../../tools/observation-table-generator/"><strong>Observation Table Generator</strong><span>Generate a blank observation table with a Trial column and the columns you name, for 1 to 200 rows, as CSV or Markdown — the empty structure you print or paste into a record book before an experiment. This only makes the blank table; measured readings, zero-error correction and means are the Lab Reading Table Maker's job.</span></a>
+<a class="tool-card" href="../../tools/result-data-percentile-maker/"><strong>Result Data Percentile Maker</strong><span>From a results CSV (Roll, Name, Score), build a per-student report: every student gets a percentile rank — (students below + half the students equal) ÷ class size × 100 — and a competition rank in the 1, 2, 2, 4 style, downloadable as CSV. The existing Percentile Calculator only reports quartiles of a plain number list; this batch report is per student, with names and ranks.</span></a>
+<a class="tool-card" href="../../tools/marks-calculator-from-table/"><strong>Marks Calculator from Table</strong><span>Paste a class marks table as CSV — Roll, Name, then one column per subject — and get every student's total, percentage, grade and Pass or Fail, plus the class average, ready to download as CSV. Grades run A+ at 90 down to F below 40, and a student passes only when every subject reaches the pass percent.</span></a>
+<a class="tool-card" href="../../tools/grade-point-average-from-table/"><strong>Grade Point Average from Table</strong><span>Paste a course table as CSV — Course, Credits, Grade — and get your GPA on the Indian 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0), with quality points per course and a downloadable CSV. An F earns no points but its credits still count in the total.</span></a>
+<a class="tool-card" href="../../tools/table-transpose-tool/"><strong>Table Transpose Tool</strong><span>Swap the rows and columns of any table: paste comma, tab or semicolon separated data (detected automatically) and get the transposed table back as clean comma CSV with correct quoting, ready to copy or download. Every row must have the same number of columns.</span></a>
+<a class="tool-card" href="../../tools/simple-interest-table-generator/"><strong>Simple Interest Table Generator</strong><span>See simple interest year by year: enter a principal, yearly rate and number of years and get a table showing opening balance, interest and closing balance for every year, downloadable as CSV. Unlike the Simple Interest Calculator, which gives one final answer, this shows the whole table — the interest stays the same each year because it is always charged on the original principal.</span></a>
 </div>
 </main>
 <footer class="footer">
@@ -130,6 +144,10 @@
 <script src="../../js/tools-b11-media.js"></script>
 <script src="../../js/tools-b11-charts.js"></script>
 <script src="../../js/tools-b11-design.js"></script>
+<script src="../../js/tools-b12-pdf.js"></script>
+<script src="../../js/tools-b12-data.js"></script>
+<script src="../../js/tools-b12-files.js"></script>
+<script src="../../js/tools-b12-tables.js"></script>
 <script src="../../js/app.js"></script>
 </body>
 </html>
