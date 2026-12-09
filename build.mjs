@@ -43,6 +43,8 @@ const SCRIPTS = [
   "js/tools-b11-charts.js", "js/tools-b11-design.js",
   "js/tools-b12-pdf.js", "js/tools-b12-data.js", "js/tools-b12-files.js",
   "js/tools-b12-tables.js",
+  "js/tools-b13-money.js", "js/tools-b13-travel.js", "js/tools-b13-food.js",
+  "js/tools-b13-time.js",
   "js/app.js"
 ];
 
@@ -285,7 +287,7 @@ const precache = ["", "styles.css", "manifest.webmanifest", "icon.svg", "directo
   ...SCRIPTS];
 write("sw.js", `// ${BRAND} service worker — cache-first for offline use.
 // Bump CACHE_VERSION whenever the catalogue or assets change materially.
-const CACHE_VERSION = "toolkaro-v11";
+const CACHE_VERSION = "toolkaro-v12";
 const PRECACHE = ${JSON.stringify(precache, null, 2)};
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
