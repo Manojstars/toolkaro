@@ -7367,6 +7367,286 @@
    "id": "simple-interest-table-generator",
    "kw": "simple interest table generator year by year schedule principal rate years interest every year csv",
    "name": "Simple Interest Table Generator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split one month of pocket money by your own needs/wants/savings percentages and turn the spendable part into a per-day limit for the exact number of days the money must last, with the formula shown. Savings are taken out first, not from what is left.",
+   "id": "pocket-money-budget-planner",
+   "kw": "pocket money budget planner student monthly allowance daily spending limit needs wants savings percent hostel",
+   "name": "Pocket Money Budget Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Settle a month of shared flat or hostel expenses where different people paid different bills: enter Name, Amount paid and an optional share weight (a bigger room takes a bigger share) and get each person's weighted share plus a who-pays-whom settlement list. Unlike the Split Bill Calculator, this is not an equal split and it works out the transfers.",
+   "id": "monthly-expense-splitter",
+   "kw": "monthly expense splitter flatmates roommates shared expenses settlement who owes whom weighted share rent bills",
+   "name": "Monthly Expense Splitter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Estimate tax on part-time, freelance or internship income using a slab table YOU enter for your financial year and regime — nothing about current tax law is hard-coded, and the example defaults are labelled EXAMPLE ONLY. Shows taxable income after your deductions, the tax inside each slab, and cess at a percent you enter.",
+   "id": "part-time-income-tax-estimator",
+   "kw": "part time income tax estimator student internship freelance taxable income slabs cess deductions financial year regime",
+   "name": "Part-Time Income Tax Estimator (Student)"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan a whole course around a scholarship: total fee over all years, what a scholarship covering a percent of the fee is worth, other yearly aid and savings, and the remaining gap as a per-year and per-month saving target. Assumes the scholarship renews every year, and says so.",
+   "id": "scholarship-amount-planner",
+   "kw": "scholarship amount planner course fee gap funding per year monthly saving grant aid tuition student",
+   "name": "Scholarship Amount Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "An education loan EMI planner with the course-period moratorium the generic EMI Calculator lacks: interest during the course plus extra moratorium months is either paid monthly or capitalised into the loan, and only then is the EMI worked out on the grown balance, with total interest over the whole loan.",
+   "id": "education-loan-emi-planner",
+   "kw": "education loan emi planner moratorium course period interest capitalised student loan repayment study loan",
+   "name": "Education Loan EMI Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split hostel charges fairly when students stayed different numbers of days: room rent is divided by days actually stayed, while one-time charges (deposit, admission fee) are divided equally because everyone owes those in full. An equal split of everything gets both halves wrong.",
+   "id": "hostel-fee-split-calculator",
+   "kw": "hostel fee split calculator days stayed rent deposit admission fee roommates students mid month joining",
+   "name": "Hostel Fee Split Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split a monthly mess bill the way messes actually charge: the food part follows meals eaten (from the register) at a worked-out cost per meal, while fixed costs — cook's salary, gas, utensils — are split equally. Not an equal split of the whole bill.",
+   "id": "mess-bill-splitter",
+   "kw": "mess bill splitter meals eaten cost per meal hostel canteen food fixed charges cook salary students",
+   "name": "Mess Bill Splitter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Share the cost of one expensive textbook kept in rotation: the real cost is price minus expected resale value, split by the days each student actually kept the book, with each person's share of the price and their resale credit shown separately for settling up.",
+   "id": "book-cost-sharing-calculator",
+   "kw": "book cost sharing calculator textbook shared days used resale value students reference book split",
+   "name": "Book Cost Sharing Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "The inverse of the Savings Goal Calculator: instead of asking how long a monthly saving takes, enter a goal, what you have already saved, a return percent and a fixed deadline in months (a fee date, a trip, an exam) and get the monthly saving that deadline demands.",
+   "id": "student-savings-goal-calculator",
+   "kw": "savings goal calculator student required monthly saving deadline goal already saved laptop course fee trip",
+   "name": "Savings Goal Calculator (Student)"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Generate a ready-to-fill daily spending tracker sheet (CSV for Excel or Google Sheets) for one month: one row per date, a per-day spending limit worked out from your monthly budget, and one column per spending category you name. A forward-looking daily tracker, not an expense claim report.",
+   "id": "daily-spending-tracker-sheet-maker",
+   "kw": "daily spending tracker sheet maker monthly budget daily limit categories csv excel google sheets student expenses",
+   "name": "Daily Spending Tracker Sheet Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Compare a monthly bus pass with paying per ride: enter the pass price, your single ticket fare, trips per day and travel days in the month and get both totals, the saving either way, the cost per trip on the pass, and the break-even number of trips that makes the pass pay for itself.",
+   "id": "bus-pass-cost-calculator",
+   "kw": "bus pass cost calculator monthly pass vs ticket fare break even trips travel days bmTC city bus",
+   "name": "Bus Pass Cost Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split a trip's fuel cost (plus toll and parking) between passengers by the distance each person actually travelled, times an optional share weight — someone dropped off halfway pays for half the road. The Fuel Cost Calculator only totals a trip; this one allocates the total between people so the shares add up exactly.",
+   "id": "fuel-cost-trip-splitter",
+   "kw": "fuel cost trip splitter split petrol diesel cost passengers distance travelled share weight carpool toll",
+   "name": "Fuel Cost Trip Splitter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Estimate a cab or auto fare from distance using rates you type in yourself — base fare, per-km rate, minimum fare, waiting minutes and waiting rate, plus toll. No fare is invented for you: every rate comes from your operator's rate card or app quote, and the estimate shows the minimum-fare step explicitly.",
+   "id": "distance-fare-estimator",
+   "kw": "distance fare estimator taxi auto cab fare per km base fare minimum fare waiting charge toll rate card",
+   "name": "Distance Fare Estimator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan a journey's timing: enter distance, a realistic average speed, stops and minutes per stop, plus a delay buffer, and get driving time, total journey time, your arrival time from a departure time, and the latest departure that still gets you there by a deadline.",
+   "id": "travel-time-planner",
+   "kw": "travel time planner journey duration distance average speed stops buffer arrival latest departure road trip",
+   "name": "Travel Time Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Get a concrete packing sheet with quantities, not vague advice: enter trip days, whether laundry is available, cold or rainy weather, formal events and swimming, and get tick-box lines like tops, bottoms, underwear and weather extras, each with a count from transparent rules printed on the page.",
+   "id": "packing-checklist-maker",
+   "kw": "packing checklist maker trip days luggage quantities clothes laundry cold rain formal swimming travel list",
+   "name": "Packing Checklist Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Decide what to wear from weather you enter yourself: type the forecast temperature, condition (dry, rain or snow) and wind speed and get a clothing band and layers from printed thresholds — 0 to 9 degrees means sweater plus warm jacket, rain always adds a rain jacket and umbrella. No live weather is fetched and no location is claimed.",
+   "id": "weather-clothing-guide-maker",
+   "kw": "weather clothing guide maker what to wear temperature rain snow wind layers jacket forecast dress",
+   "name": "Weather Clothing Guide Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Turn a pile of laundry into a dated plan: enter the first wash date, how many wash days the plan covers, the gap between washes, total items and your machine's items-per-load, and get each wash date with its load count and item count, spreading loads as evenly as possible.",
+   "id": "laundry-schedule-planner",
+   "kw": "laundry schedule planner wash days loads machine capacity items dates hostel home washing plan",
+   "name": "Laundry Schedule Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split a shared home's rent and utilities by room weight times days stayed, and the one-time deposit by room weight alone — a bigger room pays more and a mid-month move-in pays only for their days. The Split Bill Calculator only divides one bill equally; this one handles rent, deposit, utilities and unequal shares together.",
+   "id": "room-rent-split-calculator",
+   "kw": "room rent split calculator flatmates deposit utilities room weight days stayed move in shared house pg",
+   "name": "Room Rent Split Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan an academic break from three dates you type in — current date, last day of semester and reopening date — and get days and weeks until the break, the break's own length, its halfway date and your return date. Nothing ticks live and no date is read automatically, unlike the Countdown Timer; and unlike the Exam Countdown Calculator it plans a break, not study days.",
+   "id": "semester-break-countdown-maker",
+   "kw": "semester break countdown maker holidays vacation days until break reopening return date halfway college",
+   "name": "Semester Break Countdown Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Work backwards from an exam to the exact minute you must leave home: enter the exam start time, the reporting gap from your admit card, a delay buffer, and each journey segment with its minutes (walk, auto, waiting), and get a timed step-by-step route sheet with your planned arrival and reporting deadline.",
+   "id": "exam-centre-route-time-planner",
+   "kw": "exam centre route time planner leave home reporting time admit card travel segments buffer reach exam hall",
+   "name": "Exam Centre Route Time Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Scale a recipe up or down: paste the ingredient list, say how many servings it makes and how many you want, and every quantity is multiplied by the same factor. Whole numbers, decimals, fractions (1/2), mixed numbers (1 1/2) and ranges (2-3) all scale, and results are written back as kitchen fractions where one fits. Lines with no quantity pass through unchanged.",
+   "id": "recipe-quantity-scaler",
+   "kw": "recipe quantity scaler scale recipe servings converter double halve ingredients fraction mixed number baking",
+   "name": "Recipe Quantity Scaler"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split a daily calorie target you already have across a student day — hostel mess breakfast, lunch and dinner plus study snacks — with a per-meal kcal budget for hostel, day-scholar and exam-week patterns. Unlike the Calorie Calculator, this does not estimate your needs with BMR/TDEE; it turns a target into a meal-by-meal budget with the percentage split shown for every meal.",
+   "id": "calorie-needs-for-students-calculator",
+   "kw": "calorie needs for students calculator student meal budget hostel mess daily kcal split breakfast lunch dinner snacks exam diet plan",
+   "name": "Calorie Needs for Students Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Work out a day's water from your body weight using the 30-35 ml per kg planning rule (35 ml/kg by default, changeable), plus extra for exercise minutes, and see the total in litres and in your own glass size. The per-kg factor and exercise amount are inputs, not prescriptions — general information, not medical advice.",
+   "id": "water-intake-calculator",
+   "kw": "water intake calculator daily water ml per kg hydration glasses litres exercise drinking water need",
+   "name": "Water Intake Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan sleep in 90-minute cycles: enter the time you must wake up and get bed times that land on a cycle boundary, or enter your bedtime and get wake times, with your own fall-asleep allowance (default 15 minutes) counted in. Shows 3, 4, 5 and 6-cycle options with the hours of sleep each gives. General information, not medical advice.",
+   "id": "sleep-cycle-calculator",
+   "kw": "sleep cycle calculator 90 minute cycles bedtime wake up time fall asleep rem sleep schedule planner",
+   "name": "Sleep Cycle Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Turn a step count into distance: distance = steps x stride length, using your measured stride or an estimate from your height (height x 0.415, changeable), with the result in km and miles plus walking time at your speed. The Running Pace Calculator covers timed runs; this one starts from a step count.",
+   "id": "step-distance-calculator",
+   "kw": "step distance calculator steps to km miles stride length height walking time pedometer convert steps",
+   "name": "Step Distance Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "A day-by-day eating plan for exam week: simple hostel-style meals rotate through up to 14 days so you never decide food mid-revision, and every meal carries a kcal budget from your daily target (breakfast 25%, lunch 30%, snack 10%, dinner 30%, late-night 5%). Meals are examples to swap with your real mess menu; download the plan as CSV.",
+   "id": "exam-week-meal-planner",
+   "kw": "exam week meal planner student diet plan hostel mess menu daily meals kcal budget revision week food schedule csv",
+   "name": "Exam Week Meal Planner"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Add up the caffeine in your day: list each drink with your own mg-per-serving figure and servings, and see the total, the percentage of your daily limit (default 400 mg, changeable) and how much room is left. Typical values are offered only as editable starting points because brands and cup sizes vary. General information, not medical advice.",
+   "id": "caffeine-intake-tracker",
+   "kw": "caffeine intake tracker coffee tea cola energy drink mg total daily limit how much caffeine",
+   "name": "Caffeine Intake Tracker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan the break inside your study sessions: set a study block, break length and rounds, and get a fixed sequence of six stretches that exactly fills every break, plus a live countdown that walks the plan. The Pomodoro Timer runs plain focus sprints; this tool decides what your body does during the breaks.",
+   "id": "study-break-stretch-timer",
+   "kw": "study break stretch timer pomodoro break stretches neck shoulder wrist plan rounds focus session timer",
+   "name": "Study Break Stretch Timer"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Find the teaching week of a date in your semester: enter the semester start date, the date to check and any breaks, and get the teaching week and day — break days before the date are skipped. Unlike the Week Number Calculator, which gives the ISO week of the year, this counts from your own semester start.",
+   "id": "semester-week-finder",
+   "kw": "semester week finder teaching week term week college semester start date breaks academic calendar",
+   "name": "Semester Week Finder"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Check exam eligibility properly: enter a date of birth, the exam's cutoff date and its minimum and maximum age rules, and get the exact age on the cutoff plus a clear Eligible or Not eligible answer with the margin in days. Unlike the Age Calculator, which only reports an age, this compares the age on a specific date against rules you enter.",
+   "id": "exam-age-eligibility-checker",
+   "kw": "age exam eligibility checker cutoff date minimum age maximum age limit dob eligible not eligible exam rules",
+   "name": "Age for Exam Eligibility Checker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Count the days from a date you choose to the next birthday, with the next birthday's date, day of the week and the age being turned. It never silently uses today — the count runs from the as-of date you enter. Leap-day birthdays are observed on 28 February in non-leap years.",
+   "id": "days-until-birthday-calculator",
+   "kw": "days until birthday calculator next birthday countdown as of date turning age weekday leap day february 29",
+   "name": "Days Until Birthday Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Plan a group call across time zones: set a meeting date and time in the first participant's zone and get a table showing every participant's local start and end, each scored Good, Okay or Hard for that person, plus an overall score. Unlike the Time Zone Converter, which converts one time between two zones, this scores a whole multi-person meeting.",
+   "id": "time-zone-meeting-planner",
+   "kw": "time zone meeting planner student participants zones schedule group call ist london new york dst friendly time",
+   "name": "Time Zone Meeting Planner (Student)"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Convert shoe sizes between US, UK and EU and foot length in centimetres for men and women, on the standard published chart used by most major brands. Entering a foot length picks the first size whose chart length is at least your foot.",
+   "id": "shoe-size-converter",
+   "kw": "shoe size converter us uk eu cm foot length men women footwear chart conversion",
+   "name": "Shoe Size Converter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Convert clothing top sizes between letter sizes (XS to XXL), EU, US and UK sizes and a chest or bust measurement in centimetres, for men and women, on a standard published chart. Clothing sizes vary a lot between brands, so this is guidance — always check the brand's own guide before ordering.",
+   "id": "clothing-size-converter",
+   "kw": "clothing size converter letter xs s m l xl eu us uk chest bust cm men women tops chart brand variable",
+   "name": "Clothing Size Converter"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Look up standard paper sizes by name — A0 to A8, B4 to B6, Letter, Legal and Tabloid — or type a width and height in millimetres to find the matching or nearest standard size, with dimensions, area and the long-to-short ratio. Unlike the PDF Page Size tool, which reads sizes inside an actual PDF file, this is a reference guide for physical paper.",
+   "id": "paper-size-guide-finder",
+   "kw": "paper size guide finder a4 a3 a5 letter legal tabloid dimensions mm area iso 216 nearest paper size",
+   "name": "Paper Size Guide Finder"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Score a typing attempt: type the target text, enter the seconds it took, and get net and gross words per minute, accuracy percent and error count. One word counts as 5 characters; net speed uses correct characters only, compared position by position.",
+   "id": "typing-speed-tester",
+   "kw": "typing speed tester wpm net gross accuracy errors characters per word test timer seconds",
+   "name": "Typing Speed Tester"
+  },
+  {
+   "cat": "utilities",
+   "desc": "A combined words-per-minute check-up: time yourself reading a passage and, separately, typing a target text, and get reading WPM with a pace label, typing net WPM and accuracy, and a simple average of the two. The Reading Speed Tester covers reading alone and the Typing Speed Tester covers typing alone — this one reports both side by side.",
+   "id": "words-per-minute-reading-and-typing",
+   "kw": "words per minute reading and typing combined assessor reading wpm typing wpm accuracy passage test",
+   "name": "Words Per Minute Reading and Typing"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Make the words and numbers for a countdown poster from two dates you enter: days to go, weeks and days, calendar months and days, and hours, as ready-to-copy poster text lines. It is not a live ticking timer (that is the Countdown Timer) and not study-specific (that is the Exam Countdown Calculator); if the target has passed it switches to days since.",
+   "id": "countdown-poster-data-maker",
+   "kw": "countdown poster data maker days to go poster text weeks months hours copy design event birthday",
+   "name": "Countdown Poster Data Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Split a group into skill-balanced teams: give each member a skill level and the teams are dealt out in a snake draft so strong and weaker players spread evenly, with team totals and the spread shown. A seed only breaks ties between equal skills, so the same list and seed always give the same teams. Unlike the Random Picker, which is pure chance, and the Class Debate Teams Maker, which assigns debate roles.",
+   "id": "random-team-maker",
+   "kw": "random team maker balanced teams skill level snake draft seed reproducible groups split teams fair",
+   "name": "Random Team Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Judge recorded dice rolls or coin tosses with a chi-square goodness-of-fit test: enter the counts per face and get the expected count, the chi-square statistic, degrees of freedom and the standard 5% critical value (3.841 for a coin, 11.070 for a die), with a plain verdict. Unlike the Dice Roller and the probability calculators, which deal with single rolls and theory, this tests a whole set of real results.",
+   "id": "dice-and-coin-fairness-tester",
+   "kw": "dice coin fairness tester chi square goodness of fit observed counts expected critical value degrees of freedom biased die coin significance",
+   "name": "Dice and Coin Fairness Tester"
   }
  ]
 }

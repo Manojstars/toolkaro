@@ -1,0 +1,58 @@
+[
+ {
+  "cat": "utilities",
+  "desc": "Scale a recipe up or down: paste the ingredient list, say how many servings it makes and how many you want, and every quantity is multiplied by the same factor. Whole numbers, decimals, fractions (1/2), mixed numbers (1 1/2) and ranges (2-3) all scale, and results are written back as kitchen fractions where one fits. Lines with no quantity pass through unchanged.",
+  "id": "recipe-quantity-scaler",
+  "kw": "recipe quantity scaler scale recipe servings converter double halve ingredients fraction mixed number baking",
+  "name": "Recipe Quantity Scaler"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Split a daily calorie target you already have across a student day — hostel mess breakfast, lunch and dinner plus study snacks — with a per-meal kcal budget for hostel, day-scholar and exam-week patterns. Unlike the Calorie Calculator, this does not estimate your needs with BMR/TDEE; it turns a target into a meal-by-meal budget with the percentage split shown for every meal.",
+  "id": "calorie-needs-for-students-calculator",
+  "kw": "calorie needs for students calculator student meal budget hostel mess daily kcal split breakfast lunch dinner snacks exam diet plan",
+  "name": "Calorie Needs for Students Calculator"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Work out a day's water from your body weight using the 30-35 ml per kg planning rule (35 ml/kg by default, changeable), plus extra for exercise minutes, and see the total in litres and in your own glass size. The per-kg factor and exercise amount are inputs, not prescriptions — general information, not medical advice.",
+  "id": "water-intake-calculator",
+  "kw": "water intake calculator daily water ml per kg hydration glasses litres exercise drinking water need",
+  "name": "Water Intake Calculator"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Plan sleep in 90-minute cycles: enter the time you must wake up and get bed times that land on a cycle boundary, or enter your bedtime and get wake times, with your own fall-asleep allowance (default 15 minutes) counted in. Shows 3, 4, 5 and 6-cycle options with the hours of sleep each gives. General information, not medical advice.",
+  "id": "sleep-cycle-calculator",
+  "kw": "sleep cycle calculator 90 minute cycles bedtime wake up time fall asleep rem sleep schedule planner",
+  "name": "Sleep Cycle Calculator"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Turn a step count into distance: distance = steps x stride length, using your measured stride or an estimate from your height (height x 0.415, changeable), with the result in km and miles plus walking time at your speed. The Running Pace Calculator covers timed runs; this one starts from a step count.",
+  "id": "step-distance-calculator",
+  "kw": "step distance calculator steps to km miles stride length height walking time pedometer convert steps",
+  "name": "Step Distance Calculator"
+ },
+ {
+  "cat": "utilities",
+  "desc": "A day-by-day eating plan for exam week: simple hostel-style meals rotate through up to 14 days so you never decide food mid-revision, and every meal carries a kcal budget from your daily target (breakfast 25%, lunch 30%, snack 10%, dinner 30%, late-night 5%). Meals are examples to swap with your real mess menu; download the plan as CSV.",
+  "id": "exam-week-meal-planner",
+  "kw": "exam week meal planner student diet plan hostel mess menu daily meals kcal budget revision week food schedule csv",
+  "name": "Exam Week Meal Planner"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Add up the caffeine in your day: list each drink with your own mg-per-serving figure and servings, and see the total, the percentage of your daily limit (default 400 mg, changeable) and how much room is left. Typical values are offered only as editable starting points because brands and cup sizes vary. General information, not medical advice.",
+  "id": "caffeine-intake-tracker",
+  "kw": "caffeine intake tracker coffee tea cola energy drink mg total daily limit how much caffeine",
+  "name": "Caffeine Intake Tracker"
+ },
+ {
+  "cat": "utilities",
+  "desc": "Plan the break inside your study sessions: set a study block, break length and rounds, and get a fixed sequence of six stretches that exactly fills every break, plus a live countdown that walks the plan. The Pomodoro Timer runs plain focus sprints; this tool decides what your body does during the breaks.",
+  "id": "study-break-stretch-timer",
+  "kw": "study break stretch timer pomodoro break stretches neck shoulder wrist plan rounds focus session timer",
+  "name": "Study Break Stretch Timer"
+ }
+]
