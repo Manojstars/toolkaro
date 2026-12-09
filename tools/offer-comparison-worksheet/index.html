@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Offer Comparison Worksheet — Free, Private, No Upload | ToolKaro</title>
+<meta name="description" content="Compare two or three job offers side by side from their CTC breakup (CTC, fixed %, joining bonus) plus your own 1-10 non-money score: fixed vs variable pay, PF and a monthly in-hand estimate per offer and first-year cash. Assumptions are printed with the result — basic = 40% of fixed, PF = 12% of basic, professional tax ₹200/month, variable excluded from in-hand, income tax not deducted. Free on ToolKaro: runs 100% in your browser, no signup, no watermark, no daily limit.">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#FF5C38">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="tool">
+<header class="topbar">
+  <a class="brand" href="../../" aria-label="ToolKaro home">
+    <span class="brand-mark">TK</span>
+    <span class="brand-name" id="brandName">ToolKaro</span>
+  </a>
+  <button class="search-trigger" id="searchTrigger" type="button">
+    <span>Search 1035 tools…</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+  <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
+</header>
+<main>
+
+<nav class="crumbs"><a href="../../">Home</a> › <a href="../../category/exam/">Exam &amp; Career Prep</a> › Offer Comparison Worksheet</nav>
+<h1>Offer Comparison Worksheet</h1>
+<p class="tool-desc">Compare two or three job offers side by side from their CTC breakup (CTC, fixed %, joining bonus) plus your own 1-10 non-money score: fixed vs variable pay, PF and a monthly in-hand estimate per offer and first-year cash. Assumptions are printed with the result — basic = 40% of fixed, PF = 12% of basic, professional tax ₹200/month, variable excluded from in-hand, income tax not deducted.</p>
+<div class="tool-shell"><div id="toolRoot" data-tool="offer-comparison-worksheet"></div></div>
+<p class="privacy-note">🔒 <strong>Private by design:</strong> this tool runs entirely in your browser using local web APIs. Your files and text are never uploaded — you can verify in your browser's Network tab, or disconnect from the internet and it will still work.</p>
+<section class="related"><h2>More exam &amp; career prep</h2><div class="tool-grid">
+<a class="tool-card" href="../../tools/marks-percentage-and-grade-calculator/"><strong>Marks Percentage and Grade Calculator</strong><span>One student's result from subject rows (Subject, marks obtained, maximum): total, overall percentage and grade, with every subject's own % shown. The grade scale is user-editable and the bands in force are printed with the result. Unlike the Marks Calculator from Table, which grades a whole class from one CSV on a fixed scale with an every-subject pass rule, this is a single student's marksheet on the scale their board actually uses.</span></a>
+<a class="tool-card" href="../../tools/cgpa-to-percentage-converter/"><strong>CGPA to Percentage Converter</strong><span>Converts CGPA to percentage and back with Percentage = CGPA × multiplier. The multiplier is an editable input, defaulting to 9.5 and labelled in the tool as the common CBSE convention — it is a convention, not a universal rule, so boards and universities with a different published factor can be matched exactly. No CGPA converter existed on ToolKaro before this tool.</span></a>
+<a class="tool-card" href="../../tools/sgpa-calculator/"><strong>SGPA Calculator</strong><span>Semester GPA from subject rows (Subject, credits, grade point): SGPA = Σ(credit × grade point) ÷ Σcredits, with the substitution shown term by term. Grade points are entered directly per subject because universities map letter grades to points differently, so no letter table is assumed. No SGPA tool existed on ToolKaro before this one.</span></a>
+<a class="tool-card" href="../../tools/target-marks-planner/"><strong>Target Marks Planner</strong><span>Given a target overall percentage, the marks already secured and the papers still to write, works out the total marks still needed and the average needed per remaining paper. Gives a clear verdict in all three cases: achievable (with the per-paper number), already secured, or impossible (with the best overall percentage still reachable).</span></a>
+<a class="tool-card" href="../../tools/exam-hall-time-planner/"><strong>Exam Hall Time Planner</strong><span>Splits total exam minutes across sections in proportion to their marks, after holding back a checking-time reserve you set. Shows minutes per section and the per-question pace for each, so a section running slow is visible during the paper, not after it.</span></a>
+<a class="tool-card" href="../../tools/answer-sheet-word-budget-maker/"><strong>Answer Sheet Word Budget Maker</strong><span>Turns total writing time and your own handwriting speed (words per minute) into a total word count, then splits it across questions by marks share: a word budget and a minute budget per answer, with words-per-mark shown so long answers stay proportional to their marks.</span></a>
+</div></section>
+</main>
+<footer class="footer">
+  <p><strong id="brandNameFoot">ToolKaro</strong> — free tools that respect your privacy. Every tool runs 100% in your browser: no uploads, no servers, no signup, no watermarks, no daily limits. Works offline after the first load. <a href="../../about/">How it works</a> · <a href="../../directory/">All tools A–Z</a></p>
+</footer>
+<div class="palette-backdrop" id="paletteBackdrop" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Search tools">
+    <input id="paletteInput" type="text" placeholder="Type a tool name… try “merge”, “emi”, “json”" autocomplete="off">
+    <div class="palette-list" id="paletteList"></div>
+    <div class="palette-hint">↑ ↓ to navigate · Enter to open · Esc to close</div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="../../vendor/pdf-lib.min.js"></script>
+<script src="../../vendor/pdf.min.js"></script>
+<script src="../../vendor/jszip.min.js"></script>
+<script src="../../vendor/qrcode.min.js"></script>
+<script src="../../vendor/pako.min.js"></script>
+<script src="../../vendor/lame.min.js"></script>
+<script src="../../vendor/imagetracer.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/core.js"></script>
+<script src="../../js/catalog.js"></script>
+<script src="../../js/tools-text.js"></script>
+<script src="../../js/tools-dev.js"></script>
+<script src="../../js/tools-pdf.js"></script>
+<script src="../../js/tools-image.js"></script>
+<script src="../../js/tools-design.js"></script>
+<script src="../../js/tools-calc.js"></script>
+<script src="../../js/tools-business.js"></script>
+<script src="../../js/tools-misc.js"></script>
+<script src="../../js/tools-batch2.js"></script>
+<script src="../../js/tools-b3-imga.js"></script>
+<script src="../../js/tools-b3-imgb.js"></script>
+<script src="../../js/tools-b3-pdf.js"></script>
+<script src="../../js/tools-b3-data.js"></script>
+<script src="../../js/tools-b3-dev.js"></script>
+<script src="../../js/tools-b3-util.js"></script>
+<script src="../../js/tools-b4-design.js"></script>
+<script src="../../js/tools-b4-security.js"></script>
+<script src="../../js/tools-b4-audio.js"></script>
+<script src="../../js/tools-b4-video.js"></script>
+<script src="../../js/tools-b4-social.js"></script>
+<script src="../../js/tools-b5-dsp.js"></script>
+<script src="../../js/tools-b5-pdf.js"></script>
+<script src="../../js/tools-b5-dev.js"></script>
+<script src="../../js/tools-b6-study.js"></script>
+<script src="../../js/tools-b6-flashcards.js"></script>
+<script src="../../js/tools-b6-notes.js"></script>
+<script src="../../js/tools-b6-citations.js"></script>
+<script src="../../js/tools-b6-reading.js"></script>
+<script src="../../js/tools-b6-classroom.js"></script>
+<script src="../../js/tools-b7-algebra.js"></script>
+<script src="../../js/tools-b7-geometry.js"></script>
+<script src="../../js/tools-b7-trig.js"></script>
+<script src="../../js/tools-b7-number.js"></script>
+<script src="../../js/tools-b7-fractions.js"></script>
+<script src="../../js/tools-b7-stats.js"></script>
+<script src="../../js/tools-b7-matrices.js"></script>
+<script src="../../js/tools-b8-mechanics.js"></script>
+<script src="../../js/tools-b8-electricity.js"></script>
+<script src="../../js/tools-b8-chemistry.js"></script>
+<script src="../../js/tools-b8-reactions.js"></script>
+<script src="../../js/tools-b8-biology.js"></script>
+<script src="../../js/tools-b8-units.js"></script>
+<script src="../../js/tools-b9-numbers.js"></script>
+<script src="../../js/tools-b9-dsa.js"></script>
+<script src="../../js/tools-b9-web.js"></script>
+<script src="../../js/tools-b9-nets.js"></script>
+<script src="../../js/tools-b9-codeutils.js"></script>
+<script src="../../js/tools-b10-writing.js"></script>
+<script src="../../js/tools-b10-vocab.js"></script>
+<script src="../../js/tools-b10-learning.js"></script>
+<script src="../../js/tools-b10-scripts.js"></script>
+<script src="../../js/tools-b10-speech.js"></script>
+<script src="../../js/tools-b11-image.js"></script>
+<script src="../../js/tools-b11-cards.js"></script>
+<script src="../../js/tools-b11-media.js"></script>
+<script src="../../js/tools-b11-charts.js"></script>
+<script src="../../js/tools-b11-design.js"></script>
+<script src="../../js/tools-b12-pdf.js"></script>
+<script src="../../js/tools-b12-data.js"></script>
+<script src="../../js/tools-b12-files.js"></script>
+<script src="../../js/tools-b12-tables.js"></script>
+<script src="../../js/tools-b13-money.js"></script>
+<script src="../../js/tools-b13-travel.js"></script>
+<script src="../../js/tools-b13-food.js"></script>
+<script src="../../js/tools-b13-time.js"></script>
+<script src="../../js/tools-b14-exam.js"></script>
+<script src="../../js/tools-b14-aptitude.js"></script>
+<script src="../../js/tools-b14-fresher.js"></script>
+<script src="../../js/tools-b14-competitive.js"></script>
+<script src="../../js/tools-b14-indiamoney.js"></script>
+<script src="../../js/tools-b14-home.js"></script>
+<script src="../../js/tools-b14-careerplus.js"></script>
+<script src="../../js/tools-b15-docs.js"></script>
+<script src="../../js/tools-b15-image.js"></script>
+<script src="../../js/tools-b15-media.js"></script>
+<script src="../../js/tools-b15-web.js"></script>
+<script src="../../js/tools-b15-text.js"></script>
+<script src="../../js/tools-b15-convert.js"></script>
+<script src="../../js/app.js"></script>
+</body>
+</html>
