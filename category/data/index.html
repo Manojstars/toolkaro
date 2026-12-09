@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Data Tools — 39 Free Browser Tools | ToolKaro</title>
-<meta name="description" content="Convert and tidy CSV, JSON and other structured data locally. 39 free data tools that run entirely in your browser on ToolKaro.">
+<title>Data Tools — 44 Free Browser Tools | ToolKaro</title>
+<meta name="description" content="Convert and tidy CSV, JSON and other structured data locally. 44 free data tools that run entirely in your browser on ToolKaro.">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#FF5C38">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
     <span class="brand-name" id="brandName">ToolKaro</span>
   </a>
   <button class="search-trigger" id="searchTrigger" type="button">
-    <span>Search 1000 tools…</span>
+    <span>Search 1035 tools…</span>
     <kbd>Ctrl K</kbd>
   </button>
   <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
@@ -67,6 +67,11 @@
 <a class="tool-card" href="../../tools/grade-point-average-from-table/"><strong>Grade Point Average from Table</strong><span>Paste a course table as CSV — Course, Credits, Grade — and get your GPA on the Indian 10-point scale (O=10, A+=9, A=8, B+=7, B=6, C=5, P=4, F=0), with quality points per course and a downloadable CSV. An F earns no points but its credits still count in the total.</span></a>
 <a class="tool-card" href="../../tools/table-transpose-tool/"><strong>Table Transpose Tool</strong><span>Swap the rows and columns of any table: paste comma, tab or semicolon separated data (detected automatically) and get the transposed table back as clean comma CSV with correct quoting, ready to copy or download. Every row must have the same number of columns.</span></a>
 <a class="tool-card" href="../../tools/simple-interest-table-generator/"><strong>Simple Interest Table Generator</strong><span>See simple interest year by year: enter a principal, yearly rate and number of years and get a table showing opening balance, interest and closing balance for every year, downloadable as CSV. Unlike the Simple Interest Calculator, which gives one final answer, this shows the whole table — the interest stays the same each year because it is always charged on the original principal.</span></a>
+<a class="tool-card" href="../../tools/excel-to-pdf/"><strong>Excel to PDF</strong><span>Turn an Excel .xlsx spreadsheet into a clean PDF table, sheet by sheet, entirely in your browser. Values only: formula cells show the result Excel last saved (they are not recalculated here), and charts, images and cell styling are not carried over — for a faithful print of a heavily formatted workbook, print from Excel itself.</span></a>
+<a class="tool-card" href="../../tools/excel-to-csv/"><strong>Excel to CSV</strong><span>Convert an Excel spreadsheet (.xlsx) to CSV — pick a sheet and download it as a plain comma-separated file. Values only: formulas are exported as the result Excel last saved, and only one sheet goes into one CSV, exactly as CSV works everywhere.</span></a>
+<a class="tool-card" href="../../tools/excel-to-html/"><strong>Excel to HTML Table</strong><span>Convert an Excel spreadsheet (.xlsx) into an HTML table you can copy into a web page or email — every sheet becomes a table with its first row as headers. Cell styling, colours and charts are not carried over; the values are.</span></a>
+<a class="tool-card" href="../../tools/csv-to-excel/"><strong>CSV to Excel</strong><span>Convert a CSV file into a real Excel spreadsheet (.xlsx) in your browser — quoted fields, commas inside values and all. Optionally treat the numbers as numbers so Excel can calculate with them straight away.</span></a>
+<a class="tool-card" href="../../tools/excel-to-json/"><strong>Excel to JSON</strong><span>Convert an Excel spreadsheet (.xlsx) to JSON — the first row of a sheet becomes the keys and every other row becomes an object, ready for APIs and code. Formula cells export the value Excel last saved, not the formula.</span></a>
 </div>
 </main>
 <footer class="footer">
@@ -84,6 +89,9 @@
 <script src="../../vendor/pdf.min.js"></script>
 <script src="../../vendor/jszip.min.js"></script>
 <script src="../../vendor/qrcode.min.js"></script>
+<script src="../../vendor/pako.min.js"></script>
+<script src="../../vendor/lame.min.js"></script>
+<script src="../../vendor/imagetracer.js"></script>
 <script src="../../js/config.js"></script>
 <script src="../../js/core.js"></script>
 <script src="../../js/catalog.js"></script>
@@ -159,6 +167,12 @@
 <script src="../../js/tools-b14-indiamoney.js"></script>
 <script src="../../js/tools-b14-home.js"></script>
 <script src="../../js/tools-b14-careerplus.js"></script>
+<script src="../../js/tools-b15-docs.js"></script>
+<script src="../../js/tools-b15-image.js"></script>
+<script src="../../js/tools-b15-media.js"></script>
+<script src="../../js/tools-b15-web.js"></script>
+<script src="../../js/tools-b15-text.js"></script>
+<script src="../../js/tools-b15-convert.js"></script>
 <script src="../../js/app.js"></script>
 </body>
 </html>

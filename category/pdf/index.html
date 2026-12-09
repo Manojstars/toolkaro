@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PDF Tools — 58 Free Browser Tools | ToolKaro</title>
-<meta name="description" content="Merge, split, reorganise and convert PDFs without uploading them anywhere. 58 free pdf tools that run entirely in your browser on ToolKaro.">
+<title>PDF Tools — 62 Free Browser Tools | ToolKaro</title>
+<meta name="description" content="Merge, split, reorganise and convert PDFs without uploading them anywhere. 62 free pdf tools that run entirely in your browser on ToolKaro.">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#FF5C38">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
     <span class="brand-name" id="brandName">ToolKaro</span>
   </a>
   <button class="search-trigger" id="searchTrigger" type="button">
-    <span>Search 1000 tools…</span>
+    <span>Search 1035 tools…</span>
     <kbd>Ctrl K</kbd>
   </button>
   <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
@@ -86,6 +86,10 @@
 <a class="tool-card" href="../../tools/handwritten-notes-page-arranger/"><strong>Handwritten Notes Page Arranger</strong><span>Arrange JPG and PNG scans of handwritten notes in your own order, rotate pages that were scanned sideways, fit every page to A4 or Letter, and download one real PDF with the images embedded.</span></a>
 <a class="tool-card" href="../../tools/pdf-form-field-counter/"><strong>PDF Form Field Counter</strong><span>Drop a PDF (up to 50 MB) and count its fillable AcroForm fields by type — text fields, checkboxes, dropdowns and more — with every field name, the page count and the PDF title.</span></a>
 <a class="tool-card" href="../../tools/print-cost-estimator-for-notes/"><strong>Print Cost Estimator for Notes</strong><span>Work out what printing your notes will cost in rupees: pages, copies, colour pages, black &amp; white and colour rates, paper per sheet, binding per copy, and whether you print on both sides.</span></a>
+<a class="tool-card" href="../../tools/pdf-to-excel/"><strong>PDF to Excel</strong><span>Rebuild the tables inside a PDF as a real Excel spreadsheet (.xlsx), with a CSV copy too, by using the position of every word on the page to work out rows and columns. Basic local reconstruction: merged cells, borderless tables and multi-line cells may not line up exactly as in the original, so check the output before using it for accounts.</span></a>
+<a class="tool-card" href="../../tools/fill-pdf-form/"><strong>Fill PDF Form</strong><span>Fill in the interactive fields of a PDF form — text boxes, checkboxes, dropdowns and radio buttons — and save a completed copy, optionally flattened so the answers can no longer be edited. Unlike the fill-and-sign services, nothing is uploaded and there is no account or signature workflow: just the form, filled on your device.</span></a>
+<a class="tool-card" href="../../tools/pdf-to-word/"><strong>PDF to Word</strong><span>Convert a PDF into an editable Word document (.docx) by rebuilding its text layer into paragraphs, with a page break for every PDF page — entirely in your browser. Text-based, not layout-faithful: fonts, columns, images and table grids do not carry over, and scanned PDFs have no text to convert (use the OCR tool on those first).</span></a>
+<a class="tool-card" href="../../tools/pdf-to-pptx/"><strong>PDF to PowerPoint (PPTX)</strong><span>Turn a PDF into an editable PowerPoint (.pptx): one slide per page, the first line becomes the slide title and the rest becomes bullet text. Text-based conversion — the PDF's design, images and layout do not carry over, and scanned PDFs need OCR first.</span></a>
 </div>
 </main>
 <footer class="footer">
@@ -103,6 +107,9 @@
 <script src="../../vendor/pdf.min.js"></script>
 <script src="../../vendor/jszip.min.js"></script>
 <script src="../../vendor/qrcode.min.js"></script>
+<script src="../../vendor/pako.min.js"></script>
+<script src="../../vendor/lame.min.js"></script>
+<script src="../../vendor/imagetracer.js"></script>
 <script src="../../js/config.js"></script>
 <script src="../../js/core.js"></script>
 <script src="../../js/catalog.js"></script>
@@ -178,6 +185,12 @@
 <script src="../../js/tools-b14-indiamoney.js"></script>
 <script src="../../js/tools-b14-home.js"></script>
 <script src="../../js/tools-b14-careerplus.js"></script>
+<script src="../../js/tools-b15-docs.js"></script>
+<script src="../../js/tools-b15-image.js"></script>
+<script src="../../js/tools-b15-media.js"></script>
+<script src="../../js/tools-b15-web.js"></script>
+<script src="../../js/tools-b15-text.js"></script>
+<script src="../../js/tools-b15-convert.js"></script>
 <script src="../../js/app.js"></script>
 </body>
 </html>

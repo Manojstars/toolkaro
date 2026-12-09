@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Image Tools — 93 Free Browser Tools | ToolKaro</title>
-<meta name="description" content="Compress, resize, convert and polish images right in your browser tab. 93 free image tools that run entirely in your browser on ToolKaro.">
+<title>Image Tools — 96 Free Browser Tools | ToolKaro</title>
+<meta name="description" content="Compress, resize, convert and polish images right in your browser tab. 96 free image tools that run entirely in your browser on ToolKaro.">
 <link rel="manifest" href="../../manifest.webmanifest">
 <meta name="theme-color" content="#FF5C38">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
     <span class="brand-name" id="brandName">ToolKaro</span>
   </a>
   <button class="search-trigger" id="searchTrigger" type="button">
-    <span>Search 1000 tools…</span>
+    <span>Search 1035 tools…</span>
     <kbd>Ctrl K</kbd>
   </button>
   <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
@@ -121,6 +121,9 @@
 <a class="tool-card" href="../../tools/passport-photo-sheet-maker/"><strong>Passport Photo Sheet Maker</strong><span>Turn one photo into a printable sheet of standard 35 × 45 mm passport-size copies on 4×6 inch photo paper or A4, with dashed cut guides around every copy. The photo is centre-cropped to the official passport shape automatically, so you can print and cut exam-form and application photos at home instead of paying a studio for a sheet.</span></a>
 <a class="tool-card" href="../../tools/id-card-photo-maker/"><strong>ID Card Photo Maker</strong><span>Design a complete ID card — photo, institution name, person's name, class or role, ID number and an accent colour — and download it as a PNG at the standard CR80 card size in 300 dpi, ready to print at 100% size. It builds the whole finished card, not just the photo, so schools, clubs and events can make simple ID cards without design software.</span></a>
 <a class="tool-card" href="../../tools/certificate-border-maker/"><strong>Certificate Border Maker</strong><span>Make an ornamental certificate page border — classic double line, dots and corners, or a geometric pattern — in your colour, with an optional heading, and download it as a PNG whose middle stays transparent. You can place it over certificate text you typed in any editor, so the words stay editable while the border gives the page a finished, award-ready look.</span></a>
+<a class="tool-card" href="../../tools/ocr-image-to-text/"><strong>OCR — Image &amp; Scan to Text</strong><span>Extract editable text from photos, screenshots and scanned PDFs with an OCR engine (Tesseract) that runs entirely in your browser — the file never leaves your device. Honest note: browser OCR is less accurate than the big server OCR services, especially on handwriting, skewed photos and faint scans, so check the result before relying on it.</span></a>
+<a class="tool-card" href="../../tools/heic-to-jpg/"><strong>HEIC to JPG Converter</strong><span>Convert iPhone HEIC/HEIF photos to JPG (or PNG) with a decoder that runs in your browser — no uploading your photos to a converter site. Big photos can take a few seconds on a phone, and Live Photo motion clips and depth data are not kept, only the still image.</span></a>
+<a class="tool-card" href="../../tools/image-to-svg-vectorizer/"><strong>Image to SVG Vectorizer</strong><span>Trace a PNG or JPG into a scalable SVG built from coloured paths — logos, icons, signatures and flat illustrations work best. This is classic colour tracing, not AI: photos become stylised poster-style artwork rather than a perfect copy, and fine detail is simplified away.</span></a>
 </div>
 </main>
 <footer class="footer">
@@ -138,6 +141,9 @@
 <script src="../../vendor/pdf.min.js"></script>
 <script src="../../vendor/jszip.min.js"></script>
 <script src="../../vendor/qrcode.min.js"></script>
+<script src="../../vendor/pako.min.js"></script>
+<script src="../../vendor/lame.min.js"></script>
+<script src="../../vendor/imagetracer.js"></script>
 <script src="../../js/config.js"></script>
 <script src="../../js/core.js"></script>
 <script src="../../js/catalog.js"></script>
@@ -213,6 +219,12 @@
 <script src="../../js/tools-b14-indiamoney.js"></script>
 <script src="../../js/tools-b14-home.js"></script>
 <script src="../../js/tools-b14-careerplus.js"></script>
+<script src="../../js/tools-b15-docs.js"></script>
+<script src="../../js/tools-b15-image.js"></script>
+<script src="../../js/tools-b15-media.js"></script>
+<script src="../../js/tools-b15-web.js"></script>
+<script src="../../js/tools-b15-text.js"></script>
+<script src="../../js/tools-b15-convert.js"></script>
 <script src="../../js/app.js"></script>
 </body>
 </html>
