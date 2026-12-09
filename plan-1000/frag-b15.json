@@ -1,0 +1,156 @@
+[
+ {
+  "accept": [
+   "image",
+   "pdf"
+  ],
+  "cat": "image",
+  "desc": "Extract editable text from photos, screenshots and scanned PDFs with an OCR engine (Tesseract) that runs entirely in your browser \u2014 the file never leaves your device. Honest note: browser OCR is less accurate than the big server OCR services, especially on handwriting, skewed photos and faint scans, so check the result before relying on it.",
+  "id": "ocr-image-to-text",
+  "kw": "ocr, image to text, scan to text, photo to text, extract text from image, scanned pdf to text, optical character recognition",
+  "name": "OCR \u2014 Image & Scan to Text"
+ },
+ {
+  "accept": [
+   "pdf"
+  ],
+  "cat": "pdf",
+  "desc": "Rebuild the tables inside a PDF as a real Excel spreadsheet (.xlsx), with a CSV copy too, by using the position of every word on the page to work out rows and columns. Basic local reconstruction: merged cells, borderless tables and multi-line cells may not line up exactly as in the original, so check the output before using it for accounts.",
+  "id": "pdf-to-excel",
+  "kw": "pdf to excel, pdf to xlsx, pdf to spreadsheet, pdf to csv, extract table from pdf, convert pdf table",
+  "name": "PDF to Excel"
+ },
+ {
+  "accept": [
+   "pdf"
+  ],
+  "cat": "pdf",
+  "desc": "Fill in the interactive fields of a PDF form \u2014 text boxes, checkboxes, dropdowns and radio buttons \u2014 and save a completed copy, optionally flattened so the answers can no longer be edited. Unlike the fill-and-sign services, nothing is uploaded and there is no account or signature workflow: just the form, filled on your device.",
+  "id": "fill-pdf-form",
+  "kw": "fill pdf form, pdf form filler, fillable pdf, complete pdf form, flatten filled form, acroform",
+  "name": "Fill PDF Form"
+ },
+ {
+  "accept": [
+   "xlsx"
+  ],
+  "cat": "data",
+  "desc": "Turn an Excel .xlsx spreadsheet into a clean PDF table, sheet by sheet, entirely in your browser. Values only: formula cells show the result Excel last saved (they are not recalculated here), and charts, images and cell styling are not carried over \u2014 for a faithful print of a heavily formatted workbook, print from Excel itself.",
+  "id": "excel-to-pdf",
+  "kw": "excel to pdf, xlsx to pdf, spreadsheet to pdf, convert excel file to pdf",
+  "name": "Excel to PDF"
+ },
+ {
+  "accept": [
+   "epub"
+  ],
+  "cat": "file",
+  "desc": "Convert an EPUB ebook into a readable PDF \u2014 plus a plain-text copy \u2014 by extracting every chapter's text in reading order, entirely on your device. Basic conversion: images, decorative CSS layouts and footnote links are not preserved, and DRM-protected books and MOBI/AZW3 files are not supported.",
+  "id": "epub-to-pdf",
+  "kw": "epub to pdf, ebook converter, epub to text, convert epub, epub reader export",
+  "name": "EPUB to PDF"
+ },
+ {
+  "accept": [
+   "heic"
+  ],
+  "cat": "image",
+  "desc": "Convert iPhone HEIC/HEIF photos to JPG (or PNG) with a decoder that runs in your browser \u2014 no uploading your photos to a converter site. Big photos can take a few seconds on a phone, and Live Photo motion clips and depth data are not kept, only the still image.",
+  "id": "heic-to-jpg",
+  "kw": "heic to jpg, heic converter, heif to jpg, iphone photo converter, heic to png",
+  "name": "HEIC to JPG Converter"
+ },
+ {
+  "accept": [
+   "image"
+  ],
+  "cat": "image",
+  "desc": "Trace a PNG or JPG into a scalable SVG built from coloured paths \u2014 logos, icons, signatures and flat illustrations work best. This is classic colour tracing, not AI: photos become stylised poster-style artwork rather than a perfect copy, and fine detail is simplified away.",
+  "id": "image-to-svg-vectorizer",
+  "kw": "image to svg, vectorize image, png to svg, jpg to svg, raster to vector, trace bitmap",
+  "name": "Image to SVG Vectorizer"
+ },
+ {
+  "accept": [
+   "audio"
+  ],
+  "cat": "media",
+  "desc": "Make a karaoke-style instrumental from a stereo song with the classic centre-channel method: whatever sits dead-centre in the mix (usually the lead vocal) is subtracted from both channels. This is not AI stem separation \u2014 vocals with heavy reverb or off-centre mixing will leak through, and centred instruments like kick drum and bass may fade too.",
+  "id": "vocal-remover",
+  "kw": "vocal remover, karaoke maker, remove vocals from song, instrumental maker, acapella remover, centre channel",
+  "name": "Vocal Remover (Karaoke)"
+ },
+ {
+  "accept": [
+   "audio",
+   "video"
+  ],
+  "cat": "media",
+  "desc": "Convert audio your browser can play (WAV, OGG, M4A, WebM and more) into a standard MP3 at 128\u2013320 kbps, encoded locally with the LAME encoder \u2014 nothing is uploaded. Long files are encoded in chunks so the page stays responsive while it works.",
+  "id": "audio-to-mp3-converter",
+  "kw": "audio to mp3, convert to mp3, wav to mp3, ogg to mp3, m4a to mp3, mp3 encoder",
+  "name": "Audio to MP3 Converter"
+ },
+ {
+  "cat": "developer",
+  "desc": "Generate a valid XML sitemap from a list of page URLs you paste \u2014 one per line \u2014 with an optional last-modified date, change frequency and priority applied across the list, ready to save as sitemap.xml. It builds from your list only: crawling a live website needs a server, which this tool honestly does not do.",
+  "id": "sitemap-generator",
+  "kw": "sitemap generator, xml sitemap, sitemap.xml maker, seo sitemap, generate sitemap from urls",
+  "name": "XML Sitemap Generator"
+ },
+ {
+  "cat": "developer",
+  "desc": "Analyse keyword density the way SEO tools report it: counts and percentage density for single words plus 2-word and 3-word phrases in your text, with an option to ignore common stop words. Unlike the Word Frequency counter, this reports phrases and density against the whole text \u2014 the exact figures SEO checks ask for.",
+  "id": "keyword-density-checker",
+  "kw": "keyword density, keyword density checker, seo keyword analysis, phrase density, keyword frequency seo",
+  "name": "Keyword Density Checker"
+ },
+ {
+  "cat": "developer",
+  "desc": "Generate the complete meta tag block for a web page \u2014 title, description, robots, canonical, Open Graph and Twitter Card tags \u2014 from a simple form, ready to paste into your page head. The Meta Tag Previewer only shows how tags you already have will look; this one writes them for you.",
+  "id": "meta-tag-generator",
+  "kw": "meta tag generator, meta tags maker, open graph generator, twitter card tags, seo meta tags",
+  "name": "Meta Tag Generator"
+ },
+ {
+  "cat": "developer",
+  "desc": "Audit a page's SEO basics from its HTML source: title and description length, one-H1 rule, heading order, image alt text, internal and external links, canonical and social tags \u2014 scored as a pass/warn/fail checklist. Paste the page source (browser View Source): auditing a live URL needs crawling, which a browser page cannot honestly do.",
+  "id": "seo-page-checker",
+  "kw": "seo checker, seo audit, on page seo check, meta checker, seo analyser paste html",
+  "name": "SEO Page Checker"
+ },
+ {
+  "cat": "language",
+  "desc": "Score how easy a text is to read with five standard formulas \u2014 Flesch Reading Ease, Flesch\u2013Kincaid Grade, Gunning Fog, SMOG and Coleman\u2013Liau \u2014 with a consensus grade, word/sentence/syllable counts, reading and speaking time, and a list of the very long sentences worth splitting. Scores are estimates from word and syllable counts, not a teacher's judgement.",
+  "id": "readability-checker",
+  "kw": "readability checker, flesch reading ease, flesch kincaid, gunning fog, smog index, reading level, grade level checker",
+  "name": "Readability Checker"
+ },
+ {
+  "accept": [
+   "font"
+  ],
+  "cat": "design",
+  "desc": "Convert font files between TTF/OTF and the WOFF web-font format, in both directions, entirely in your browser \u2014 and see the font's family name, format and table list before you convert. WOFF2 is not supported (it needs a Brotli codec); glyph outlines are never redrawn, so it is the same font, re-wrapped.",
+  "id": "font-converter",
+  "kw": "font converter, ttf to woff, woff to ttf, otf to woff, web font converter, convert font format",
+  "name": "Font Converter (TTF \u2194 WOFF)"
+ },
+ {
+  "cat": "maths",
+  "desc": "Plot up to four functions of x on one graph \u2014 powers, roots, sin, cos, log and more \u2014 with a grid, axes, labels and an adjustable range, like a pocket graphing calculator. Type expressions such as x^2 - 3x + 2 or sin(x) * exp(-x/5), and read the value of every curve at any x you choose.",
+  "id": "function-graph-plotter",
+  "kw": "graph plotter, function graph, graphing calculator, plot functions, draw graph of equation, desmos alternative",
+  "name": "Function Graph Plotter"
+ },
+ {
+  "accept": [
+   "pdf"
+  ],
+  "cat": "pdf",
+  "desc": "Convert a PDF into an editable Word document (.docx) by rebuilding its text layer into paragraphs, with a page break for every PDF page \u2014 entirely in your browser. Text-based, not layout-faithful: fonts, columns, images and table grids do not carry over, and scanned PDFs have no text to convert (use the OCR tool on those first).",
+  "id": "pdf-to-word",
+  "kw": "pdf to word, pdf to docx, convert pdf to word, pdf to doc, editable word from pdf",
+  "name": "PDF to Word"
+ }
+]

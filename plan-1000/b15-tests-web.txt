@@ -1,0 +1,37 @@
+{ const { logic, close } = await logicOf("sitemap-generator");
+  const r = logic.buildSitemap("https://example.com/\nhttps://example.com/about\nnot a url\nhttps://example.com/", { lastmod: "2026-12-09", changefreq: "weekly", priority: 0.8 });
+  check("b15 sitemap count dedupe invalid", r.count === 2 && r.invalid.length === 1 && r.invalid[0] === "not a url", JSON.stringify({ count: r.count, invalid: r.invalid }));
+  const expected = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "  <url>", "    <loc>https://example.com/</loc>", "    <lastmod>2026-12-09</lastmod>", "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>", "  <url>", "    <loc>https://example.com/about</loc>", "    <lastmod>2026-12-09</lastmod>", "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>", "</urlset>"].join("\n");
+  check("b15 sitemap exact xml", r.xml === expected);
+  check("b15 sitemap bare has no optional tags", logic.buildSitemap("https://a.com/x", {}).xml.indexOf("<lastmod>") === -1);
+  check("b15 sitemap no valid urls throws", (function () { try { logic.buildSitemap("notaurl", {}); return false; } catch (e) { return /No valid/.test(e.message); } })());
+  check("b15 sitemap bad priority throws", (function () { try { logic.buildSitemap("https://a.com/", { priority: 2 }); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, close } = await logicOf("keyword-density-checker");
+  const r = logic.keywordDensity("seo tools seo tools free seo", {});
+  check("b15 density totals", r.totalWords === 6 && r.uniqueWords === 3, JSON.stringify({ t: r.totalWords, u: r.uniqueWords }));
+  check("b15 density top word", r.singles[0].phrase === "seo" && r.singles[0].count === 3 && r.singles[0].density === 50, JSON.stringify(r.singles[0]));
+  check("b15 density second word", r.singles[1].phrase === "tools" && r.singles[1].density === 33.33, JSON.stringify(r.singles[1]));
+  check("b15 density bigram", r.phrases2[0].phrase === "seo tools" && r.phrases2[0].count === 2 && r.phrases2[0].density === 66.67, JSON.stringify(r.phrases2[0]));
+  const f = logic.keywordDensity("the cat and the dog", { ignoreStopWords: true });
+  check("b15 density stop filter", f.singles.length === 2 && f.singles.every(function (s) { return s.phrase === "cat" || s.phrase === "dog"; }), JSON.stringify(f.singles));
+  check("b15 density tokenizer", JSON.stringify(logic.tokenize("Hello, HELLO! It's 2026.")) === JSON.stringify(["hello", "hello", "it's", "2026"]));
+  close(); }
+{ const { logic, close } = await logicOf("meta-tag-generator");
+  const out = logic.generateMetaTags({ title: "My Page", description: "A nice page.", canonical: "https://example.com/p", ogType: "article" });
+  check("b15 meta title line", out.split("\n")[0] === "<title>My Page</title>", out.split("\n")[0]);
+  check("b15 meta og type", out.indexOf('<meta property="og:type" content="article">') !== -1);
+  check("b15 meta defaults", out.indexOf('<meta name="robots" content="index, follow">') !== -1 && out.indexOf('<meta name="twitter:card" content="summary_large_image">') !== -1);
+  check("b15 meta escaping", logic.generateMetaTags({ title: 'A & "B"', description: "x" }).indexOf("<title>A &amp; &quot;B&quot;</title>") !== -1);
+  check("b15 meta title required", (function () { try { logic.generateMetaTags({ description: "x" }); return false; } catch (e) { return /title is required/.test(e.message); } })());
+  close(); }
+{ const { logic, close } = await logicOf("seo-page-checker");
+  const good = '<html lang="en"><head><title>' + "T".repeat(45) + '</title><meta name="description" content="' + "d".repeat(140) + '"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="https://example.com/"><meta property="og:title" content="x"><meta property="og:description" content="y"></head><body><h1>Welcome</h1><h2>Section</h2><p>' + "word ".repeat(350) + '</p><img src="a.png" alt="A thing"><a href="/x">x</a></body></html>';
+  const g = logic.analyzeHtml(good);
+  check("b15 seo good page scores 100", g.score === 100 && g.checks.every(function (c) { return c.status === "pass"; }), JSON.stringify({ score: g.score, bad: g.checks.filter(function (c) { return c.status !== "pass"; }) }));
+  check("b15 seo good stats", g.stats.h1Count === 1 && g.stats.images === 1 && g.stats.imagesMissingAlt === 0 && g.stats.words >= 350, JSON.stringify(g.stats));
+  const b = logic.analyzeHtml("<html><head></head><body><p>hi</p></body></html>");
+  check("b15 seo bare page scores 32", b.score === 32, JSON.stringify({ score: b.score, checks: b.checks.map(function (c) { return c.status; }) }));
+  check("b15 seo bare fails title desc h1 viewport", b.checks[0].status === "fail" && b.checks[1].status === "fail" && b.checks[2].status === "fail" && b.checks[7].status === "fail");
+  check("b15 seo empty throws", (function () { try { logic.analyzeHtml("   "); return false; } catch (e) { return true; } })());
+  close(); }

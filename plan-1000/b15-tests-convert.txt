@@ -1,0 +1,114 @@
+{ const { logic, win, close } = await logicOf("docx-to-text");
+  const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Quarterly Report</w:t></w:r></w:p>' +
+    '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Revenue</w:t></w:r><w:r><w:t xml:space="preserve"> grew steadily.</w:t></w:r></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Qty</w:t></w:r></w:p></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>Pens</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+    "</w:body></w:document>";
+  const docxBytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.folder('word').file('document.xml', " + JSON.stringify(docXml) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const parsed = await logic.parseDocx(docxBytes);
+  check("b15c docx parses 3 blocks", parsed.blocks.length === 3, JSON.stringify(parsed.blocks.map(function (b) { return b.type; })));
+  check("b15c docx heading block", parsed.blocks[0].type === "heading" && parsed.blocks[0].level === 1 && parsed.blocks[0].runs[0].t === "Quarterly Report");
+  check("b15c docx bold run detected", parsed.blocks[1].runs.length === 2 && parsed.blocks[1].runs[0].t === "Revenue" && parsed.blocks[1].runs[0].b === true && parsed.blocks[1].runs[1].t === " grew steadily." && parsed.blocks[1].runs[1].b === false, JSON.stringify(parsed.blocks[1].runs));
+  check("b15c docx table block", parsed.blocks[2].type === "table" && JSON.stringify(parsed.blocks[2].rows) === JSON.stringify([["Item", "Qty"], ["Pens", "5"]]), JSON.stringify(parsed.blocks[2].rows));
+  check("b15c docx to text exact", logic.blocksToText(parsed.blocks) === "Quarterly Report\n\nRevenue grew steadily.\n\nItem\tQty\n\nPens\t5", JSON.stringify(logic.blocksToText(parsed.blocks)));
+  check("b15c docx callable is blocksToText", logic(parsed.blocks) === logic.blocksToText(parsed.blocks));
+  const md = win.TK.tools["docx-to-markdown"].logic.blocksToMarkdown(parsed.blocks);
+  check("b15c docx to markdown exact", md === "# Quarterly Report\n\n**Revenue** grew steadily.\n\n| Item | Qty |\n| --- | --- |\n| Pens | 5 |", JSON.stringify(md));
+  const html = win.TK.tools["docx-to-html"].logic.blocksToHtml(parsed.blocks, "T");
+  check("b15c docx to html tags", html.indexOf("<h1>Quarterly Report</h1>") !== -1 && html.indexOf("<strong>Revenue</strong>") !== -1 && html.indexOf("<th>Item</th>") !== -1 && html.indexOf("<td>Pens</td>") !== -1);
+  const dpdf = await win.TK.tools["docx-to-pdf"].logic.blocksToPdf(parsed.blocks, "T");
+  check("b15c docx to pdf header", String.fromCharCode(dpdf[0], dpdf[1], dpdf[2], dpdf[3]) === "%PDF");
+  check("b15c docx non-docx throws", await (async function () { try { await logic.parseDocx(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("text-to-docx");
+  const tb = logic.blocksFromText("Para one.\n\nPara two\ncontinues here.");
+  check("b15c text to blocks", tb.length === 2 && tb[1].runs[0].t === "Para two continues here.", JSON.stringify(tb));
+  const mb = logic.blocksFromMarkdown("# Title\n\nHello **bold** and *ital*.\n\n- one\n- two");
+  check("b15c md blocks shape", mb.length === 4 && mb[0].type === "heading" && mb[0].level === 1 && mb[2].type === "list" && mb[3].type === "list", JSON.stringify(mb.map(function (b) { return b.type; })));
+  check("b15c md inline runs", JSON.stringify(mb[1].runs.map(function (r) { return [r.t, r.b, r.i]; })) === JSON.stringify([["Hello ", false, false], ["bold", true, false], [" and ", false, false], ["ital", false, true], [".", false, false]]), JSON.stringify(mb[1].runs));
+  const hb = logic.blocksFromHtml("<h2>Head</h2><p>Some <strong>bold</strong> text</p><ul><li>first</li></ul>");
+  check("b15c html blocks shape", hb.length === 3 && hb[0].type === "heading" && hb[0].level === 2 && hb[1].type === "para" && hb[2].type === "list", JSON.stringify(hb.map(function (b) { return b.type; })));
+  check("b15c html bold run", hb[1].runs.some(function (r) { return r.t === "bold" && r.b === true; }), JSON.stringify(hb[1].runs));
+  const parseBack = win.TK.tools["docx-to-text"].logic;
+  const plain = await logic("Hello world.\n\nSecond para.");
+  check("b15c text-to-docx is a zip", plain[0] === 80 && plain[1] === 75);
+  const rt1 = await parseBack.parseDocx(plain);
+  check("b15c text-to-docx round trip", parseBack.blocksToText(rt1.blocks) === "Hello world.\n\nSecond para.", JSON.stringify(parseBack.blocksToText(rt1.blocks)));
+  const rich = await logic.makeDocxRich(mb);
+  const rt2 = await parseBack.parseDocx(rich);
+  const rt2text = parseBack.blocksToText(rt2.blocks);
+  check("b15c md-to-docx round trip text", rt2text.indexOf("Title") !== -1 && rt2text.indexOf("Hello bold and ital.") !== -1 && rt2text.indexOf("• one") !== -1, JSON.stringify(rt2text));
+  check("b15c md-to-docx round trip keeps bold + heading", rt2.blocks[0].type === "heading" && rt2.blocks[1].runs.some(function (r) { return r.t === "bold" && r.b === true; }), JSON.stringify(rt2.blocks.slice(0, 2)));
+  close(); }
+{ const { logic, win, close } = await logicOf("pdf-to-pptx");
+  const items = [
+    { str: "My Title", x: 50, y: 700, h: 24 },
+    { str: "First", x: 50, y: 660, h: 12 }, { str: "point", x: 110, y: 660, h: 12 },
+    { str: "continues", x: 50, y: 640, h: 12 }, { str: "here", x: 120, y: 640, h: 12 },
+    { str: "Second", x: 50, y: 580, h: 12 }, { str: "point", x: 110, y: 580, h: 12 }
+  ];
+  const slide = logic.itemsToSlide(items);
+  check("b15c items to slide title", slide.title === "My Title", slide.title);
+  check("b15c items to slide bullets", JSON.stringify(slide.bullets) === JSON.stringify(["First point continues here", "Second point"]), JSON.stringify(slide.bullets));
+  const pptx = await logic.makePptx([{ title: "Intro", bullets: ["Alpha", "Beta"] }, { title: "Second", bullets: [] }]);
+  check("b15c pptx is a zip", pptx[0] === 80 && pptx[1] === 75);
+  const parsePptx = win.TK.tools["pptx-to-text"].logic.parsePptx;
+  const deck = await parsePptx(pptx);
+  check("b15c pptx round trip slides", deck.slides.length === 2 && deck.slides[0].title === "Intro" && JSON.stringify(deck.slides[0].lines) === JSON.stringify(["• Alpha", "• Beta"]) && deck.slides[1].title === "Second", JSON.stringify(deck.slides));
+  const spdf = await win.TK.tools["pptx-to-pdf"].logic([{ title: "Intro", lines: ["• Alpha"] }]);
+  check("b15c pptx to pdf header", String.fromCharCode(spdf[0], spdf[1], spdf[2], spdf[3]) === "%PDF");
+  check("b15c pptx non-pptx throws", await (async function () { try { await parsePptx(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("odt-to-text");
+  const contentXml = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text>' +
+    '<text:h text:outline-level="1">ODT Heading</text:h><text:p>First para.</text:p><text:p>Second para.</text:p>' +
+    "</office:text></office:body></office:document-content>";
+  const odtBytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.file('content.xml', " + JSON.stringify(contentXml) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const odt = await logic(odtBytes);
+  check("b15c odt paragraphs", odt.paragraphs.length === 3 && odt.paragraphs[0].type === "heading" && odt.paragraphs[0].level === 1 && odt.paragraphs[0].text === "ODT Heading" && odt.paragraphs[1].text === "First para." && odt.paragraphs[2].text === "Second para.", JSON.stringify(odt.paragraphs));
+  close(); }
+{ const { logic, close } = await logicOf("rtf-to-text");
+  const rtfSrc = "{\\rtf1\\ansi\\deff0 {\\fonttbl {\\f0 Arial;}}\\f0\\fs24 Hello \\b World\\b0  !\\par Second \\'e9 line \\u8212? end}";
+  check("b15c rtf to text exact", logic(rtfSrc) === "Hello World !\n\nSecond é line — end", JSON.stringify(logic(rtfSrc)));
+  const rp = logic.parseRtf(rtfSrc);
+  check("b15c rtf bold run", rp.paragraphs.length === 2 && rp.paragraphs[0].runs.some(function (r) { return r.t === "World" && r.b === true; }), JSON.stringify(rp.paragraphs[0].runs));
+  check("b15c rtf font table skipped", logic(rtfSrc).indexOf("Arial") === -1);
+  check("b15c rtf to html bold", logic.rtfToHtml(rtfSrc, "T").indexOf("<strong>World</strong>") !== -1);
+  const w = logic.textToRtf("Café {test} \\ path");
+  check("b15c text to rtf escapes", w.indexOf("{\\rtf1") === 0 && w.indexOf("\\u233?") !== -1 && w.indexOf("\\{test\\}") !== -1 && w.indexOf("\\\\") !== -1, w);
+  check("b15c rtf round trip", logic(w) === "Café {test} \\ path", JSON.stringify(logic(w)));
+  check("b15c rtf non-rtf throws", (function () { try { logic.rtfToText("just some plain text"); return false; } catch (e) { return /RTF/.test(e.message); } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("excel-to-csv");
+  const grid = [["Name", "Age"], ["Asha", 9], ["Ravi Kumar", 12]];
+  const xlsxBytes = await win.TK.tools["pdf-to-excel"].logic.makeXlsx([{ name: "Sheet1", rows: grid }]);
+  const book = await logic(xlsxBytes);
+  check("b15c excel-to-csv sheet parsed", book.sheets.length === 1 && JSON.stringify(book.sheets[0].rows) === JSON.stringify(grid), JSON.stringify(book.sheets[0].rows));
+  const csvList = logic.sheetsToCsvList(book.sheets);
+  check("b15c excel to csv exact", csvList.length === 1 && csvList[0].name === "Sheet1" && csvList[0].csv === "Name,Age\nAsha,9\nRavi Kumar,12", JSON.stringify(csvList));
+  const hl = win.TK.tools["excel-to-html"].logic;
+  const tables = hl.sheetsToHtmlTables(book.sheets);
+  check("b15c excel to html table", tables.indexOf("<th>Name</th>") !== -1 && tables.indexOf("<td>Ravi Kumar</td>") !== -1 && tables.indexOf("<h3>Sheet1</h3>") !== -1);
+  check("b15c excel to html document", hl.sheetsToHtmlDocument(book.sheets, "T").indexOf("<!DOCTYPE html>") === 0 && hl.sheetsToHtmlDocument(book.sheets, "T").indexOf("<table>") !== -1);
+  const jl = win.TK.tools["excel-to-json"].logic;
+  check("b15c excel to json exact", JSON.stringify(jl.sheetsToJson(book.sheets)) === JSON.stringify({ Sheet1: [{ Name: "Asha", Age: 9 }, { Name: "Ravi Kumar", Age: 12 }] }), JSON.stringify(jl.sheetsToJson(book.sheets)));
+  close(); }
+{ const { logic, win, close } = await logicOf("csv-to-excel");
+  check("b15c csv parser quotes and commas", JSON.stringify(logic.parseCsvText('a,"b,c","say ""hi"""\n1,2,3')) === JSON.stringify([["a", "b,c", 'say "hi"'], ["1", "2", "3"]]), JSON.stringify(logic.parseCsvText('a,"b,c","say ""hi"""\n1,2,3')));
+  check("b15c csv parser crlf", JSON.stringify(logic.parseCsvText("x,y\r\n3,4\r\n")) === JSON.stringify([["x", "y"], ["3", "4"]]));
+  check("b15c csv numbers coerced on request", JSON.stringify(logic.csvToSheetRows("n\n9", true)) === JSON.stringify([["n"], [9]]) && JSON.stringify(logic.csvToSheetRows("n\n9", false)) === JSON.stringify([["n"], ["9"]]));
+  const out = await logic("Name,Age\nAsha,9", true);
+  check("b15c csv to excel is a zip", out[0] === 80 && out[1] === 75);
+  const back = await win.TK.tools["excel-to-csv"].logic.parseXlsx(out);
+  check("b15c csv to excel round trip", JSON.stringify(back.sheets[0].rows) === JSON.stringify([["Name", "Age"], ["Asha", 9]]), JSON.stringify(back.sheets[0].rows));
+  check("b15c csv empty throws", (function () { try { logic.parseCsvText(""); return false; } catch (e) { return /No rows/.test(e.message); } })());
+  close(); }

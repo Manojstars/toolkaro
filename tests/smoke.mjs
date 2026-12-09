@@ -53,6 +53,17 @@ function stubWindow(window) {
   }
   window.URL.createObjectURL = () => "blob:stub";
   window.URL.revokeObjectURL = () => {};
+  // jsdom exposes a setImmediate that never fires, which permanently stalls
+  // JSZip's async scheduler (Batch 15). Replace it with a working timer.
+  window.setImmediate = (fn, ...args) => setTimeout(() => fn(...args), 0);
+  window.clearImmediate = (id) => clearTimeout(id);
+  // jsdom has no structuredClone; this PDF.js build needs it for its
+  // loopback worker port (Batch 15 PDF -> Word fixture test).
+  if (typeof window.structuredClone !== "function") window.structuredClone = (v) => structuredClone(v);
+  // Same story for the web-streams constructors PDF.js uses in its worker.
+  if (typeof window.ReadableStream !== "function") window.ReadableStream = ReadableStream;
+  if (typeof window.WritableStream !== "function") window.WritableStream = WritableStream;
+  if (typeof window.TransformStream !== "function") window.TransformStream = TransformStream;
   window.navigator.clipboard = { writeText: () => Promise.resolve() };
   window.print = () => {};
   const fakeCtx = new Proxy({}, {
@@ -1301,6 +1312,369 @@ await logicCheck("energy-unit-converter-science", l => { check("b8 energy kcal",
 { const { logic, close } = await logicOf("ovulation-calculator"); const r = logic.ovulationCalc({ lastPeriod: "2026-01-01", cycleLength: 28 }); check("b14 ovulation day cycle minus 14", r.ovulationDay === "2026-01-15", r.ovulationDay); check("b14 ovulation fertile window", r.fertileStart === "2026-01-10" && r.fertileEnd === "2026-01-16", JSON.stringify({ s: r.fertileStart, e: r.fertileEnd })); check("b14 ovulation next periods", JSON.stringify(r.nextPeriods) === JSON.stringify(["2026-01-29", "2026-02-26", "2026-03-26"]), JSON.stringify(r.nextPeriods)); check("b14 ovulation callable 30-day cycle", logic({ lastPeriod: "2026-01-01", cycleLength: 30 }).ovulationDay === "2026-01-17"); check("b14 ovulation cycle range validation", (function () { try { logic.ovulationCalc({ lastPeriod: "2026-01-01", cycleLength: 15 }); return false; } catch (e) { return /between 20 and 45/.test(e.message); } })()); close(); }
 { const { logic, close } = await logicOf("pet-age-calculator"); check("b14 pet dog medium 3yrs", logic.petAge({ species: "dog", size: "medium", ageYears: 3 }).humanYears === 29, JSON.stringify(logic.petAge({ species: "dog", size: "medium", ageYears: 3 }))); check("b14 pet dog small large variation", logic.petAge({ species: "dog", size: "small", ageYears: 3 }).humanYears === 28 && logic.petAge({ species: "dog", size: "large", ageYears: 3 }).humanYears === 30); check("b14 pet cat chart", logic.petAge({ species: "cat", ageYears: 2 }).humanYears === 24 && logic.petAge({ species: "cat", ageYears: 5 }).humanYears === 36); check("b14 pet first years", logic.petAge({ species: "dog", size: "medium", ageYears: 1 }).humanYears === 15 && logic.petAge({ species: "dog", size: "medium", ageYears: 2 }).humanYears === 24); check("b14 pet callable", logic({ species: "cat", ageYears: 5 }).humanYears === 36); close(); }
 { const { logic, close } = await logicOf("ring-size-converter"); const r = logic.ringConvert({ system: "circumference", value: 51.8 }); check("b14 ring circumference 51.8 row", r.us === 6 && r.uk === "L½" && r.diameterMm === 16.5 && r.circumferenceMm === 51.8, JSON.stringify(r)); check("b14 ring diameter to same row", logic.ringConvert({ system: "diameter", value: 16.5 }).us === 6 && logic.ringConvert({ system: "diameter", value: 16.5 }).circumferenceMm === 51.8); check("b14 ring us and uk round trip", logic.ringConvert({ system: "us", value: 6 }).circumferenceMm === 51.8 && logic.ringConvert({ system: "uk", value: "L½" }).us === 6 && logic.ringConvert({ system: "uk", value: "L1/2" }).us === 6); check("b14 ring eu india from table", r.eu === 52 && r.india === 12 && logic.ringConvert({ system: "eu", value: 52 }).us === 6 && logic.ringConvert({ system: "india", value: 12 }).us === 6, JSON.stringify(r)); check("b14 ring table spans us 3 to 15", logic.RING_TABLE.length === 25 && logic.RING_TABLE[0].us === 3 && logic.RING_TABLE[24].us === 15); check("b14 ring callable", logic({ system: "circumference", value: 51.8 }).us === 6); close(); }
+
+{ const { logic, win, close } = await logicOf("pdf-to-excel");
+  const items = [
+    { str: "Name", x: 50, y: 700, w: 22 }, { str: "Age", x: 200, y: 700, w: 16 }, { str: "City", x: 350, y: 700, w: 20 },
+    { str: "Asha", x: 50, y: 680, w: 20 }, { str: "9", x: 200, y: 680, w: 5 }, { str: "Pune", x: 350, y: 680, w: 22 },
+    { str: "Ravi", x: 50, y: 660, w: 20 }, { str: "Kumar", x: 78, y: 660, w: 26 }, { str: "12", x: 200, y: 660, w: 10 }, { str: "Delhi", x: 350, y: 660, w: 24 }
+  ];
+  const grid = logic.itemsToGrid(items);
+  check("b15 grid 3 rows x 3 cols", grid.length === 3 && grid.every(function (r) { return r.length === 3; }), JSON.stringify(grid));
+  check("b15 grid header row", JSON.stringify(grid[0]) === JSON.stringify(["Name", "Age", "City"]));
+  check("b15 grid numbers coerced", grid[1][1] === 9 && grid[2][1] === 12, JSON.stringify(grid[1]));
+  check("b15 grid multiword cell joined", grid[2][0] === "Ravi Kumar", grid[2][0]);
+  check("b15 grid callable", logic(items).length === 3);
+  check("b15 grid empty input", JSON.stringify(logic.itemsToGrid([])) === "[]");
+  check("b15 csv quoting", logic.gridToCsv([["a,b", 'say "hi"', 5]]) === '"a,b","say ""hi""",5', logic.gridToCsv([["a,b", 'say "hi"', 5]]));
+  const xl = win.TK.tools["excel-to-pdf"].logic;
+  const bytes = await logic.makeXlsx([{ name: "Page 1", rows: grid }]);
+  check("b15 xlsx is a zip", bytes[0] === 80 && bytes[1] === 75);
+  const book = await xl.parseXlsx(bytes);
+  check("b15 xlsx round trip sheet", book.sheets.length === 1 && book.sheets[0].name === "Page 1", JSON.stringify(book.sheets.map(function (s) { return s.name; })));
+  check("b15 xlsx round trip cells", JSON.stringify(book.sheets[0].rows) === JSON.stringify(grid), JSON.stringify(book.sheets[0].rows));
+  const pdf = await xl.sheetsToPdf(book.sheets, "Test");
+  check("b15 excel-to-pdf header", String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3]) === "%PDF");
+  check("b15 colIndex", xl.colIndex("A") === 0 && xl.colIndex("Z") === 25 && xl.colIndex("AA") === 26);
+  close(); }
+{ const { logic, win, close } = await logicOf("fill-pdf-form");
+  const fixture = await win.eval("(async function () {" +
+    "var PDFLib = window.PDFLib;" +
+    "var doc = await PDFLib.PDFDocument.create();" +
+    "var page = doc.addPage([420, 320]);" +
+    "var form = doc.getForm();" +
+    "var tf = form.createTextField('fullname'); tf.addToPage(page, { x: 20, y: 260, width: 220, height: 22 });" +
+    "var cb = form.createCheckBox('agree'); cb.addToPage(page, { x: 20, y: 225, width: 16, height: 16 });" +
+    "var dd = form.createDropdown('city'); dd.addOptions(['Pune', 'Delhi', 'Jaipur']); dd.addToPage(page, { x: 20, y: 185, width: 140, height: 22 });" +
+    "return await doc.save(); })()");
+  const fields = await logic.listFields(fixture);
+  check("b15 form lists 3 fields", fields.length === 3, JSON.stringify(fields));
+  const byName = {}; fields.forEach(function (f) { byName[f.name] = f; });
+  check("b15 form field types", !!byName.fullname && byName.fullname.type === "text" && byName.agree.type === "checkbox" && byName.city.type === "dropdown", JSON.stringify(fields.map(function (f) { return f.type; })));
+  check("b15 form dropdown options", JSON.stringify(byName.city.options) === JSON.stringify(["Pune", "Delhi", "Jaipur"]));
+  const filled = await logic.fillForm(fixture, { fullname: "Asha Rao", agree: true, city: "Delhi" }, false);
+  const after = await logic.listFields(filled);
+  const a2 = {}; after.forEach(function (f) { a2[f.name] = f; });
+  check("b15 form filled values", a2.fullname.value === "Asha Rao" && a2.agree.value === true && (a2.city.value || []).indexOf("Delhi") !== -1, JSON.stringify(after));
+  const flat = await logic.fillForm(fixture, { fullname: "Asha Rao" }, true);
+  check("b15 form flattened has no fields", (await logic.listFields(flat)).length === 0);
+  check("b15 form unknown field throws", await (async function () { try { await logic.fillForm(fixture, { nope: "x" }, false); return false; } catch (e) { return /no field named/.test(e.message); } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("epub-to-pdf");
+  const containerXml = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+  const opfXml = '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test Tales</dc:title><dc:creator>Jane Writer</dc:creator><dc:identifier id="bid">urn:uuid:x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/><item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/><itemref idref="ch2"/></spine></package>';
+  const ch1 = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title></head><body><h1>Chapter One</h1><p>Alpha bravo charlie.</p><p>Delta echo.</p></body></html>';
+  const ch2 = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter Two</title></head><body><h1>Chapter Two</h1><p>Foxtrot golf.</p></body></html>';
+  const bytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.file('mimetype', 'application/epub+zip');" +
+    "zip.folder('META-INF').file('container.xml', " + JSON.stringify(containerXml) + ");" +
+    "var o = zip.folder('OEBPS');" +
+    "o.file('content.opf', " + JSON.stringify(opfXml) + ");" +
+    "o.file('ch1.xhtml', " + JSON.stringify(ch1) + ");" +
+    "o.file('ch2.xhtml', " + JSON.stringify(ch2) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const book = await logic.parseEpub(bytes);
+  check("b15 epub metadata", book.title === "Test Tales" && book.creator === "Jane Writer", JSON.stringify({ t: book.title, c: book.creator }));
+  check("b15 epub chapters in spine order", book.chapters.length === 2 && book.chapters[0].title === "Chapter One" && book.chapters[1].title === "Chapter Two", JSON.stringify(book.chapters.map(function (c) { return c.title; })));
+  check("b15 epub chapter words", book.chapters[0].words === 7 && book.chapters[1].words === 4, JSON.stringify(book.chapters.map(function (c) { return c.words; })));
+  check("b15 epub chapter text", book.chapters[0].text.indexOf("Alpha bravo charlie.") !== -1 && book.chapters[0].text.indexOf("Delta echo.") !== -1);
+  check("b15 epub resolvePath", logic.resolvePath("OEBPS", "ch1.xhtml") === "OEBPS/ch1.xhtml" && logic.resolvePath("OEBPS/sub", "../ch2.xhtml") === "OEBPS/ch2.xhtml");
+  const pdf = await logic.epubToPdf(book);
+  check("b15 epub pdf header", String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3]) === "%PDF");
+  check("b15 epub non-epub throws", await (async function () { try { await logic.parseEpub(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, close } = await logicOf("ocr-image-to-text");
+  check("b15 ocr cleanup collapses", logic.cleanOcrText("Hello  \n\n\n\nWorld \f ") === "Hello\n\nWorld", JSON.stringify(logic.cleanOcrText("Hello  \n\n\n\nWorld \f ")));
+  check("b15 ocr callable is cleanup", logic("a\f\nb") === "a\n\nb");
+  check("b15 ocr confidence format", logic.formatConfidence(87.4) === "87%" && logic.formatConfidence(120) === "100%" && logic.formatConfidence("x") === "");
+  close(); }
+{ const { logic, close } = await logicOf("heic-to-jpg");
+  const heic = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99, 0, 0, 0, 0]);
+  const info = logic.heicInfo(heic, "photo.bin");
+  check("b15 heic brand detected", info.isHeic === true && info.brand === "heic", JSON.stringify(info));
+  check("b15 jpeg not heic", logic.heicInfo(new Uint8Array([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]), "photo.jpg").isHeic === false);
+  check("b15 heic by extension", logic.heicInfo(new Uint8Array(0), "IMG_1.HEIC").isHeic === true);
+  check("b15 heic callable", logic(heic, "x").brand === "heic");
+  close(); }
+{ const { logic, close } = await logicOf("image-to-svg-vectorizer");
+  const data = new Uint8ClampedArray(4 * 2 * 4);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) { const i = (y * 4 + x) * 4; const v = x < 2 ? 0 : 255; data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255; }
+  const svg = logic.traceImageData({ width: 4, height: 2, data: data }, { colors: 2, pathomit: 0, scale: 1 });
+  const stats = logic.svgStats(svg);
+  check("b15 tracer two paths two colours", stats.paths === 2 && stats.colors === 2, JSON.stringify(stats));
+  check("b15 tracer fills present", svg.indexOf("rgb(0,0,0)") !== -1 && svg.indexOf("rgb(255,255,255)") !== -1);
+  check("b15 tracer svg wrapper", svg.indexOf("<svg") === 0 && svg.indexOf('width="4"') !== -1);
+  close(); }
+{ const { logic, close } = await logicOf("vocal-remover");
+  const L = new Float32Array([0.8, 1, -1]), R = new Float32Array([0.8, -1, 1]);
+  const out = logic.removeCenter(L, R, 1);
+  check("b15 vocal centre cancels", out.left[0] === 0 && out.right[0] === 0);
+  check("b15 vocal side signal survives", out.left[1] === 1 && out.left[2] === -1 && out.right[1] === 1, JSON.stringify(Array.from(out.left)));
+  const dry = logic.removeCenter(L, R, 0);
+  check("b15 vocal strength zero is dry", dry.left[1] === 1 && dry.right[1] === -1);
+  check("b15 vocal half blend", logic.removeCenter(new Float32Array([1]), new Float32Array([-1]), 0.5).left[0] === 1);
+  const blob = logic.encodeWav([new Float32Array([0, 0.5, -0.5]), new Float32Array([0, 0.25, -0.25])], 44100);
+  check("b15 wav size and type", blob.size === 44 + 3 * 2 * 2 && blob.type === "audio/wav", blob.size + " " + blob.type);
+  close(); }
+{ const { logic, close } = await logicOf("audio-to-mp3-converter");
+  const pcm = logic.floatTo16(new Float32Array([0.5, -0.5, 2, -2, 0]));
+  check("b15 floatTo16 known values", pcm[0] === 16383 && pcm[1] === -16384 && pcm[2] === 32767 && pcm[3] === -32768 && pcm[4] === 0, JSON.stringify(Array.from(pcm)));
+  const bytes = logic.encodeMp3({ left: new Float32Array(4608), sampleRate: 44100 }, 128);
+  check("b15 mp3 silence byte count", bytes.length === 2089, String(bytes.length));
+  check("b15 mp3 frame sync", bytes[0] === 255 && bytes[1] === 251, bytes[0] + "," + bytes[1]);
+  close(); }
+{ const { logic, close } = await logicOf("sitemap-generator");
+  const r = logic.buildSitemap("https://example.com/\nhttps://example.com/about\nnot a url\nhttps://example.com/", { lastmod: "2026-12-09", changefreq: "weekly", priority: 0.8 });
+  check("b15 sitemap count dedupe invalid", r.count === 2 && r.invalid.length === 1 && r.invalid[0] === "not a url", JSON.stringify({ count: r.count, invalid: r.invalid }));
+  const expected = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', "  <url>", "    <loc>https://example.com/</loc>", "    <lastmod>2026-12-09</lastmod>", "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>", "  <url>", "    <loc>https://example.com/about</loc>", "    <lastmod>2026-12-09</lastmod>", "    <changefreq>weekly</changefreq>", "    <priority>0.8</priority>", "  </url>", "</urlset>"].join("\n");
+  check("b15 sitemap exact xml", r.xml === expected);
+  check("b15 sitemap bare has no optional tags", logic.buildSitemap("https://a.com/x", {}).xml.indexOf("<lastmod>") === -1);
+  check("b15 sitemap no valid urls throws", (function () { try { logic.buildSitemap("notaurl", {}); return false; } catch (e) { return /No valid/.test(e.message); } })());
+  check("b15 sitemap bad priority throws", (function () { try { logic.buildSitemap("https://a.com/", { priority: 2 }); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, close } = await logicOf("keyword-density-checker");
+  const r = logic.keywordDensity("seo tools seo tools free seo", {});
+  check("b15 density totals", r.totalWords === 6 && r.uniqueWords === 3, JSON.stringify({ t: r.totalWords, u: r.uniqueWords }));
+  check("b15 density top word", r.singles[0].phrase === "seo" && r.singles[0].count === 3 && r.singles[0].density === 50, JSON.stringify(r.singles[0]));
+  check("b15 density second word", r.singles[1].phrase === "tools" && r.singles[1].density === 33.33, JSON.stringify(r.singles[1]));
+  check("b15 density bigram", r.phrases2[0].phrase === "seo tools" && r.phrases2[0].count === 2 && r.phrases2[0].density === 66.67, JSON.stringify(r.phrases2[0]));
+  const f = logic.keywordDensity("the cat and the dog", { ignoreStopWords: true });
+  check("b15 density stop filter", f.singles.length === 2 && f.singles.every(function (s) { return s.phrase === "cat" || s.phrase === "dog"; }), JSON.stringify(f.singles));
+  check("b15 density tokenizer", JSON.stringify(logic.tokenize("Hello, HELLO! It's 2026.")) === JSON.stringify(["hello", "hello", "it's", "2026"]));
+  close(); }
+{ const { logic, close } = await logicOf("meta-tag-generator");
+  const out = logic.generateMetaTags({ title: "My Page", description: "A nice page.", canonical: "https://example.com/p", ogType: "article" });
+  check("b15 meta title line", out.split("\n")[0] === "<title>My Page</title>", out.split("\n")[0]);
+  check("b15 meta og type", out.indexOf('<meta property="og:type" content="article">') !== -1);
+  check("b15 meta defaults", out.indexOf('<meta name="robots" content="index, follow">') !== -1 && out.indexOf('<meta name="twitter:card" content="summary_large_image">') !== -1);
+  check("b15 meta escaping", logic.generateMetaTags({ title: 'A & "B"', description: "x" }).indexOf("<title>A &amp; &quot;B&quot;</title>") !== -1);
+  check("b15 meta title required", (function () { try { logic.generateMetaTags({ description: "x" }); return false; } catch (e) { return /title is required/.test(e.message); } })());
+  close(); }
+{ const { logic, close } = await logicOf("seo-page-checker");
+  const good = '<html lang="en"><head><title>' + "T".repeat(45) + '</title><meta name="description" content="' + "d".repeat(140) + '"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="canonical" href="https://example.com/"><meta property="og:title" content="x"><meta property="og:description" content="y"></head><body><h1>Welcome</h1><h2>Section</h2><p>' + "word ".repeat(350) + '</p><img src="a.png" alt="A thing"><a href="/x">x</a></body></html>';
+  const g = logic.analyzeHtml(good);
+  check("b15 seo good page scores 100", g.score === 100 && g.checks.every(function (c) { return c.status === "pass"; }), JSON.stringify({ score: g.score, bad: g.checks.filter(function (c) { return c.status !== "pass"; }) }));
+  check("b15 seo good stats", g.stats.h1Count === 1 && g.stats.images === 1 && g.stats.imagesMissingAlt === 0 && g.stats.words >= 350, JSON.stringify(g.stats));
+  const b = logic.analyzeHtml("<html><head></head><body><p>hi</p></body></html>");
+  check("b15 seo bare page scores 32", b.score === 32, JSON.stringify({ score: b.score, checks: b.checks.map(function (c) { return c.status; }) }));
+  check("b15 seo bare fails title desc h1 viewport", b.checks[0].status === "fail" && b.checks[1].status === "fail" && b.checks[2].status === "fail" && b.checks[7].status === "fail");
+  check("b15 seo empty throws", (function () { try { logic.analyzeHtml("   "); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, close } = await logicOf("readability-checker");
+  check("b15 syllables known words", logic.countSyllables("hello") === 2 && logic.countSyllables("banana") === 3 && logic.countSyllables("computer") === 3 && logic.countSyllables("table") === 2 && logic.countSyllables("cat") === 1 && logic.countSyllables("beautiful") === 3 && logic.countSyllables("happy") === 2);
+  const r = logic.analyzeText("The cat sat on the mat.");
+  check("b15 readability counts", r.words === 6 && r.sentences === 1 && r.syllables === 6 && r.characters === 17 && r.complexWords === 0, JSON.stringify({ w: r.words, s: r.sentences, sy: r.syllables, c: r.characters }));
+  check("b15 readability flesch", Math.abs(r.fleschReadingEase - 116.15) < 0.11, String(r.fleschReadingEase));
+  check("b15 readability grades", Math.abs(r.grades.fleschKincaid - (-1.45)) < 0.11 && Math.abs(r.grades.gunningFog - 2.4) < 0.11 && Math.abs(r.grades.smog - 3.13) < 0.11, JSON.stringify(r.grades));
+  check("b15 readability cli ari", Math.abs(r.grades.colemanLiau - (-4.07)) < 0.15 && Math.abs(r.grades.ari - (-5.09)) < 0.15, JSON.stringify(r.grades));
+  check("b15 readability times", r.readingTimeSec === 2 && r.speakingTimeSec === 3, r.readingTimeSec + "/" + r.speakingTimeSec);
+  const long = logic.analyzeText("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive.");
+  check("b15 readability long sentence flagged", long.longSentences.length === 1 && long.longSentences[0].words === 25, JSON.stringify(long.longSentences));
+  check("b15 readability no words throws", (function () { try { logic.analyzeText("123 !!!"); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("font-converter");
+  const U8 = win.Uint8Array;
+  function u16be(v) { return [(v >> 8) & 255, v & 255]; }
+  function u32be(v) { return [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]; }
+  function utf16be(s) { const a = []; for (let i = 0; i < s.length; i++) { a.push((s.charCodeAt(i) >> 8) & 255, s.charCodeAt(i) & 255); } return a; }
+  const recs = [[1, "TestFam"], [2, "Regular"], [4, "TestFam Regular"], [5, "Version 1.000"]];
+  const storage = []; const recHead = [];
+  recs.forEach(function (rc) { const b = utf16be(rc[1]); recHead.push([3, 1, 0x409, rc[0], b.length, storage.length]); for (let i = 0; i < b.length; i++) storage.push(b[i]); });
+  let nameTable = [].concat([0, 0], u16be(recs.length), u16be(6 + recs.length * 12));
+  recHead.forEach(function (rh) { rh.forEach(function (v) { const p = u16be(v); nameTable.push(p[0], p[1]); }); });
+  nameTable = nameTable.concat(storage);
+  const zPayload = []; for (let i = 0; i < 10; i++) zPayload.push(65, 66, 67, 68);
+  const tables = [["head", new Array(54).fill(0)], ["name", nameTable], ["zzzz", zPayload]];
+  let off = 12 + tables.length * 16;
+  const font = [0, 1, 0, 0].concat(u16be(3), [0, 32, 0, 1, 0, 16]);
+  const body = [];
+  tables.forEach(function (tb) {
+    for (let i = 0; i < 4; i++) font.push(tb[0].charCodeAt(i));
+    font.push(0, 0, 0, 0);
+    u32be(off).forEach(function (v) { font.push(v); });
+    u32be(tb[1].length).forEach(function (v) { font.push(v); });
+    for (let i = 0; i < tb[1].length; i++) body.push(tb[1][i]);
+    const pad = (4 - (tb[1].length % 4)) % 4; for (let i = 0; i < pad; i++) body.push(0);
+    off += tb[1].length + pad;
+  });
+  const bytes = new U8(font.concat(body));
+  const info = logic.fontInfo(bytes);
+  check("b15 font info", info.format === "TTF" && info.family === "TestFam" && info.fullName === "TestFam Regular" && info.numTables === 3, JSON.stringify(info));
+  const woff = logic.sfntToWoff(bytes);
+  check("b15 font woff signature", String.fromCharCode(woff[0], woff[1], woff[2], woff[3]) === "wOFF");
+  const winfo = logic.fontInfo(woff);
+  check("b15 font woff info", winfo.format === "WOFF" && winfo.family === "TestFam", JSON.stringify(winfo));
+  const back = logic.woffToSfnt(woff);
+  const parsed = logic.parseSfnt(back);
+  const z = parsed.tables.filter(function (t) { return t.tag === "zzzz"; })[0];
+  check("b15 font round trip payload", JSON.stringify(Array.from(back.slice(z.offset, z.offset + z.length))) === JSON.stringify(zPayload));
+  check("b15 font checksum unit", logic.tableChecksum(new U8([0, 0, 0, 1])) === 1 && logic.tableChecksum(new U8([255, 255, 255, 255])) === 4294967295);
+  check("b15 font garbage throws", (function () { try { logic.fontInfo(new U8([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])); return false; } catch (e) { return /Unrecognised/.test(e.message); } })());
+  close(); }
+{ const { logic, close } = await logicOf("function-graph-plotter");
+  check("b15 plot power", logic.evaluate("x^2", 3) === 9);
+  check("b15 plot callable form", logic("x + 1", 2) === 3);
+  check("b15 plot sin", Math.abs(logic.evaluate("sin(x)", Math.PI / 2) - 1) < 1e-9);
+  check("b15 plot implicit mult", logic.evaluate("2x + 1", 4) === 9 && logic.evaluate("2(x + 1)", 3) === 8 && logic.evaluate("(x + 1)(x - 1)", 3) === 8);
+  check("b15 plot logs", logic.evaluate("log(100)", 0) === 2 && Math.abs(logic.evaluate("ln(e)", 0) - 1) < 1e-12);
+  check("b15 plot unary precedence", logic.evaluate("-x^2", 2) === -4 && logic.evaluate("x^-2", 2) === 0.25 && logic.evaluate("2^3^2", 0) === 512);
+  check("b15 plot funcs", logic.evaluate("sqrt(16)", 0) === 4 && logic.evaluate("abs(-3)", 0) === 3 && logic.evaluate("floor(2.7)", 0) === 2);
+  const segs = logic.sampleSegments("1/x", -1, 1, 100);
+  check("b15 plot discontinuity splits", segs.length === 2, String(segs.length));
+  check("b15 plot bad expr throws", (function () { try { logic.evaluate("sin x", 1); return false; } catch (e) { return true; } })() && (function () { try { logic.evaluate("foo(x)", 1); return false; } catch (e) { return /Unknown name/.test(e.message); } })());
+  close(); }
+
+{ const { logic, win, close } = await logicOf("pdf-to-word");
+  const items = [
+    { str: "Hello", x: 50, y: 780, h: 12 }, { str: "ToolKaro", x: 82, y: 780, h: 12 },
+    { str: "Second", x: 50, y: 764, h: 12 }, { str: "line", x: 88, y: 764, h: 12 }, { str: "here", x: 112, y: 764, h: 12 },
+    { str: "New", x: 50, y: 700, h: 12 }, { str: "paragraph", x: 76, y: 700, h: 12 }
+  ];
+  const paras = logic.itemsToParagraphs(items);
+  check("b15 word paras soft-join and break", JSON.stringify(paras) === JSON.stringify(["Hello ToolKaro Second line here", "New paragraph"]), JSON.stringify(paras));
+  check("b15 word callable", logic(items).length === 2);
+  const fixture = await win.eval("(async function () {" +
+    "var P = window.PDFLib;" +
+    "var doc = await P.PDFDocument.create();" +
+    "var font = await doc.embedFont(P.StandardFonts.Helvetica);" +
+    "var p1 = doc.addPage([595, 842]);" +
+    "p1.drawText('Hello ToolKaro', { x: 50, y: 780, size: 12, font: font });" +
+    "p1.drawText('Second line here', { x: 50, y: 764, size: 12, font: font });" +
+    "var p2 = doc.addPage([595, 842]);" +
+    "p2.drawText('Page two text', { x: 50, y: 780, size: 12, font: font });" +
+    "return await doc.save(); })()");
+  win.__b15fixture = fixture;
+  const perPage = await win.eval("(async function () {" +
+    "var doc = await pdfjsLib.getDocument({ data: window.__b15fixture }).promise;" +
+    "var pages = [];" +
+    "for (var i = 1; i <= doc.numPages; i++) { var page = await doc.getPage(i); var tc = await page.getTextContent();" +
+    " pages.push(tc.items.map(function (it) { return { str: it.str, x: it.transform[4], y: it.transform[5], h: it.height }; })); }" +
+    "return pages; })()");
+  const pagesParas = perPage.map(function (its) { return logic.itemsToParagraphs(its); });
+  check("b15 word fixture page 1 text", pagesParas[0].join(" ").indexOf("Hello ToolKaro") !== -1 && pagesParas[0].join(" ").indexOf("Second line here") !== -1, JSON.stringify(pagesParas[0]));
+  check("b15 word fixture page 2 text", pagesParas.length === 2 && pagesParas[1].join(" ").indexOf("Page two text") !== -1, JSON.stringify(pagesParas));
+  const docx = await logic.makeDocx(pagesParas, "");
+  check("b15 word docx is a zip", docx[0] === 80 && docx[1] === 75);
+  win.__b15docx = docx;
+  const xml = await win.eval("(async function () { var z = await window.JSZip.loadAsync(window.__b15docx); return await z.file('word/document.xml').async('string'); })()");
+  check("b15 word docx contains fixture text", xml.indexOf("Hello ToolKaro") !== -1 && xml.indexOf("Page two text") !== -1);
+  check("b15 word docx has page break", xml.indexOf('w:type="page"') !== -1);
+  close(); }
+{ const { logic, win, close } = await logicOf("docx-to-text");
+  const docXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+    '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr><w:r><w:t>Quarterly Report</w:t></w:r></w:p>' +
+    '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Revenue</w:t></w:r><w:r><w:t xml:space="preserve"> grew steadily.</w:t></w:r></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>Item</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Qty</w:t></w:r></w:p></w:tc></w:tr>' +
+    '<w:tr><w:tc><w:p><w:r><w:t>Pens</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>5</w:t></w:r></w:p></w:tc></w:tr></w:tbl>' +
+    "</w:body></w:document>";
+  const docxBytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.folder('word').file('document.xml', " + JSON.stringify(docXml) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const parsed = await logic.parseDocx(docxBytes);
+  check("b15c docx parses 3 blocks", parsed.blocks.length === 3, JSON.stringify(parsed.blocks.map(function (b) { return b.type; })));
+  check("b15c docx heading block", parsed.blocks[0].type === "heading" && parsed.blocks[0].level === 1 && parsed.blocks[0].runs[0].t === "Quarterly Report");
+  check("b15c docx bold run detected", parsed.blocks[1].runs.length === 2 && parsed.blocks[1].runs[0].t === "Revenue" && parsed.blocks[1].runs[0].b === true && parsed.blocks[1].runs[1].t === " grew steadily." && parsed.blocks[1].runs[1].b === false, JSON.stringify(parsed.blocks[1].runs));
+  check("b15c docx table block", parsed.blocks[2].type === "table" && JSON.stringify(parsed.blocks[2].rows) === JSON.stringify([["Item", "Qty"], ["Pens", "5"]]), JSON.stringify(parsed.blocks[2].rows));
+  check("b15c docx to text exact", logic.blocksToText(parsed.blocks) === "Quarterly Report\n\nRevenue grew steadily.\n\nItem\tQty\n\nPens\t5", JSON.stringify(logic.blocksToText(parsed.blocks)));
+  check("b15c docx callable is blocksToText", logic(parsed.blocks) === logic.blocksToText(parsed.blocks));
+  const md = win.TK.tools["docx-to-markdown"].logic.blocksToMarkdown(parsed.blocks);
+  check("b15c docx to markdown exact", md === "# Quarterly Report\n\n**Revenue** grew steadily.\n\n| Item | Qty |\n| --- | --- |\n| Pens | 5 |", JSON.stringify(md));
+  const html = win.TK.tools["docx-to-html"].logic.blocksToHtml(parsed.blocks, "T");
+  check("b15c docx to html tags", html.indexOf("<h1>Quarterly Report</h1>") !== -1 && html.indexOf("<strong>Revenue</strong>") !== -1 && html.indexOf("<th>Item</th>") !== -1 && html.indexOf("<td>Pens</td>") !== -1);
+  const dpdf = await win.TK.tools["docx-to-pdf"].logic.blocksToPdf(parsed.blocks, "T");
+  check("b15c docx to pdf header", String.fromCharCode(dpdf[0], dpdf[1], dpdf[2], dpdf[3]) === "%PDF");
+  check("b15c docx non-docx throws", await (async function () { try { await logic.parseDocx(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("text-to-docx");
+  const tb = logic.blocksFromText("Para one.\n\nPara two\ncontinues here.");
+  check("b15c text to blocks", tb.length === 2 && tb[1].runs[0].t === "Para two continues here.", JSON.stringify(tb));
+  const mb = logic.blocksFromMarkdown("# Title\n\nHello **bold** and *ital*.\n\n- one\n- two");
+  check("b15c md blocks shape", mb.length === 4 && mb[0].type === "heading" && mb[0].level === 1 && mb[2].type === "list" && mb[3].type === "list", JSON.stringify(mb.map(function (b) { return b.type; })));
+  check("b15c md inline runs", JSON.stringify(mb[1].runs.map(function (r) { return [r.t, r.b, r.i]; })) === JSON.stringify([["Hello ", false, false], ["bold", true, false], [" and ", false, false], ["ital", false, true], [".", false, false]]), JSON.stringify(mb[1].runs));
+  const hb = logic.blocksFromHtml("<h2>Head</h2><p>Some <strong>bold</strong> text</p><ul><li>first</li></ul>");
+  check("b15c html blocks shape", hb.length === 3 && hb[0].type === "heading" && hb[0].level === 2 && hb[1].type === "para" && hb[2].type === "list", JSON.stringify(hb.map(function (b) { return b.type; })));
+  check("b15c html bold run", hb[1].runs.some(function (r) { return r.t === "bold" && r.b === true; }), JSON.stringify(hb[1].runs));
+  const parseBack = win.TK.tools["docx-to-text"].logic;
+  const plain = await logic("Hello world.\n\nSecond para.");
+  check("b15c text-to-docx is a zip", plain[0] === 80 && plain[1] === 75);
+  const rt1 = await parseBack.parseDocx(plain);
+  check("b15c text-to-docx round trip", parseBack.blocksToText(rt1.blocks) === "Hello world.\n\nSecond para.", JSON.stringify(parseBack.blocksToText(rt1.blocks)));
+  const rich = await logic.makeDocxRich(mb);
+  const rt2 = await parseBack.parseDocx(rich);
+  const rt2text = parseBack.blocksToText(rt2.blocks);
+  check("b15c md-to-docx round trip text", rt2text.indexOf("Title") !== -1 && rt2text.indexOf("Hello bold and ital.") !== -1 && rt2text.indexOf("• one") !== -1, JSON.stringify(rt2text));
+  check("b15c md-to-docx round trip keeps bold + heading", rt2.blocks[0].type === "heading" && rt2.blocks[1].runs.some(function (r) { return r.t === "bold" && r.b === true; }), JSON.stringify(rt2.blocks.slice(0, 2)));
+  close(); }
+{ const { logic, win, close } = await logicOf("pdf-to-pptx");
+  const items = [
+    { str: "My Title", x: 50, y: 700, h: 24 },
+    { str: "First", x: 50, y: 660, h: 12 }, { str: "point", x: 110, y: 660, h: 12 },
+    { str: "continues", x: 50, y: 640, h: 12 }, { str: "here", x: 120, y: 640, h: 12 },
+    { str: "Second", x: 50, y: 580, h: 12 }, { str: "point", x: 110, y: 580, h: 12 }
+  ];
+  const slide = logic.itemsToSlide(items);
+  check("b15c items to slide title", slide.title === "My Title", slide.title);
+  check("b15c items to slide bullets", JSON.stringify(slide.bullets) === JSON.stringify(["First point continues here", "Second point"]), JSON.stringify(slide.bullets));
+  const pptx = await logic.makePptx([{ title: "Intro", bullets: ["Alpha", "Beta"] }, { title: "Second", bullets: [] }]);
+  check("b15c pptx is a zip", pptx[0] === 80 && pptx[1] === 75);
+  const parsePptx = win.TK.tools["pptx-to-text"].logic.parsePptx;
+  const deck = await parsePptx(pptx);
+  check("b15c pptx round trip slides", deck.slides.length === 2 && deck.slides[0].title === "Intro" && JSON.stringify(deck.slides[0].lines) === JSON.stringify(["• Alpha", "• Beta"]) && deck.slides[1].title === "Second", JSON.stringify(deck.slides));
+  const spdf = await win.TK.tools["pptx-to-pdf"].logic([{ title: "Intro", lines: ["• Alpha"] }]);
+  check("b15c pptx to pdf header", String.fromCharCode(spdf[0], spdf[1], spdf[2], spdf[3]) === "%PDF");
+  check("b15c pptx non-pptx throws", await (async function () { try { await parsePptx(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("odt-to-text");
+  const contentXml = '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"><office:body><office:text>' +
+    '<text:h text:outline-level="1">ODT Heading</text:h><text:p>First para.</text:p><text:p>Second para.</text:p>' +
+    "</office:text></office:body></office:document-content>";
+  const odtBytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.file('content.xml', " + JSON.stringify(contentXml) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const odt = await logic(odtBytes);
+  check("b15c odt paragraphs", odt.paragraphs.length === 3 && odt.paragraphs[0].type === "heading" && odt.paragraphs[0].level === 1 && odt.paragraphs[0].text === "ODT Heading" && odt.paragraphs[1].text === "First para." && odt.paragraphs[2].text === "Second para.", JSON.stringify(odt.paragraphs));
+  close(); }
+{ const { logic, close } = await logicOf("rtf-to-text");
+  const rtfSrc = "{\\rtf1\\ansi\\deff0 {\\fonttbl {\\f0 Arial;}}\\f0\\fs24 Hello \\b World\\b0  !\\par Second \\'e9 line \\u8212? end}";
+  check("b15c rtf to text exact", logic(rtfSrc) === "Hello World !\n\nSecond é line — end", JSON.stringify(logic(rtfSrc)));
+  const rp = logic.parseRtf(rtfSrc);
+  check("b15c rtf bold run", rp.paragraphs.length === 2 && rp.paragraphs[0].runs.some(function (r) { return r.t === "World" && r.b === true; }), JSON.stringify(rp.paragraphs[0].runs));
+  check("b15c rtf font table skipped", logic(rtfSrc).indexOf("Arial") === -1);
+  check("b15c rtf to html bold", logic.rtfToHtml(rtfSrc, "T").indexOf("<strong>World</strong>") !== -1);
+  const w = logic.textToRtf("Café {test} \\ path");
+  check("b15c text to rtf escapes", w.indexOf("{\\rtf1") === 0 && w.indexOf("\\u233?") !== -1 && w.indexOf("\\{test\\}") !== -1 && w.indexOf("\\\\") !== -1, w);
+  check("b15c rtf round trip", logic(w) === "Café {test} \\ path", JSON.stringify(logic(w)));
+  check("b15c rtf non-rtf throws", (function () { try { logic.rtfToText("just some plain text"); return false; } catch (e) { return /RTF/.test(e.message); } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("excel-to-csv");
+  const grid = [["Name", "Age"], ["Asha", 9], ["Ravi Kumar", 12]];
+  const xlsxBytes = await win.TK.tools["pdf-to-excel"].logic.makeXlsx([{ name: "Sheet1", rows: grid }]);
+  const book = await logic(xlsxBytes);
+  check("b15c excel-to-csv sheet parsed", book.sheets.length === 1 && JSON.stringify(book.sheets[0].rows) === JSON.stringify(grid), JSON.stringify(book.sheets[0].rows));
+  const csvList = logic.sheetsToCsvList(book.sheets);
+  check("b15c excel to csv exact", csvList.length === 1 && csvList[0].name === "Sheet1" && csvList[0].csv === "Name,Age\nAsha,9\nRavi Kumar,12", JSON.stringify(csvList));
+  const hl = win.TK.tools["excel-to-html"].logic;
+  const tables = hl.sheetsToHtmlTables(book.sheets);
+  check("b15c excel to html table", tables.indexOf("<th>Name</th>") !== -1 && tables.indexOf("<td>Ravi Kumar</td>") !== -1 && tables.indexOf("<h3>Sheet1</h3>") !== -1);
+  check("b15c excel to html document", hl.sheetsToHtmlDocument(book.sheets, "T").indexOf("<!DOCTYPE html>") === 0 && hl.sheetsToHtmlDocument(book.sheets, "T").indexOf("<table>") !== -1);
+  const jl = win.TK.tools["excel-to-json"].logic;
+  check("b15c excel to json exact", JSON.stringify(jl.sheetsToJson(book.sheets)) === JSON.stringify({ Sheet1: [{ Name: "Asha", Age: 9 }, { Name: "Ravi Kumar", Age: 12 }] }), JSON.stringify(jl.sheetsToJson(book.sheets)));
+  close(); }
+{ const { logic, win, close } = await logicOf("csv-to-excel");
+  check("b15c csv parser quotes and commas", JSON.stringify(logic.parseCsvText('a,"b,c","say ""hi"""\n1,2,3')) === JSON.stringify([["a", "b,c", 'say "hi"'], ["1", "2", "3"]]), JSON.stringify(logic.parseCsvText('a,"b,c","say ""hi"""\n1,2,3')));
+  check("b15c csv parser crlf", JSON.stringify(logic.parseCsvText("x,y\r\n3,4\r\n")) === JSON.stringify([["x", "y"], ["3", "4"]]));
+  check("b15c csv numbers coerced on request", JSON.stringify(logic.csvToSheetRows("n\n9", true)) === JSON.stringify([["n"], [9]]) && JSON.stringify(logic.csvToSheetRows("n\n9", false)) === JSON.stringify([["n"], ["9"]]));
+  const out = await logic("Name,Age\nAsha,9", true);
+  check("b15c csv to excel is a zip", out[0] === 80 && out[1] === 75);
+  const back = await win.TK.tools["excel-to-csv"].logic.parseXlsx(out);
+  check("b15c csv to excel round trip", JSON.stringify(back.sheets[0].rows) === JSON.stringify([["Name", "Age"], ["Asha", 9]]), JSON.stringify(back.sheets[0].rows));
+  check("b15c csv empty throws", (function () { try { logic.parseCsvText(""); return false; } catch (e) { return /No rows/.test(e.message); } })());
+  close(); }
 
 console.log("\n── Per-category render results ──");
 for (const c of catalog.categories) {

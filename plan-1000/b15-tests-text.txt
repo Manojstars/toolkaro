@@ -1,0 +1,63 @@
+{ const { logic, close } = await logicOf("readability-checker");
+  check("b15 syllables known words", logic.countSyllables("hello") === 2 && logic.countSyllables("banana") === 3 && logic.countSyllables("computer") === 3 && logic.countSyllables("table") === 2 && logic.countSyllables("cat") === 1 && logic.countSyllables("beautiful") === 3 && logic.countSyllables("happy") === 2);
+  const r = logic.analyzeText("The cat sat on the mat.");
+  check("b15 readability counts", r.words === 6 && r.sentences === 1 && r.syllables === 6 && r.characters === 17 && r.complexWords === 0, JSON.stringify({ w: r.words, s: r.sentences, sy: r.syllables, c: r.characters }));
+  check("b15 readability flesch", Math.abs(r.fleschReadingEase - 116.15) < 0.11, String(r.fleschReadingEase));
+  check("b15 readability grades", Math.abs(r.grades.fleschKincaid - (-1.45)) < 0.11 && Math.abs(r.grades.gunningFog - 2.4) < 0.11 && Math.abs(r.grades.smog - 3.13) < 0.11, JSON.stringify(r.grades));
+  check("b15 readability cli ari", Math.abs(r.grades.colemanLiau - (-4.07)) < 0.15 && Math.abs(r.grades.ari - (-5.09)) < 0.15, JSON.stringify(r.grades));
+  check("b15 readability times", r.readingTimeSec === 2 && r.speakingTimeSec === 3, r.readingTimeSec + "/" + r.speakingTimeSec);
+  const long = logic.analyzeText("One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive.");
+  check("b15 readability long sentence flagged", long.longSentences.length === 1 && long.longSentences[0].words === 25, JSON.stringify(long.longSentences));
+  check("b15 readability no words throws", (function () { try { logic.analyzeText("123 !!!"); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("font-converter");
+  const U8 = win.Uint8Array;
+  function u16be(v) { return [(v >> 8) & 255, v & 255]; }
+  function u32be(v) { return [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]; }
+  function utf16be(s) { const a = []; for (let i = 0; i < s.length; i++) { a.push((s.charCodeAt(i) >> 8) & 255, s.charCodeAt(i) & 255); } return a; }
+  const recs = [[1, "TestFam"], [2, "Regular"], [4, "TestFam Regular"], [5, "Version 1.000"]];
+  const storage = []; const recHead = [];
+  recs.forEach(function (rc) { const b = utf16be(rc[1]); recHead.push([3, 1, 0x409, rc[0], b.length, storage.length]); for (let i = 0; i < b.length; i++) storage.push(b[i]); });
+  let nameTable = [].concat([0, 0], u16be(recs.length), u16be(6 + recs.length * 12));
+  recHead.forEach(function (rh) { rh.forEach(function (v) { const p = u16be(v); nameTable.push(p[0], p[1]); }); });
+  nameTable = nameTable.concat(storage);
+  const zPayload = []; for (let i = 0; i < 10; i++) zPayload.push(65, 66, 67, 68);
+  const tables = [["head", new Array(54).fill(0)], ["name", nameTable], ["zzzz", zPayload]];
+  let off = 12 + tables.length * 16;
+  const font = [0, 1, 0, 0].concat(u16be(3), [0, 32, 0, 1, 0, 16]);
+  const body = [];
+  tables.forEach(function (tb) {
+    for (let i = 0; i < 4; i++) font.push(tb[0].charCodeAt(i));
+    font.push(0, 0, 0, 0);
+    u32be(off).forEach(function (v) { font.push(v); });
+    u32be(tb[1].length).forEach(function (v) { font.push(v); });
+    for (let i = 0; i < tb[1].length; i++) body.push(tb[1][i]);
+    const pad = (4 - (tb[1].length % 4)) % 4; for (let i = 0; i < pad; i++) body.push(0);
+    off += tb[1].length + pad;
+  });
+  const bytes = new U8(font.concat(body));
+  const info = logic.fontInfo(bytes);
+  check("b15 font info", info.format === "TTF" && info.family === "TestFam" && info.fullName === "TestFam Regular" && info.numTables === 3, JSON.stringify(info));
+  const woff = logic.sfntToWoff(bytes);
+  check("b15 font woff signature", String.fromCharCode(woff[0], woff[1], woff[2], woff[3]) === "wOFF");
+  const winfo = logic.fontInfo(woff);
+  check("b15 font woff info", winfo.format === "WOFF" && winfo.family === "TestFam", JSON.stringify(winfo));
+  const back = logic.woffToSfnt(woff);
+  const parsed = logic.parseSfnt(back);
+  const z = parsed.tables.filter(function (t) { return t.tag === "zzzz"; })[0];
+  check("b15 font round trip payload", JSON.stringify(Array.from(back.slice(z.offset, z.offset + z.length))) === JSON.stringify(zPayload));
+  check("b15 font checksum unit", logic.tableChecksum(new U8([0, 0, 0, 1])) === 1 && logic.tableChecksum(new U8([255, 255, 255, 255])) === 4294967295);
+  check("b15 font garbage throws", (function () { try { logic.fontInfo(new U8([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])); return false; } catch (e) { return /Unrecognised/.test(e.message); } })());
+  close(); }
+{ const { logic, close } = await logicOf("function-graph-plotter");
+  check("b15 plot power", logic.evaluate("x^2", 3) === 9);
+  check("b15 plot callable form", logic("x + 1", 2) === 3);
+  check("b15 plot sin", Math.abs(logic.evaluate("sin(x)", Math.PI / 2) - 1) < 1e-9);
+  check("b15 plot implicit mult", logic.evaluate("2x + 1", 4) === 9 && logic.evaluate("2(x + 1)", 3) === 8 && logic.evaluate("(x + 1)(x - 1)", 3) === 8);
+  check("b15 plot logs", logic.evaluate("log(100)", 0) === 2 && Math.abs(logic.evaluate("ln(e)", 0) - 1) < 1e-12);
+  check("b15 plot unary precedence", logic.evaluate("-x^2", 2) === -4 && logic.evaluate("x^-2", 2) === 0.25 && logic.evaluate("2^3^2", 0) === 512);
+  check("b15 plot funcs", logic.evaluate("sqrt(16)", 0) === 4 && logic.evaluate("abs(-3)", 0) === 3 && logic.evaluate("floor(2.7)", 0) === 2);
+  const segs = logic.sampleSegments("1/x", -1, 1, 100);
+  check("b15 plot discontinuity splits", segs.length === 2, String(segs.length));
+  check("b15 plot bad expr throws", (function () { try { logic.evaluate("sin x", 1); return false; } catch (e) { return true; } })() && (function () { try { logic.evaluate("foo(x)", 1); return false; } catch (e) { return /Unknown name/.test(e.message); } })());
+  close(); }

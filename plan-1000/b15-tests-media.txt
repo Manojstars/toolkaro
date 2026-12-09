@@ -1,0 +1,18 @@
+{ const { logic, close } = await logicOf("vocal-remover");
+  const L = new Float32Array([0.8, 1, -1]), R = new Float32Array([0.8, -1, 1]);
+  const out = logic.removeCenter(L, R, 1);
+  check("b15 vocal centre cancels", out.left[0] === 0 && out.right[0] === 0);
+  check("b15 vocal side signal survives", out.left[1] === 1 && out.left[2] === -1 && out.right[1] === 1, JSON.stringify(Array.from(out.left)));
+  const dry = logic.removeCenter(L, R, 0);
+  check("b15 vocal strength zero is dry", dry.left[1] === 1 && dry.right[1] === -1);
+  check("b15 vocal half blend", logic.removeCenter(new Float32Array([1]), new Float32Array([-1]), 0.5).left[0] === 1);
+  const blob = logic.encodeWav([new Float32Array([0, 0.5, -0.5]), new Float32Array([0, 0.25, -0.25])], 44100);
+  check("b15 wav size and type", blob.size === 44 + 3 * 2 * 2 && blob.type === "audio/wav", blob.size + " " + blob.type);
+  close(); }
+{ const { logic, close } = await logicOf("audio-to-mp3-converter");
+  const pcm = logic.floatTo16(new Float32Array([0.5, -0.5, 2, -2, 0]));
+  check("b15 floatTo16 known values", pcm[0] === 16383 && pcm[1] === -16384 && pcm[2] === 32767 && pcm[3] === -32768 && pcm[4] === 0, JSON.stringify(Array.from(pcm)));
+  const bytes = logic.encodeMp3({ left: new Float32Array(4608), sampleRate: 44100 }, 128);
+  check("b15 mp3 silence byte count", bytes.length === 2089, String(bytes.length));
+  check("b15 mp3 frame sync", bytes[0] === 255 && bytes[1] === 251, bytes[0] + "," + bytes[1]);
+  close(); }

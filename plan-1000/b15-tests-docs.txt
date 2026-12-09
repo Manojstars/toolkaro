@@ -1,0 +1,107 @@
+{ const { logic, win, close } = await logicOf("pdf-to-excel");
+  const items = [
+    { str: "Name", x: 50, y: 700, w: 22 }, { str: "Age", x: 200, y: 700, w: 16 }, { str: "City", x: 350, y: 700, w: 20 },
+    { str: "Asha", x: 50, y: 680, w: 20 }, { str: "9", x: 200, y: 680, w: 5 }, { str: "Pune", x: 350, y: 680, w: 22 },
+    { str: "Ravi", x: 50, y: 660, w: 20 }, { str: "Kumar", x: 78, y: 660, w: 26 }, { str: "12", x: 200, y: 660, w: 10 }, { str: "Delhi", x: 350, y: 660, w: 24 }
+  ];
+  const grid = logic.itemsToGrid(items);
+  check("b15 grid 3 rows x 3 cols", grid.length === 3 && grid.every(function (r) { return r.length === 3; }), JSON.stringify(grid));
+  check("b15 grid header row", JSON.stringify(grid[0]) === JSON.stringify(["Name", "Age", "City"]));
+  check("b15 grid numbers coerced", grid[1][1] === 9 && grid[2][1] === 12, JSON.stringify(grid[1]));
+  check("b15 grid multiword cell joined", grid[2][0] === "Ravi Kumar", grid[2][0]);
+  check("b15 grid callable", logic(items).length === 3);
+  check("b15 grid empty input", JSON.stringify(logic.itemsToGrid([])) === "[]");
+  check("b15 csv quoting", logic.gridToCsv([["a,b", 'say "hi"', 5]]) === '"a,b","say ""hi""",5', logic.gridToCsv([["a,b", 'say "hi"', 5]]));
+  const xl = win.TK.tools["excel-to-pdf"].logic;
+  const bytes = await logic.makeXlsx([{ name: "Page 1", rows: grid }]);
+  check("b15 xlsx is a zip", bytes[0] === 80 && bytes[1] === 75);
+  const book = await xl.parseXlsx(bytes);
+  check("b15 xlsx round trip sheet", book.sheets.length === 1 && book.sheets[0].name === "Page 1", JSON.stringify(book.sheets.map(function (s) { return s.name; })));
+  check("b15 xlsx round trip cells", JSON.stringify(book.sheets[0].rows) === JSON.stringify(grid), JSON.stringify(book.sheets[0].rows));
+  const pdf = await xl.sheetsToPdf(book.sheets, "Test");
+  check("b15 excel-to-pdf header", String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3]) === "%PDF");
+  check("b15 colIndex", xl.colIndex("A") === 0 && xl.colIndex("Z") === 25 && xl.colIndex("AA") === 26);
+  close(); }
+{ const { logic, win, close } = await logicOf("fill-pdf-form");
+  const fixture = await win.eval("(async function () {" +
+    "var PDFLib = window.PDFLib;" +
+    "var doc = await PDFLib.PDFDocument.create();" +
+    "var page = doc.addPage([420, 320]);" +
+    "var form = doc.getForm();" +
+    "var tf = form.createTextField('fullname'); tf.addToPage(page, { x: 20, y: 260, width: 220, height: 22 });" +
+    "var cb = form.createCheckBox('agree'); cb.addToPage(page, { x: 20, y: 225, width: 16, height: 16 });" +
+    "var dd = form.createDropdown('city'); dd.addOptions(['Pune', 'Delhi', 'Jaipur']); dd.addToPage(page, { x: 20, y: 185, width: 140, height: 22 });" +
+    "return await doc.save(); })()");
+  const fields = await logic.listFields(fixture);
+  check("b15 form lists 3 fields", fields.length === 3, JSON.stringify(fields));
+  const byName = {}; fields.forEach(function (f) { byName[f.name] = f; });
+  check("b15 form field types", !!byName.fullname && byName.fullname.type === "text" && byName.agree.type === "checkbox" && byName.city.type === "dropdown", JSON.stringify(fields.map(function (f) { return f.type; })));
+  check("b15 form dropdown options", JSON.stringify(byName.city.options) === JSON.stringify(["Pune", "Delhi", "Jaipur"]));
+  const filled = await logic.fillForm(fixture, { fullname: "Asha Rao", agree: true, city: "Delhi" }, false);
+  const after = await logic.listFields(filled);
+  const a2 = {}; after.forEach(function (f) { a2[f.name] = f; });
+  check("b15 form filled values", a2.fullname.value === "Asha Rao" && a2.agree.value === true && (a2.city.value || []).indexOf("Delhi") !== -1, JSON.stringify(after));
+  const flat = await logic.fillForm(fixture, { fullname: "Asha Rao" }, true);
+  check("b15 form flattened has no fields", (await logic.listFields(flat)).length === 0);
+  check("b15 form unknown field throws", await (async function () { try { await logic.fillForm(fixture, { nope: "x" }, false); return false; } catch (e) { return /no field named/.test(e.message); } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("epub-to-pdf");
+  const containerXml = '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+  const opfXml = '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bid" version="2.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>Test Tales</dc:title><dc:creator>Jane Writer</dc:creator><dc:identifier id="bid">urn:uuid:x</dc:identifier><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="ch1.xhtml" media-type="application/xhtml+xml"/><item id="ch2" href="ch2.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/><itemref idref="ch2"/></spine></package>';
+  const ch1 = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter One</title></head><body><h1>Chapter One</h1><p>Alpha bravo charlie.</p><p>Delta echo.</p></body></html>';
+  const ch2 = '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Chapter Two</title></head><body><h1>Chapter Two</h1><p>Foxtrot golf.</p></body></html>';
+  const bytes = await win.eval("(async function () {" +
+    "var zip = new window.JSZip();" +
+    "zip.file('mimetype', 'application/epub+zip');" +
+    "zip.folder('META-INF').file('container.xml', " + JSON.stringify(containerXml) + ");" +
+    "var o = zip.folder('OEBPS');" +
+    "o.file('content.opf', " + JSON.stringify(opfXml) + ");" +
+    "o.file('ch1.xhtml', " + JSON.stringify(ch1) + ");" +
+    "o.file('ch2.xhtml', " + JSON.stringify(ch2) + ");" +
+    "return await zip.generateAsync({ type: 'uint8array' }); })()");
+  const book = await logic.parseEpub(bytes);
+  check("b15 epub metadata", book.title === "Test Tales" && book.creator === "Jane Writer", JSON.stringify({ t: book.title, c: book.creator }));
+  check("b15 epub chapters in spine order", book.chapters.length === 2 && book.chapters[0].title === "Chapter One" && book.chapters[1].title === "Chapter Two", JSON.stringify(book.chapters.map(function (c) { return c.title; })));
+  check("b15 epub chapter words", book.chapters[0].words === 7 && book.chapters[1].words === 4, JSON.stringify(book.chapters.map(function (c) { return c.words; })));
+  check("b15 epub chapter text", book.chapters[0].text.indexOf("Alpha bravo charlie.") !== -1 && book.chapters[0].text.indexOf("Delta echo.") !== -1);
+  check("b15 epub resolvePath", logic.resolvePath("OEBPS", "ch1.xhtml") === "OEBPS/ch1.xhtml" && logic.resolvePath("OEBPS/sub", "../ch2.xhtml") === "OEBPS/ch2.xhtml");
+  const pdf = await logic.epubToPdf(book);
+  check("b15 epub pdf header", String.fromCharCode(pdf[0], pdf[1], pdf[2], pdf[3]) === "%PDF");
+  check("b15 epub non-epub throws", await (async function () { try { await logic.parseEpub(new win.Uint8Array([80, 75, 3, 4])); return false; } catch (e) { return true; } })());
+  close(); }
+{ const { logic, win, close } = await logicOf("pdf-to-word");
+  const items = [
+    { str: "Hello", x: 50, y: 780, h: 12 }, { str: "ToolKaro", x: 82, y: 780, h: 12 },
+    { str: "Second", x: 50, y: 764, h: 12 }, { str: "line", x: 88, y: 764, h: 12 }, { str: "here", x: 112, y: 764, h: 12 },
+    { str: "New", x: 50, y: 700, h: 12 }, { str: "paragraph", x: 76, y: 700, h: 12 }
+  ];
+  const paras = logic.itemsToParagraphs(items);
+  check("b15 word paras soft-join and break", JSON.stringify(paras) === JSON.stringify(["Hello ToolKaro Second line here", "New paragraph"]), JSON.stringify(paras));
+  check("b15 word callable", logic(items).length === 2);
+  const fixture = await win.eval("(async function () {" +
+    "var P = window.PDFLib;" +
+    "var doc = await P.PDFDocument.create();" +
+    "var font = await doc.embedFont(P.StandardFonts.Helvetica);" +
+    "var p1 = doc.addPage([595, 842]);" +
+    "p1.drawText('Hello ToolKaro', { x: 50, y: 780, size: 12, font: font });" +
+    "p1.drawText('Second line here', { x: 50, y: 764, size: 12, font: font });" +
+    "var p2 = doc.addPage([595, 842]);" +
+    "p2.drawText('Page two text', { x: 50, y: 780, size: 12, font: font });" +
+    "return await doc.save(); })()");
+  win.__b15fixture = fixture;
+  const perPage = await win.eval("(async function () {" +
+    "var doc = await pdfjsLib.getDocument({ data: window.__b15fixture }).promise;" +
+    "var pages = [];" +
+    "for (var i = 1; i <= doc.numPages; i++) { var page = await doc.getPage(i); var tc = await page.getTextContent();" +
+    " pages.push(tc.items.map(function (it) { return { str: it.str, x: it.transform[4], y: it.transform[5], h: it.height }; })); }" +
+    "return pages; })()");
+  const pagesParas = perPage.map(function (its) { return logic.itemsToParagraphs(its); });
+  check("b15 word fixture page 1 text", pagesParas[0].join(" ").indexOf("Hello ToolKaro") !== -1 && pagesParas[0].join(" ").indexOf("Second line here") !== -1, JSON.stringify(pagesParas[0]));
+  check("b15 word fixture page 2 text", pagesParas.length === 2 && pagesParas[1].join(" ").indexOf("Page two text") !== -1, JSON.stringify(pagesParas));
+  const docx = await logic.makeDocx(pagesParas, "");
+  check("b15 word docx is a zip", docx[0] === 80 && docx[1] === 75);
+  win.__b15docx = docx;
+  const xml = await win.eval("(async function () { var z = await window.JSZip.loadAsync(window.__b15docx); return await z.file('word/document.xml').async('string'); })()");
+  check("b15 word docx contains fixture text", xml.indexOf("Hello ToolKaro") !== -1 && xml.indexOf("Page two text") !== -1);
+  check("b15 word docx has page break", xml.indexOf('w:type="page"') !== -1);
+  close(); }

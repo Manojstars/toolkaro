@@ -1,0 +1,22 @@
+{ const { logic, close } = await logicOf("ocr-image-to-text");
+  check("b15 ocr cleanup collapses", logic.cleanOcrText("Hello  \n\n\n\nWorld \f ") === "Hello\n\nWorld", JSON.stringify(logic.cleanOcrText("Hello  \n\n\n\nWorld \f ")));
+  check("b15 ocr callable is cleanup", logic("a\f\nb") === "a\n\nb");
+  check("b15 ocr confidence format", logic.formatConfidence(87.4) === "87%" && logic.formatConfidence(120) === "100%" && logic.formatConfidence("x") === "");
+  close(); }
+{ const { logic, close } = await logicOf("heic-to-jpg");
+  const heic = new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99, 0, 0, 0, 0]);
+  const info = logic.heicInfo(heic, "photo.bin");
+  check("b15 heic brand detected", info.isHeic === true && info.brand === "heic", JSON.stringify(info));
+  check("b15 jpeg not heic", logic.heicInfo(new Uint8Array([255, 216, 255, 224, 0, 16, 74, 70, 73, 70, 0, 1]), "photo.jpg").isHeic === false);
+  check("b15 heic by extension", logic.heicInfo(new Uint8Array(0), "IMG_1.HEIC").isHeic === true);
+  check("b15 heic callable", logic(heic, "x").brand === "heic");
+  close(); }
+{ const { logic, close } = await logicOf("image-to-svg-vectorizer");
+  const data = new Uint8ClampedArray(4 * 2 * 4);
+  for (let y = 0; y < 2; y++) for (let x = 0; x < 4; x++) { const i = (y * 4 + x) * 4; const v = x < 2 ? 0 : 255; data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255; }
+  const svg = logic.traceImageData({ width: 4, height: 2, data: data }, { colors: 2, pathomit: 0, scale: 1 });
+  const stats = logic.svgStats(svg);
+  check("b15 tracer two paths two colours", stats.paths === 2 && stats.colors === 2, JSON.stringify(stats));
+  check("b15 tracer fills present", svg.indexOf("rgb(0,0,0)") !== -1 && svg.indexOf("rgb(255,255,255)") !== -1);
+  check("b15 tracer svg wrapper", svg.indexOf("<svg") === 0 && svg.indexOf('width="4"') !== -1);
+  close(); }
