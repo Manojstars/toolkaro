@@ -20,6 +20,7 @@
   <url><loc>https://manojstars.github.io/toolkaro/category/maths/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/science/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/category/language/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/category/exam/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/merge-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/split-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/rotate-pdf/</loc></url>
@@ -959,4 +960,65 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/countdown-poster-data-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/random-team-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/dice-and-coin-fairness-tester/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/marks-percentage-and-grade-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cgpa-to-percentage-converter/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/sgpa-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/target-marks-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/exam-hall-time-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/answer-sheet-word-budget-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/negative-marking-impact-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/rank-predictor-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cut-off-comparison-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/result-analysis-sheet-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/percentage-aptitude-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/profit-and-loss-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/time-and-work-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/time-speed-distance-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/simple-compound-interest-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/number-series-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/blood-relations-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/direction-sense-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/coding-decoding-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/calendar-aptitude-practice-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/fresher-resume-structure-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/internship-application-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/skills-gap-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/linkedin-headline-maker-fresher/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cover-email-for-internships-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/interview-answer-timer/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/group-discussion-points-organiser/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/aptitude-test-score-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/offer-comparison-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/first-salary-budget-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/upsc-study-hours-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ssc-banking-exam-marks-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/jee-neet-rank-goal-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/gate-score-goal-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cat-percentile-goal-planner/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/state-psc-exam-calendar-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/scholarship-exam-finder-worksheet/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/olympiad-practice-score-tracker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/defence-exam-eligibility-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/teaching-exam-eligibility-checker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/hra-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/gratuity-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/epf-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/nps-returns-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ppf-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ctc-to-inhand-salary-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/electricity-bill-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/concrete-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/tile-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/paint-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/brick-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/carpet-area-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/water-tank-capacity-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/resume-builder/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/cover-letter-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/work-experience-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/text-to-handwriting-maker/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pregnancy-due-date-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ovulation-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/pet-age-calculator/</loc></url>
+  <url><loc>https://manojstars.github.io/toolkaro/tools/ring-size-converter/</loc></url>
 </urlset>

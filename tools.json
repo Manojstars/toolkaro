@@ -101,6 +101,12 @@
    "icon": "🗣️",
    "name": "Language & Writing",
    "slug": "language"
+  },
+  {
+   "slug": "exam",
+   "name": "Exam & Career Prep",
+   "icon": "🎓",
+   "blurb": "Board and entrance exam readiness, results analysis, aptitude practice and the first steps into a career — planners and worksheets with their working shown."
   }
  ],
  "tools": [
@@ -7647,6 +7653,433 @@
    "id": "dice-and-coin-fairness-tester",
    "kw": "dice coin fairness tester chi square goodness of fit observed counts expected critical value degrees of freedom biased die coin significance",
    "name": "Dice and Coin Fairness Tester"
+  },
+  {
+   "cat": "exam",
+   "desc": "One student's result from subject rows (Subject, marks obtained, maximum): total, overall percentage and grade, with every subject's own % shown. The grade scale is user-editable and the bands in force are printed with the result. Unlike the Marks Calculator from Table, which grades a whole class from one CSV on a fixed scale with an every-subject pass rule, this is a single student's marksheet on the scale their board actually uses.",
+   "id": "marks-percentage-and-grade-calculator",
+   "kw": "marks percentage grade calculator marksheet result total percentage grade scale student",
+   "name": "Marks Percentage and Grade Calculator"
+  },
+  {
+   "cat": "exam",
+   "desc": "Converts CGPA to percentage and back with Percentage = CGPA × multiplier. The multiplier is an editable input, defaulting to 9.5 and labelled in the tool as the common CBSE convention — it is a convention, not a universal rule, so boards and universities with a different published factor can be matched exactly. No CGPA converter existed on ToolKaro before this tool.",
+   "id": "cgpa-to-percentage-converter",
+   "kw": "cgpa to percentage converter 9.5 multiplier cbse cgpa percentage conversion",
+   "name": "CGPA to Percentage Converter"
+  },
+  {
+   "cat": "exam",
+   "desc": "Semester GPA from subject rows (Subject, credits, grade point): SGPA = Σ(credit × grade point) ÷ Σcredits, with the substitution shown term by term. Grade points are entered directly per subject because universities map letter grades to points differently, so no letter table is assumed. No SGPA tool existed on ToolKaro before this one.",
+   "id": "sgpa-calculator",
+   "kw": "sgpa calculator semester gpa credits grade point university weighted average",
+   "name": "SGPA Calculator"
+  },
+  {
+   "cat": "exam",
+   "desc": "Given a target overall percentage, the marks already secured and the papers still to write, works out the total marks still needed and the average needed per remaining paper. Gives a clear verdict in all three cases: achievable (with the per-paper number), already secured, or impossible (with the best overall percentage still reachable).",
+   "id": "target-marks-planner",
+   "kw": "target marks planner how many marks needed remaining papers target percentage exam goal",
+   "name": "Target Marks Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Splits total exam minutes across sections in proportion to their marks, after holding back a checking-time reserve you set. Shows minutes per section and the per-question pace for each, so a section running slow is visible during the paper, not after it.",
+   "id": "exam-hall-time-planner",
+   "kw": "exam hall time planner minutes per section per question pace checking time strategy",
+   "name": "Exam Hall Time Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Turns total writing time and your own handwriting speed (words per minute) into a total word count, then splits it across questions by marks share: a word budget and a minute budget per answer, with words-per-mark shown so long answers stay proportional to their marks.",
+   "id": "answer-sheet-word-budget-maker",
+   "kw": "answer sheet word budget words per answer writing speed long answer exam time marks",
+   "name": "Answer Sheet Word Budget Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Score from correct, wrong and unattempted counts with your exam's marks-per-correct and penalty-per-wrong: Score = (correct × marks) − (wrong × penalty), with the working shown. Also shows the score the same paper would have earned if every wrong answer had been left blank, and accuracy on attempted questions — the honest cost of guessing.",
+   "id": "negative-marking-impact-calculator",
+   "kw": "negative marking calculator score penalty wrong answers guessing jee neet ssc impact",
+   "name": "Negative Marking Impact Calculator"
+  },
+  {
+   "cat": "exam",
+   "desc": "Estimates a rank by straight-line interpolation (or extrapolation) between marks–rank data points you paste yourself — last year's list, a mock series, an official notice. The page states plainly that this is an estimate from user-entered data, never a prediction of real cut-offs or merit lists, and shows the two points and the formula behind the number.",
+   "id": "rank-predictor-worksheet",
+   "kw": "rank predictor worksheet estimate marks vs rank interpolation expected rank mock test",
+   "name": "Rank Predictor Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Compares your marks against pasted cut-off rows (category, section or stage) and returns a margin table: Margin = your marks − cut-off, with a Clear or Missed verdict per row and counts of each. A margin of exactly 0 counts as Clear, since cut-offs are qualifying marks.",
+   "id": "cut-off-comparison-worksheet",
+   "kw": "cut off comparison worksheet margin clear missed category section qualifying marks",
+   "name": "Cut-off Comparison Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Class or subject summary from a pasted marks list (Name, marks, with maximum and pass % as inputs): mean, median, highest, lowest, topper, pass count and pass percentage, plus the grade distribution across the standard bands. Deliberately the summary view — the Result Data Percentile Maker already covers per-student percentile and rank reports, which this tool does not repeat.",
+   "id": "result-analysis-sheet-maker",
+   "kw": "result analysis sheet class summary mean topper pass percentage grade distribution teacher",
+   "name": "Result Analysis Sheet Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded competitive-exam percentage practice set (percent-of, what-percent and percentage-change questions mixed SSC/banking style) with a separated answer key showing the formula and substitution for every answer. Enter a seed, question count and difficulty; the same seed reprints the same set. Unlike the school maths percentage labs, which walk through one problem at a time, this drills mixed exam-type questions with an exam-style key.",
+   "id": "percentage-aptitude-practice-maker",
+   "kw": "percentage aptitude practice questions ssc banking quant worksheet with answers seed generator percentage change",
+   "name": "Percentage Aptitude Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded profit-and-loss aptitude practice set — selling price from cost price and percent, profit/loss percent from CP and SP, and cost price back-worked from SP — with a separated answer key giving the formula and substitution for each. Built for competitive-exam quant drill, not a single-transaction calculator: the maths tools price one deal, this maker prints a whole exam-style set with its key.",
+   "id": "profit-and-loss-practice-maker",
+   "kw": "profit and loss practice questions aptitude ssc banking cost price selling price percent worksheet answers",
+   "name": "Profit and Loss Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded time-and-work aptitude practice set — together-time, one-worker-alone and men-days questions — with a separated answer key that solves each by the LCM total-work-units method used in SSC/banking exams. Assumes constant work rates and no one leaving mid-job. Differs from school worksheet makers by drilling mixed exam types with a full worked key from one seed.",
+   "id": "time-and-work-practice-maker",
+   "kw": "time and work practice questions aptitude lcm method men days worksheet with solutions ssc banking",
+   "name": "Time and Work Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded time-speed-distance aptitude practice set covering speed and distance basics, km/h to m/s conversion and the equal-distance average-speed trap, with a separated answer key showing each formula and substitution. Competitive-exam quant drill from a seed, unlike the one-problem physics speed calculators in the science tools.",
+   "id": "time-speed-distance-practice-maker",
+   "kw": "time speed distance practice questions aptitude average speed kmh to ms conversion worksheet answers trains",
+   "name": "Time Speed Distance Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded simple and compound interest aptitude practice set — SI, annually-compounded CI, the 2-year CI-minus-SI difference shortcut and amount questions — with a separated answer key showing the formula and substitution for every answer. Exam drill with a printable key, unlike the finance calculators that work out one deposit at a time.",
+   "id": "simple-compound-interest-practice-maker",
+   "kw": "simple compound interest practice questions aptitude si ci difference formula worksheet with answers ssc banking",
+   "name": "Simple Compound Interest Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded number-series reasoning practice set — arithmetic, geometric, square-based, growing-gap and Fibonacci-style series — where every series is built from a stated rule and the missing term is computed by applying that same rule. The separated answer key names the rule before the term. Differs from sequence calculators that only extend a series you type in: this makes fresh exam-style sets with keys.",
+   "id": "number-series-practice-maker",
+   "kw": "number series practice questions reasoning aptitude missing term arithmetic geometric fibonacci worksheet answers",
+   "name": "Number Series Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded blood-relations reasoning practice set from generated family chains — grandparents, grandchildren, paternal/maternal uncles and aunts, and parents — with a separated answer key that walks the chain link by link to the relation. Uses a fixed relation vocabulary and states relations from the chain, so every answer follows from the given links; competitive-exam reasoning drill, not a family-tree chart tool.",
+   "id": "blood-relations-practice-maker",
+   "kw": "blood relations practice questions reasoning aptitude family chain uncle aunt grandfather worksheet with answers",
+   "name": "Blood Relations Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded direction-sense reasoning practice set: walks with turns that ask either the final distance and direction from the start (built on axis or Pythagorean-triple endpoints so distances come out clean) or the final facing direction. The separated answer key tracks the (x, y) position and each turn step by step. Exam reasoning drill, unlike map or compass tools that show a single heading.",
+   "id": "direction-sense-practice-maker",
+   "kw": "direction sense practice questions reasoning aptitude walks turns distance direction worksheet with answers",
+   "name": "Direction Sense Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded coding-decoding reasoning practice set — letter-shift, opposite-letter (Atbash), letter-position-sum and word-reversal codes — where each question gives an example word and its code and asks for a target word coded by the same rule. The separated answer key states the rule it read from the example before coding the target. Exam reasoning drill, not a cipher encoder for your own text.",
+   "id": "coding-decoding-practice-maker",
+   "kw": "coding decoding practice questions reasoning aptitude letter shift atbash code worksheet with answers ssc",
+   "name": "Coding Decoding Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates a seeded calendar aptitude practice set asking the day of the week for generated dates between 1900 and 2099, with a separated answer key that works each date through Zeller's congruence step by step. Dates are generated from the seed (never a hidden today), so a set reprints exactly. Differs from date calculators that answer one date lookup: this drills the exam odd-days/Zeller skill with a full worked key.",
+   "id": "calendar-aptitude-practice-maker",
+   "kw": "calendar aptitude practice questions day of the week zeller congruence odd days worksheet with answers ssc banking",
+   "name": "Calendar Aptitude Practice Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Plans a fresher resume before you write it: the sections in the right order for a first job, what to write in each and a line target per section, built from your target role, skills and experience level (none, internship or job changes the middle section). A structure plan, not a formatted resume — the Resume Builder makes documents, and the ATS Checker and Resume Bullet Scorer only score text you already have.",
+   "id": "fresher-resume-structure-maker",
+   "kw": "fresher resume structure maker sections order what to write first job cv plan graduate no experience",
+   "name": "Fresher Resume Structure Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Keep every internship application in one sheet: paste rows of Company, Role, Status (Applied, Shortlisted, Interview, Offer, Rejected or Withdrawn) and Date applied, and get the pipeline counted — total, still active, interviews and offers — plus a downloadable CSV of the sheet to keep.",
+   "id": "internship-application-tracker",
+   "kw": "internship application tracker pipeline status applied shortlisted interview offer rejected spreadsheet csv fresher",
+   "name": "Internship Application Tracker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Put the skills a role asks for next to your honest current level (0-5) and the target level: the worksheet sorts the gaps biggest-first and splits your weekly practice hours in proportion to the gap, adjusted so the plan sums exactly to the hours you have, with a CSV of the gap table.",
+   "id": "skills-gap-worksheet",
+   "kw": "skills gap worksheet current level target level practice hours plan weekly sorted fresher job readiness",
+   "name": "Skills Gap Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Generates four LinkedIn headline TEXT options for a fresher from your target role, top skills and goal, each checked against LinkedIn's 220-character limit. Unlike the LinkedIn Text Formatter (styles post text) and the LinkedIn banner and post-image tools (pictures), this writes the headline itself.",
+   "id": "linkedin-headline-maker-fresher",
+   "kw": "linkedin headline maker fresher aspiring role skills goal open to work internships profile text generator",
+   "name": "LinkedIn Headline Maker (Fresher)"
+  },
+  {
+   "cat": "exam",
+   "desc": "Writes the short email you actually send with an internship application — a subject line (Application for <role> Internship — <your name>) and a tight body naming the role, the company and your strongest skills, with the word count shown. An email, not a formal cover-letter document, and a maker rather than the Cover Letter Audit checker.",
+   "id": "cover-email-for-internships-maker",
+   "kw": "cover email internships maker application email subject line body fresher internship apply draft",
+   "name": "Cover Email for Internships Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Turns your expected interview questions, each with a target length in seconds, into a timed answer plan: a cumulative start-end window for every answer and the total run time, so a mock interview fits the slot you have. Deterministic timing maths only — the plan is the deliverable, not a live countdown.",
+   "id": "interview-answer-timer",
+   "kw": "interview answer timer timed plan questions target seconds mock interview practice windows total run time fresher",
+   "name": "Interview Answer Timer"
+  },
+  {
+   "cat": "exam",
+   "desc": "Type the points you have collected for a group discussion topic, each tagged For, Against or Neutral, and get one organised sheet back — grouped by stance in your order, with counts per side and an empty side flagged — as copyable text plus a CSV.",
+   "id": "group-discussion-points-organiser",
+   "kw": "group discussion points organiser gd topic for against neutral stance sheet preparation campus placement",
+   "name": "Group Discussion Points Organiser"
+  },
+  {
+   "cat": "exam",
+   "desc": "Log each aptitude mock (Test name, Score, Max score) in the order you took them and get every test as a percent so different max marks compare fairly, your average percent, your best test, and the first-to-latest trend in points, with a CSV download of the sheet.",
+   "id": "aptitude-test-score-tracker",
+   "kw": "aptitude test score tracker mock test percent average best trend placement preparation csv log",
+   "name": "Aptitude Test Score Tracker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Compare two or three job offers side by side from their CTC breakup (CTC, fixed %, joining bonus) plus your own 1-10 non-money score: fixed vs variable pay, PF and a monthly in-hand estimate per offer and first-year cash. Assumptions are printed with the result — basic = 40% of fixed, PF = 12% of basic, professional tax ₹200/month, variable excluded from in-hand, income tax not deducted.",
+   "id": "offer-comparison-worksheet",
+   "kw": "offer comparison worksheet ctc breakup fixed variable joining bonus in hand estimate non money score fresher jobs",
+   "name": "Offer Comparison Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Split a first monthly take-home salary across adult expense heads — rent and utilities, food, transport, family support, savings and investments, fun — by percentages that must total 100, with the heads summing exactly to the salary, plus an emergency-fund goal line: the monthly amount the target needs and how long the savings head alone would take. Unlike the Pocket Money Budget Planner, which splits a student allowance with a per-day limit.",
+   "id": "first-salary-budget-planner",
+   "kw": "first salary budget planner take home rent food transport family support savings investments emergency fund monthly split",
+   "name": "First Salary Budget Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Splits your weekly study hours across the subjects and phases you list (Prelims, Mains, optional, revision) by your own weights, with the last row absorbing rounding so the plan sums exactly to your weekly total. No prescribed UPSC split is assumed, unlike a generic timetable maker.",
+   "id": "upsc-study-hours-planner",
+   "kw": "upsc ias study hours planner weekly timetable prelims mains optional revision subject split",
+   "name": "UPSC Study Hours Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Works backwards from your target score: splits it across sections by your weights, then uses your entered accuracy and negative marking per section to show expected marks per attempt and attempts needed. Differs from the negative-marking calculator, which only scores a finished paper.",
+   "id": "ssc-banking-exam-marks-planner",
+   "kw": "ssc bank exam marks planner target score attempts accuracy negative marking reasoning quant english",
+   "name": "SSC and Banking Exam Marks Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Estimates marks to aim for from a target rank by interpolating ONLY the rank-vs-marks points you paste (your past-year table or mock results), clearly labelled an estimate from your data, not a cut-off prediction. No real rank table is hard-coded; differs from the rank predictor worksheet, which analyses a result you already have.",
+   "id": "jee-neet-rank-goal-planner",
+   "kw": "jee neet rank goal planner target rank marks needed interpolation mock past year",
+   "name": "JEE and NEET Rank Goal Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Explains in plain words how GATE normalises marks across sessions into a score out of 1000, then interpolates the marks to aim for in your paper from a target score using only marks-vs-score points you enter. No real normalisation data or PSU cut-off is hard-coded or predicted.",
+   "id": "gate-score-goal-worksheet",
+   "kw": "gate score goal worksheet normalised score marks target 1000 multi session",
+   "name": "GATE Score Goal Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Converts a target percentile into a target score by interpolating only the score-vs-percentile points you paste from your mock provider or a table you checked, labelled an estimate from your data. No CAT score table or institute cut-off is hard-coded, unlike a generic percentile calculator.",
+   "id": "cat-percentile-goal-planner",
+   "kw": "cat percentile goal planner target score varc dilr qa mock percentile conversion",
+   "name": "CAT Percentile Goal Planner"
+  },
+  {
+   "cat": "exam",
+   "desc": "Turns the exam milestones and explicit dates you enter (notification, deadline, prelims, mains, your own revision deadlines) into a month-by-month preparation calendar with days and weeks counted from your start date. It never assumes an exam date for you.",
+   "id": "state-psc-exam-calendar-maker",
+   "kw": "state psc exam calendar maker prelims mains milestones preparation schedule dates",
+   "name": "State PSC Exam Calendar Maker"
+  },
+  {
+   "cat": "exam",
+   "desc": "A structured shortlist sheet: you enter scholarship exams you found with their age and qualification criteria plus your own profile, and it flags matches and sorts by deadline. It is a worksheet, not a search engine — no scholarship list or criteria are hard-coded; differs from the scholarship amount planner, which works out money gaps.",
+   "id": "scholarship-exam-finder-worksheet",
+   "kw": "scholarship exam finder worksheet shortlist eligibility deadline match criteria",
+   "name": "Scholarship Exam Finder Worksheet"
+  },
+  {
+   "cat": "exam",
+   "desc": "Logs practice test rows (test, subject, score, max) and returns totals, per-subject average percentages, best subject, a first-half vs second-half trend and a CSV. Enter tests oldest first; differs from generic score trackers by grouping and trending by subject.",
+   "id": "olympiad-practice-score-tracker",
+   "kw": "olympiad practice score tracker maths science mock average best subject trend csv",
+   "name": "Olympiad Practice Score Tracker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Checks age (computed exactly from DOB on your entered reference date), qualification level and attempts together against user-editable criteria rows per entry, with clearly labelled example presets to verify against the official notification. Differs from the generic age-for-exam checker, which tests age alone for one exam.",
+   "id": "defence-exam-eligibility-checker",
+   "kw": "defence exam eligibility checker age dob qualification attempts nda cds afcat entry notification",
+   "name": "Defence Exam Eligibility Checker"
+  },
+  {
+   "cat": "exam",
+   "desc": "Checks age (computed exactly from DOB on your entered reference date), qualification level and attempts together against user-editable criteria rows per teaching post, with clearly labelled example presets to verify against the official notification. Differs from the generic age-for-exam checker, which tests age alone for one exam.",
+   "id": "teaching-exam-eligibility-checker",
+   "kw": "teaching exam eligibility checker ctet stet teacher age qualification attempts post notification",
+   "name": "Teaching Exam Eligibility Checker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Works out your HRA exemption with the Section 10(13A) least-of-three test — actual HRA received, rent paid minus 10% of salary (Basic + DA), and 50% of salary for metro / 40% for non-metro (a toggle you set) — from monthly figures, showing all three amounts, which one binds, the annual exemption and the taxable HRA. Unlike the CTC to In-Hand tool, this is only the exemption test; the CTC tool does not model it.",
+   "id": "hra-calculator",
+   "kw": "hra calculator house rent allowance exemption 10(13A) metro 50 percent non metro 40 percent rent paid basic da taxable hra india salary",
+   "name": "HRA Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Computes gratuity as 15/26 × last-drawn monthly salary (Basic + DA) × completed years, with the rounding rule shown in the result — a part year of more than 6 months counts as a full year — and the 4 years 8 months eligibility rule checked against your service. The ₹20 lakh statutory ceiling is an editable input applied only to a separate payable figure, never silently to the formula result.",
+   "id": "gratuity-calculator",
+   "kw": "gratuity calculator payment of gratuity act 15/26 last drawn salary basic da completed years eligibility 4 years 8 months 20 lakh ceiling india",
+   "name": "Gratuity Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Splits monthly EPF on your Basic + DA: your 12%, and the employer's 12% divided into EPS pension 8.33% and EPF 3.67%-style remainder. The wage ceiling is an editable input (default ₹15,000/month, labelled as the current statutory ceiling) with a toggle to contribute on the ceiling wage or the full wage; EPS is always figured on the ceiling wage. Shows monthly and annual figures with the substitution for each line.",
+   "id": "epf-calculator",
+   "kw": "epf calculator provident fund eps 8.33 12 percent wage ceiling 15000 employer employee contribution pension india basic da",
+   "name": "EPF Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Projects an NPS corpus at 60 from a monthly contribution starting at your current age, using an expected return you edit (default 10%, labelled an assumption, not a promise — NPS is market-linked). Then applies the exit rule that at least 40% must buy an annuity, with an editable annuity rate (default 7%, labelled an assumption), to estimate the lump sum and the monthly pension. Every figure is labelled a projection.",
+   "id": "nps-returns-calculator",
+   "kw": "nps returns calculator national pension system corpus at 60 annuity 40 percent lump sum monthly pension projection assumption india retirement",
+   "name": "NPS Returns Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Year-by-year PPF table for a fixed yearly deposit over 15 years (extendable) with an editable interest rate — default 7.1%, labelled as set by the Government quarterly and only the long-running recent rate. Convention stated on the page: deposit at the start of each year, interest compounded annually — a close simplification of the real monthly lowest-balance method, declared honestly rather than hidden.",
+   "id": "ppf-calculator",
+   "kw": "ppf calculator public provident fund 7.1 percent interest 15 years year by year table maturity deposit india small savings",
+   "name": "PPF Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Turns an annual CTC into an itemised in-hand estimate: basic as an editable % of CTC (default 50 in the worked example; 40 is equally common), HRA as an editable % of basic, employer PF shown inside CTC, employee PF, professional tax as an editable monthly input (labelled varies by state), and income tax from an editable slab table whose defaults are labelled EXAMPLE ONLY in the shape of the new-regime FY 2024-25 structure — not presented as current law. Every component is marked an estimate.",
+   "id": "ctc-to-inhand-salary-calculator",
+   "kw": "ctc to inhand salary calculator cost to company breakup basic hra pf professional tax income tax slab estimate monthly take home india",
+   "name": "CTC to In-Hand Salary Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Works out a whole electricity bill from total meter units on a telescopic slab tariff you can edit (From units, To units, ₹ per unit), plus a fixed charge and a duty/tax % on the energy charge, with the units filling each slab shown row by row. Default slabs are a labelled example tariff. This is NOT the Electricity Cost Calculator, which prices one appliance from watts and hours at a single flat rate — different inputs and different maths.",
+   "id": "electricity-bill-calculator",
+   "kw": "electricity bill calculator meter units slab tariff telescopic fixed charge duty tax discom bill kwh india editable slabs",
+   "name": "Electricity Bill Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Estimates concrete materials for a rectangular slab or footing: wet volume, dry volume (wet × 1.54, stated), then cement bags (50 kg bags via cement density 1440 kg/m³, both stated), sand and aggregate in cft and m³ for M15 1:2:4, M20 1:1.5:3, M25 1:1:2 or a custom mix, with the formula and substitution shown. The unit/area converters only convert single values; this works out buying quantities for a pour.",
+   "id": "concrete-calculator",
+   "kw": "concrete calculator, cement bags calculator, slab concrete, footing concrete, M20 mix, M15, M25, dry volume 1.54, sand aggregate cft, RCC slab material",
+   "name": "Concrete Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Counts real floor/wall tiles to buy: total area (rooms added together) ÷ tile area (tile size in ft, inches or cm), plus an editable wastage % (default 10), an optional skirting run, counts always rounded UP, and boxes from tiles-per-box. The Pattern Tile Maker only draws a decorative tile design; this estimates purchase quantities. The area converter changes units but never counts tiles.",
+   "id": "tile-calculator",
+   "kw": "tile calculator, tiles needed, floor tiles, wall tiles, tiles per box, skirting tiles, wastage, 2x2 tiles, ceramic tiles quantity",
+   "name": "Tile Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Works out primer and paint litres from room length, width and wall height, minus doors and windows (counts × editable standard sizes, 21 and 12 sq ft) and any other deductions, with coats and editable coverage per litre (defaults 110 paint / 100 primer, labelled typical 100–120 sq ft/L). Gives exact litres plus whole-litre buy figures; rounding to brand can sizes is skipped and the page says so.",
+   "id": "paint-calculator",
+   "kw": "paint calculator, paint litres, primer calculator, wall paint quantity, room painting, coverage sq ft per litre, how much paint",
+   "name": "Paint Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Counts bricks for a wall using effective brick volume with a 10 mm mortar joint (Indian modular 190×90×90 mm → 200×100×100 mm, or standard 9-inch 230×110×70 mm → 240×120×80 mm, sizes stated), plus a mortar estimate (wet mortar ≈ 30% of wall volume, dry × 1.33, factors stated) split into cement bags (50 kg, 1440 kg/m³) and sand. No existing tool estimates masonry quantities.",
+   "id": "brick-calculator",
+   "kw": "brick calculator, bricks per cubic metre, brick wall, mortar calculator, modular brick, 9 inch brick, cement bags for brickwork",
+   "name": "Brick Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Converts between carpet area, built-up area and super built-up area the Indian way: super built-up = carpet × (1 + loading %), and carpet ↔ built-up through an editable RERA-style wall deduction % (default 20), with all three measures defined in plain words. The Area Converter only swaps sq ft and sq m; it knows nothing about loading or wall deductions.",
+   "id": "carpet-area-calculator",
+   "kw": "carpet area calculator, built up area, super built up area, RERA carpet area, loading percentage, flat area conversion",
+   "name": "Carpet Area Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Capacity of a rectangular or cylindrical water tank in litres from its dimensions in ft, m or inches (1 m³ = 1000 L, 1 ft³ ≈ 28.317 L, stated), plus optional days of supply from people × litres per person per day (default 135 L, labelled the CPWD norm, editable). The Unit Converter converts a volume you already know; this sizes a tank and how long it lasts.",
+   "id": "water-tank-capacity-calculator",
+   "kw": "water tank capacity calculator, tank litres, sintex tank size, overhead tank, cylindrical tank volume, days of water supply, 1000 litre tank dimensions",
+   "name": "Water Tank Capacity Calculator"
+  },
+  {
+   "cat": "career",
+   "desc": "Build a real resume from form fields — name, contact line, summary, experience, education, skills and project rows — with a formatted preview and a downloadable text PDF (PDF-lib, standard fonts) in one clean single-column template, planned at 88 characters per line and 46 lines per page with the page estimate shown. Unlike the Fresher Resume Structure Maker, which only plans section order, this typesets your finished content into an actual document.",
+   "id": "resume-builder",
+   "kw": "resume builder cv maker pdf download resume template job application curriculum vitae",
+   "name": "Resume Builder"
+  },
+  {
+   "cat": "career",
+   "desc": "Writes a complete formal cover letter — sender block, an explicitly entered date, salutation, three body paragraphs built from your role, company and three skills or achievements, and a sign-off — with copy and download. Unlike Cover Letter Audit, which only checks a letter you already wrote, and the short internship cover email maker, this produces the full formal letter itself.",
+   "id": "cover-letter-maker",
+   "kw": "cover letter maker generator formal job application letter hiring manager write",
+   "name": "Cover Letter Maker"
+  },
+  {
+   "cat": "career",
+   "desc": "Adds up total work experience from multiple job stints with explicit start and end dates, merging overlapping or touching stints before totalling so two jobs held at once never double-count, and lists the gaps between jobs. Unlike a plain date-difference calculator, it handles a whole career of stints, overlaps and gaps in one pass.",
+   "id": "work-experience-calculator",
+   "kw": "work experience calculator total years of experience job stints gaps overlap career",
+   "name": "Work Experience Calculator"
+  },
+  {
+   "cat": "study",
+   "desc": "Renders your own typed text as handwriting-style notebook pages — ruled lines, a red margin and slight seeded per-line tilt and wobble — downloadable as a PNG per page, using the cursive fonts already on your device (Segoe Script, Bradley Hand, Comic Sans MS, cursive fallback; no font file is bundled, so the look varies by device). Unlike the Handwriting Practice Sheet Maker, which makes blank trace sheets, this writes out your actual text.",
+   "id": "text-to-handwriting-maker",
+   "kw": "text to handwriting converter handwritten notes maker typed text handwriting png assignment",
+   "name": "Text to Handwriting Maker"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Estimates a due date from the first day of the last period using Naegele's rule (LMP + 280 days, also shown as +7 days, −3 months, +1 year), with gestational age on an explicitly chosen date and the trimester boundary dates. An estimate only, not medical advice — a dating scan and your clinician override it.",
+   "id": "pregnancy-due-date-calculator",
+   "kw": "pregnancy due date calculator edd naegele lmp gestational age trimester expected delivery",
+   "name": "Pregnancy Due Date Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Estimates the ovulation day from the last period date and cycle length using the stated rule ovulation = next period − 14 days, with the fertile window (5 days before to 1 day after) and the next three period dates. An estimate only — real cycles vary and it must not be relied on alone for conception or contraception.",
+   "id": "ovulation-calculator",
+   "kw": "ovulation calculator fertile window fertility cycle tracker period conception estimate",
+   "name": "Ovulation Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Converts a dog's or cat's age to rough human years with the commonly published convention — year 1 ≈ 15 human years, year 2 adds ≈ 9, later years add ≈ 5 for a medium dog (4 small, 6 large) and ≈ 4 for a cat — instead of the discredited multiply-by-7 rule. A rough convention for curiosity, not veterinary fact.",
+   "id": "pet-age-calculator",
+   "kw": "pet age calculator dog years cat years human years puppy kitten age conversion",
+   "name": "Pet Age Calculator"
+  },
+  {
+   "cat": "utilities",
+   "desc": "Converts between India, US, UK, EU, inside diameter mm and circumference mm through a single mm-based table for US 3–15 half sizes (circumference = π × diameter, EU = circumference in mm, India ≈ circumference − 40), matching every input to the nearest table row instead of the unreliable India ≈ US + 8.5 shortcut.",
+   "id": "ring-size-converter",
+   "kw": "ring size converter india us uk eu diameter circumference mm chart finger size",
+   "name": "Ring Size Converter"
   }
  ]
 }
