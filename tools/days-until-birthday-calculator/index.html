@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Days Until Birthday Calculator — Free, Private, No Upload | ToolKaro</title>
+<meta name="description" content="Count the days from a date you choose to the next birthday, with the next birthday's date, day of the week and the age being turned. It never silently uses today — the count runs from the as-of date you enter. Leap-day birthdays are observed on 28 February in non-leap years. Free on ToolKaro: runs 100% in your browser, no signup, no watermark, no daily limit.">
+<link rel="manifest" href="../../manifest.webmanifest">
+<meta name="theme-color" content="#FF5C38">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../styles.css">
+</head>
+<body class="tool">
+<header class="topbar">
+  <a class="brand" href="../../" aria-label="ToolKaro home">
+    <span class="brand-mark">TK</span>
+    <span class="brand-name" id="brandName">ToolKaro</span>
+  </a>
+  <button class="search-trigger" id="searchTrigger" type="button">
+    <span>Search 939 tools…</span>
+    <kbd>Ctrl K</kbd>
+  </button>
+  <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
+</header>
+<main>
+
+<nav class="crumbs"><a href="../../">Home</a> › <a href="../../category/utilities/">Utilities &amp; Calculators</a> › Days Until Birthday Calculator</nav>
+<h1>Days Until Birthday Calculator</h1>
+<p class="tool-desc">Count the days from a date you choose to the next birthday, with the next birthday's date, day of the week and the age being turned. It never silently uses today — the count runs from the as-of date you enter. Leap-day birthdays are observed on 28 February in non-leap years.</p>
+<div class="tool-shell"><div id="toolRoot" data-tool="days-until-birthday-calculator"></div></div>
+<p class="privacy-note">🔒 <strong>Private by design:</strong> this tool runs entirely in your browser using local web APIs. Your files and text are never uploaded — you can verify in your browser's Network tab, or disconnect from the internet and it will still work.</p>
+<section class="related"><h2>More utilities &amp; calculators</h2><div class="tool-grid">
+<a class="tool-card" href="../../tools/age-calculator/"><strong>Age Calculator</strong><span>Work out your exact age in years, months and days from a birth date.</span></a>
+<a class="tool-card" href="../../tools/emi-calculator/"><strong>EMI Calculator</strong><span>Calculate loan EMI, total interest and total payment for any loan.</span></a>
+<a class="tool-card" href="../../tools/gst-calculator/"><strong>GST Calculator</strong><span>Add or remove GST at 5, 12, 18 or 28 percent, with CGST/SGST split.</span></a>
+<a class="tool-card" href="../../tools/percentage-calculator/"><strong>Percentage Calculator</strong><span>Find percentages, percentage of a number, and percentage change.</span></a>
+<a class="tool-card" href="../../tools/bmi-calculator/"><strong>BMI Calculator</strong><span>Calculate your Body Mass Index and see which category you fall into.</span></a>
+<a class="tool-card" href="../../tools/unit-converter/"><strong>Unit Converter</strong><span>Convert length, weight, temperature, area, volume, speed and data units.</span></a>
+</div></section>
+</main>
+<footer class="footer">
+  <p><strong id="brandNameFoot">ToolKaro</strong> — free tools that respect your privacy. Every tool runs 100% in your browser: no uploads, no servers, no signup, no watermarks, no daily limits. Works offline after the first load. <a href="../../about/">How it works</a> · <a href="../../directory/">All tools A–Z</a></p>
+</footer>
+<div class="palette-backdrop" id="paletteBackdrop" hidden>
+  <div class="palette" role="dialog" aria-modal="true" aria-label="Search tools">
+    <input id="paletteInput" type="text" placeholder="Type a tool name… try “merge”, “emi”, “json”" autocomplete="off">
+    <div class="palette-list" id="paletteList"></div>
+    <div class="palette-hint">↑ ↓ to navigate · Enter to open · Esc to close</div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script src="../../vendor/pdf-lib.min.js"></script>
+<script src="../../vendor/pdf.min.js"></script>
+<script src="../../vendor/jszip.min.js"></script>
+<script src="../../vendor/qrcode.min.js"></script>
+<script src="../../js/config.js"></script>
+<script src="../../js/core.js"></script>
+<script src="../../js/catalog.js"></script>
+<script src="../../js/tools-text.js"></script>
+<script src="../../js/tools-dev.js"></script>
+<script src="../../js/tools-pdf.js"></script>
+<script src="../../js/tools-image.js"></script>
+<script src="../../js/tools-design.js"></script>
+<script src="../../js/tools-calc.js"></script>
+<script src="../../js/tools-business.js"></script>
+<script src="../../js/tools-misc.js"></script>
+<script src="../../js/tools-batch2.js"></script>
+<script src="../../js/tools-b3-imga.js"></script>
+<script src="../../js/tools-b3-imgb.js"></script>
+<script src="../../js/tools-b3-pdf.js"></script>
+<script src="../../js/tools-b3-data.js"></script>
+<script src="../../js/tools-b3-dev.js"></script>
+<script src="../../js/tools-b3-util.js"></script>
+<script src="../../js/tools-b4-design.js"></script>
+<script src="../../js/tools-b4-security.js"></script>
+<script src="../../js/tools-b4-audio.js"></script>
+<script src="../../js/tools-b4-video.js"></script>
+<script src="../../js/tools-b4-social.js"></script>
+<script src="../../js/tools-b5-dsp.js"></script>
+<script src="../../js/tools-b5-pdf.js"></script>
+<script src="../../js/tools-b5-dev.js"></script>
+<script src="../../js/tools-b6-study.js"></script>
+<script src="../../js/tools-b6-flashcards.js"></script>
+<script src="../../js/tools-b6-notes.js"></script>
+<script src="../../js/tools-b6-citations.js"></script>
+<script src="../../js/tools-b6-reading.js"></script>
+<script src="../../js/tools-b6-classroom.js"></script>
+<script src="../../js/tools-b7-algebra.js"></script>
+<script src="../../js/tools-b7-geometry.js"></script>
+<script src="../../js/tools-b7-trig.js"></script>
+<script src="../../js/tools-b7-number.js"></script>
+<script src="../../js/tools-b7-fractions.js"></script>
+<script src="../../js/tools-b7-stats.js"></script>
+<script src="../../js/tools-b7-matrices.js"></script>
+<script src="../../js/tools-b8-mechanics.js"></script>
+<script src="../../js/tools-b8-electricity.js"></script>
+<script src="../../js/tools-b8-chemistry.js"></script>
+<script src="../../js/tools-b8-reactions.js"></script>
+<script src="../../js/tools-b8-biology.js"></script>
+<script src="../../js/tools-b8-units.js"></script>
+<script src="../../js/tools-b9-numbers.js"></script>
+<script src="../../js/tools-b9-dsa.js"></script>
+<script src="../../js/tools-b9-web.js"></script>
+<script src="../../js/tools-b9-nets.js"></script>
+<script src="../../js/tools-b9-codeutils.js"></script>
+<script src="../../js/tools-b10-writing.js"></script>
+<script src="../../js/tools-b10-vocab.js"></script>
+<script src="../../js/tools-b10-learning.js"></script>
+<script src="../../js/tools-b10-scripts.js"></script>
+<script src="../../js/tools-b10-speech.js"></script>
+<script src="../../js/tools-b11-image.js"></script>
+<script src="../../js/tools-b11-cards.js"></script>
+<script src="../../js/tools-b11-media.js"></script>
+<script src="../../js/tools-b11-charts.js"></script>
+<script src="../../js/tools-b11-design.js"></script>
+<script src="../../js/tools-b12-pdf.js"></script>
+<script src="../../js/tools-b12-data.js"></script>
+<script src="../../js/tools-b12-files.js"></script>
+<script src="../../js/tools-b12-tables.js"></script>
+<script src="../../js/tools-b13-money.js"></script>
+<script src="../../js/tools-b13-travel.js"></script>
+<script src="../../js/tools-b13-food.js"></script>
+<script src="../../js/tools-b13-time.js"></script>
+<script src="../../js/app.js"></script>
+</body>
+</html>
