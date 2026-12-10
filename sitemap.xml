@@ -77,7 +77,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/password-strength/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/file-encryption/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/zip-creator/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/zip-extractor/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/file-inspector/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/audio-trimmer/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/video-frame/</loc></url>
@@ -220,7 +219,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/stopwatch/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/countdown-timer/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/world-clock/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/pixelate-image/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/image-dimensions/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-to-text/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/text-to-pdf/</loc></url>
@@ -245,8 +243,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/path-case-converter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/title-case-converter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/sentence-case-converter/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/uppercase-converter/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/lowercase-converter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/fancy-bold-text/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/fancy-italic-text/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/cursive-text-generator/</loc></url>
@@ -295,12 +291,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/proforma-invoice-generator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/credit-note-generator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/regex-patterns-library/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/base64-encoder/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/base64-decoder/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/url-encoder-tool/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/url-decoder-tool/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/html-encoder-tool/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/html-decoder-tool/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/unix-timestamp-tool/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/yaml-formatter-tool/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/user-agent-inspector/</loc></url>
@@ -334,7 +324,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/ip-address-converter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/code-to-image-tool/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/markdown-editor-tool/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/markdown-preview-tool/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/ai-token-counter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/ai-prompt-cleaner/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/env-validator-tool/</loc></url>
@@ -383,7 +372,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/solarize-image/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/color-blindness-simulator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/image-viewer/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/image-flipper/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/image-border-frame/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/rounded-corners-image/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/circle-crop/</loc></url>
@@ -445,15 +433,12 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-structure-inspector/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-page-counter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-page-size-orientation/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-version-checker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-font-inspector/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-attachment-extractor/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-color-space-inspector/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/markdown-to-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/html-to-pdf/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-word-counter/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-to-html/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-presentation-mode/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-to-webp/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-to-jpg/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/pdf-to-png/</loc></url>
@@ -504,7 +489,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/css-blob-generator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/css-noise-generator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/css-clamp-generator/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/responsive-font-calculator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/color-blindness-checker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/css-background-generator/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/mesh-gradient-generator/</loc></url>
@@ -915,7 +899,6 @@
   <url><loc>https://manojstars.github.io/toolkaro/tools/zip-submission-pack-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/file-format-guide-finder/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/document-word-goal-tracker/</loc></url>
-  <url><loc>https://manojstars.github.io/toolkaro/tools/viva-file-contents-maker/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/marks-calculator-from-table/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/grade-point-average-from-table/</loc></url>
   <url><loc>https://manojstars.github.io/toolkaro/tools/table-transpose-tool/</loc></url>
