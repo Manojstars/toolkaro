@@ -12,6 +12,7 @@
     delimiter = delimiter || ",";
     var rows = [], row = [], field = "", inQuotes = false, i, c;
     var src = String(text == null ? "" : text);
+    if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
     function endField() { row.push(field); field = ""; }
     function endRow() { endField(); rows.push(row); row = []; }
     for (i = 0; i < src.length; i++) {
@@ -180,7 +181,7 @@
     var rawHeaders = rows[0].map(function (h) { return String(h).trim(); });
     var headers = rawHeaders.map(snakeCase);
     // Keep duplicate normalised headers readable: name, name_2, …
-    var seenH = {};
+    var seenH = Object.create(null);
     headers = headers.map(function (h) {
       if (seenH[h]) { seenH[h]++; return h + "_" + seenH[h]; }
       seenH[h] = 1; return h;
@@ -200,7 +201,7 @@
 
     var body = rows.slice(1);
     var rowsIn = body.length, blankRowsRemoved = 0, duplicatesRemoved = 0, yesNoConverted = 0, likertConverted = 0;
-    var seenIds = {}, outRows = [];
+    var seenIds = Object.create(null), outRows = [];
     body.forEach(function (r) {
       var cells = headers.map(function (_, i) { return String(r[i] == null ? "" : r[i]).trim(); });
       if (cells.every(function (c) { return c === ""; })) { blankRowsRemoved++; return; }
@@ -549,7 +550,15 @@
     // A CSV with several columns: use the first column. Otherwise one item per line.
     var firstLine = src.split(/\r?\n/).filter(function (l) { return l.trim(); })[0] || "";
     if (firstLine.indexOf(",") >= 0 || firstLine.indexOf("\t") >= 0 || firstLine.indexOf(";") >= 0) {
-      return parseCSV(src, detectDelimiter(src)).map(function (r) { return String(r[0] == null ? "" : r[0]).trim(); }).filter(function (s) { return s !== ""; });
+      var rows = parseCSV(src, detectDelimiter(src));
+      // Skip a header row: its first cell is a plain word (Roll, ID, Name…)
+      // while the data cells below it look like IDs or numbers.
+      if (rows.length > 1) {
+        var h = String(rows[0][0] == null ? "" : rows[0][0]).trim();
+        var dataLike = rows.slice(1).filter(function (r) { var v = String(r[0] == null ? "" : r[0]).trim(); return v !== "" && (/\d/.test(v) || v.length <= 3); }).length;
+        if (/^[A-Za-z][A-Za-z .]*$/.test(h) && dataLike >= Math.ceil((rows.length - 1) / 2)) rows = rows.slice(1);
+      }
+      return rows.map(function (r) { return String(r[0] == null ? "" : r[0]).trim(); }).filter(function (x) { return x !== ""; });
     }
     return src.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(function (s) { return s !== ""; });
   }
@@ -591,9 +600,9 @@
     if (!isFinite(padding) || Math.floor(padding) !== padding || padding < 0 || padding > 12) throw new Error("Padding must be a whole number between 0 and 12 (0 means numbers like 7, 8, 9 with no leading zeros).");
     var rolls = [];
     for (var i = 0; i < count; i++) {
-      var n = String(start + i);
+      var v = start + i, sign = v < 0 ? "-" : "", n = String(Math.abs(v));
       if (padding > 0) { while (n.length < padding) n = "0" + n; }
-      rolls.push(prefix + n + suffix);
+      rolls.push(prefix + sign + n + suffix);
     }
     return { rolls: rolls, csv: rolls.join("\n") };
   }
@@ -656,10 +665,10 @@
           issues.push("Row " + (ri + 2) + " (" + (cells[nameIdx] || cells[rollIdx]) + "): \"" + raw + "\" under " + headers[ci] + " is not P, A or L — left as typed and not counted.");
         }
       });
-      var percent = sessions ? cleanNum(present / sessions * 100) : 0;
+      var percent = sessions ? cleanNum(present / sessions * 100) : null;
       var st = { roll: cells[rollIdx], name: cells[nameIdx], sessions: sessions, present: present, percent: percent };
       students.push(st);
-      return cells.concat([String(sessions), fmtNum(present), fmtNum(percent)]);
+      return cells.concat([String(sessions), fmtNum(present), percent === null ? "" : fmtNum(percent)]);
     });
     var outHeaders = headers.concat(["Sessions", "Present", "Attendance %"]);
     return { csv: stringifyCSV([outHeaders].concat(outRows)), students: students, issues: issues };
@@ -674,7 +683,7 @@
         out.innerHTML = "";
         var div = TK.el("<div></div>");
         div.innerHTML = tableHTML(["Roll", "Name", "Sessions", "Present", "Attendance %"],
-          res.students.map(function (s) { return [s.roll, s.name, s.sessions, fmtNum(s.present), fmtNum(s.percent) + "%"]; }));
+          res.students.map(function (s) { return [s.roll, s.name, s.sessions, fmtNum(s.present), s.percent === null ? "— (no sessions recorded)" : fmtNum(s.percent) + "%"]; }));
         out.appendChild(div);
         if (res.issues.length) {
           note(out, res.issues.length + " code(s) were not P, A or L:");

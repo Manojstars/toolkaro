@@ -343,7 +343,7 @@
   }
   TK.register("scholarship-exam-finder-worksheet", function (root) {
     rowsShell(root, {
-      note: "A <strong>shortlist sheet, not a search engine</strong>: you enter the scholarship exams you have found (from official portals and notices) with <em>their</em> age and qualification criteria, and your own age and qualification level — the sheet flags which ones match your entered profile and sorts everything by <strong>deadline</strong> so nothing is missed. No scholarship list or criteria are hard-coded here. " + QUAL,
+      note: "A <strong>shortlist organiser — not a search engine</strong>: you enter the scholarship exams you have found (from official portals and notices) with <em>their</em> age and qualification criteria, and your own age and qualification level — the sheet flags which ones match your entered profile and sorts everything by <strong>deadline</strong> so nothing is missed. No scholarship list or criteria are hard-coded here. " + QUAL,
       rowsLabel: "One line per exam — Exam name, Deadline (YYYY-MM-DD), Min age, Max age, Min qualification level",
       sample: "State Merit Scholarship,2026-03-31,16,25,2\nNational Talent Award,2026-02-15,14,18,1\nPG Research Grant Exam,2026-04-10,21,30,5",
       fields: [{ id: "age", label: "Your age (completed years)", def: 19 }, { id: "qualLevel", label: "Your qualification level (1 Class 10 · 2 Class 12 · 3 Diploma · 4 Graduate · 5 PG)", def: 2 }],

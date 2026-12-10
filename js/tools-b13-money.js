@@ -230,13 +230,13 @@
   }
   TK.register("part-time-income-tax-estimator", function (root) {
     var wrap = TK.el('<div class="b13-tool">' +
-      '<p class="note"><strong>EXAMPLE ONLY — the slab table below is not a claim about current law.</strong> Enter the slab table for <strong>your</strong> financial year and regime (old/new) before trusting the answer; tax rules change and this tool hard-codes none of them. For part-time, freelance or internship income added to any other income you enter.</p>' +
+      '<p class="note"><strong>EXAMPLE ONLY — check the slab table before trusting the answer.</strong> The default table below is the complete <strong>old-regime</strong> table (0% to ₹2.5L, 5% to ₹5L, 20% to ₹10L, 30% above ₹10L). Enter the slab table for <strong>your</strong> financial year and regime (old/new) if it differs; tax rules change. <strong>§87A rebate is NOT applied</strong> by this estimator — if your taxable income is within the rebate limit, your actual tax may be lower. For part-time, freelance or internship income added to any other income you enter.</p>' +
       '<div class="calc-fields">' +
       '<label class="fld"><span>Total income for the year (₹) — part-time + any other income</span><input type="number" class="f-income" value="600000" step="any"></label>' +
       '<label class="fld"><span>Deductions / exemptions you are claiming (₹)</span><input type="number" class="f-deductions" value="50000" step="any"></label>' +
       '<label class="fld"><span>Cess % on the tax (enter 0 if none applies)</span><input type="number" class="f-cess" value="4" step="any"></label>' +
       "</div>" +
-      '<label class="fld"><span>Slab table — one row per slab: From (₹), To (₹, blank = no limit), Rate %</span><textarea class="f-slabs" rows="4">0,250000,0\n250000,500000,5\n500000,,20</textarea></label>' +
+      '<label class="fld"><span>Slab table — one row per slab: From (₹), To (₹, blank = no limit), Rate %</span><textarea class="f-slabs" rows="4">0,250000,0\n250000,500000,5\n500000,1000000,20\n1000000,,30</textarea></label>' +
       '<div class="btn-row"><button type="button" class="btn primary b13-run">Estimate tax</button></div>' +
       '<div class="b13-out" aria-live="polite"></div></div>');
     root.appendChild(wrap);
@@ -534,18 +534,23 @@
     var dailyLimit = round2(budget / days);
     var header = ["Date", "Daily limit (₹)"].concat(cats).concat(["Total spent (₹)", "Left for the day (₹)"]);
     var rows = [header];
+    function colLetter(idx) { return String.fromCharCode(65 + idx); } // A = 0
+    var firstCatCol = 2, lastCatCol = 2 + cats.length - 1, totalCol = 2 + cats.length;
     for (var d = 1; d <= days; d++) {
       var dateStr = mm[1] + "-" + mm[2] + "-" + (d < 10 ? "0" + d : String(d));
+      var sheetRow = d + 1; // header is spreadsheet row 1
       var row = [dateStr, dailyLimit];
       cats.forEach(function () { row.push(""); });
-      row.push("", "");
+      // Embedded formulas: Excel / Google Sheets evaluate these on open.
+      row.push("=SUM(" + colLetter(firstCatCol) + sheetRow + ":" + colLetter(lastCatCol) + sheetRow + ")");
+      row.push("=B" + sheetRow + "-" + colLetter(totalCol) + sheetRow);
       rows.push(row);
     }
     return { csv: toCSV(rows), days: days, dailyLimit: dailyLimit, month: month, categories: cats };
   }
   TK.register("daily-spending-tracker-sheet-maker", function (root) {
     var wrap = TK.el('<div class="b13-tool">' +
-      '<p class="note">Makes a ready-to-fill daily spending sheet (CSV for Excel / Google Sheets) for one month: one row per date, your <strong>per-day spending limit</strong> worked out from the monthly budget, and one column per category you name. Fill the category columns each night; the last two columns are yours to total in the sheet. Unlike the Expense Report document, this is a forward-looking daily tracker, not a claim/reimbursement report.</p>' +
+      '<p class="note">Makes a ready-to-fill daily spending sheet (CSV for Excel / Google Sheets) for one month: one row per date, your <strong>per-day spending limit</strong> worked out from the monthly budget, and one column per category you name. Fill the category columns each night; the last two columns carry ready-made SUM formulas, so the sheet totals each day itself when opened in Excel or Google Sheets. Unlike the Expense Report document, this is a forward-looking daily tracker, not a claim/reimbursement report.</p>' +
       '<div class="calc-fields">' +
       '<label class="fld"><span>Month (YYYY-MM)</span><input type="text" class="f-month" value="2026-01"></label>' +
       '<label class="fld"><span>Monthly spending budget (₹)</span><input type="number" class="f-budget" value="3100" step="any"></label>' +

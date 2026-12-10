@@ -12,6 +12,7 @@
     delimiter = delimiter || ",";
     var rows = [], row = [], field = "", inQuotes = false, i, c;
     var src = String(text == null ? "" : text);
+    if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
     function endField() { row.push(field); field = ""; }
     function endRow() { endField(); rows.push(row); row = []; }
     for (i = 0; i < src.length; i++) {
@@ -55,7 +56,11 @@
 
   function rowsToObjects(rows) {
     if (!rows.length) return [];
-    var head = rows[0];
+    var seenH = Object.create(null);
+    var head = rows[0].map(function (h) {
+      if (seenH[h]) { seenH[h]++; return h + "_" + seenH[h]; }
+      seenH[h] = 1; return h;
+    });
     return rows.slice(1).map(function (r) {
       var o = {};
       head.forEach(function (h, i) { o[h] = r[i] == null ? "" : r[i]; });
@@ -283,6 +288,7 @@
     function renderGrid(out) {
       var rows = state.rows;
       if (!rows.length) { out.innerHTML = "<p>No rows found. Paste some CSV and load it again.</p>"; return; }
+      if (rows.length > 2000) { out.innerHTML = '<p class="err">⚠ That is ' + rows.length + " rows — the editable grid renders one input per cell and would freeze the tab. Trim the file to about 2,000 rows, or clean it with the CSV Cleaner instead.</p>"; return; }
       out.innerHTML = "";
       var grid = TK.el('<div class="b3-gridwrap"></div>');
       var table = document.createElement("table");
@@ -361,10 +367,10 @@
       rows = rows.map(function (r) { return keep.map(function (ci) { return r[ci]; }); });
     }
     if (opts.dedupeRows) {
-      var seen = {}, out = [];
+      var seen = new Set(), out = [];
       rows.forEach(function (r) {
         var k = r.join("");
-        if (!seen[k]) { seen[k] = 1; out.push(r); }
+        if (!seen.has(k)) { seen.add(k); out.push(r); }
       });
       rows = out;
     }
@@ -399,9 +405,13 @@
     var rows = parseCSV(text);
     if (rows.length < 2) return [];
     var head = rows[0];
-    return rows.slice(1).map(function (r, i) {
-      return { label: String(r[0] == null || r[0] === "" ? "Row " + (i + 1) : r[0]), value: num(r[colIndex]) || 0, column: head[colIndex] || "" };
+    var out = [];
+    rows.slice(1).forEach(function (r, i) {
+      var v = num(r[colIndex]);
+      if (v === null) { out.skipped = (out.skipped || 0) + 1; return; }
+      out.push({ label: String(r[0] == null || r[0] === "" ? "Row " + (i + 1) : r[0]), value: v, column: head[colIndex] || "" });
     });
+    return out;
   }
   TK.register("csv-charts", function (root) {
     var shell = dataShell(root, {
@@ -416,6 +426,7 @@
         if (!sel || !sel.options.length) buildColumnSelect(controls, rows[0], text);
         var data = chartData(text, idx);
         out.innerHTML = "";
+        if (data.skipped) { var sk = TK.el('<p class="note">' + data.skipped + " row(s) skipped — the chosen column has no number there.</p>"); out.appendChild(sk); }
         var canvas = document.createElement("canvas");
         canvas.width = 680; canvas.height = 320;
         canvas.setAttribute("role", "img");
@@ -460,16 +471,22 @@
           ctx.fillStyle = "#2563eb";
           data.forEach(function (d, i) { ctx.fillRect(pad + step * i + step / 2 - 2, y(d.value) - 2, 4, 4); });
         } else {
+          var zeroY = y(0);
           data.forEach(function (d, i) {
             var bw = Math.max(6, step * 0.6), x = pad + step * i + (step - bw) / 2;
             ctx.fillStyle = "#2563eb";
-            ctx.fillRect(x, y(Math.max(d.value, min)), bw, Math.abs(y(d.value) - y(min || 0)) || (base - y(d.value)));
-            if (min >= 0) { ctx.fillStyle = "#2563eb"; ctx.fillRect(x, y(d.value), bw, base - y(d.value)); }
+            var topY = Math.min(y(d.value), zeroY), hgt = Math.abs(y(d.value) - zeroY);
+            ctx.fillRect(x, topY, bw, Math.max(1, hgt));
           });
+          ctx.strokeStyle = "#666666"; ctx.beginPath(); ctx.moveTo(pad, zeroY); ctx.lineTo(W - 10, zeroY); ctx.stroke();
         }
         ctx.fillStyle = "#333333";
         data.forEach(function (d, i) {
-          ctx.fillText(d.label.slice(0, 10), pad + step * i + step / 2, base + 16);
+          ctx.save();
+          ctx.translate(pad + step * i + step / 2, base + 8);
+          if (d.label.length > 10) { ctx.rotate(-Math.PI / 5); ctx.textAlign = "right"; } else ctx.textAlign = "center";
+          ctx.fillText(d.label, 0, 8);
+          ctx.restore();
           ctx.fillText(String(d.value), pad + step * i + step / 2, y(d.value) - 6);
         });
       } catch (e) { /* canvas is best-effort; the value table below always renders */ }
@@ -511,7 +528,7 @@
   // ── Column Splitter ────────────────────────────────────────
   function splitColumn(text, colIndex, delimiter) {
     var rows = parseCSV(text);
-    return rows.map(function (r) {
+    var split = rows.map(function (r) {
       var out = [], cell = r[colIndex] == null ? "" : String(r[colIndex]);
       var parts = cell.split(delimiter);
       r.forEach(function (c, i) {
@@ -520,6 +537,8 @@
       });
       return out;
     });
+    var width = Math.max.apply(null, split.map(function (r) { return r.length; }).concat([0]));
+    return split.map(function (r) { while (r.length < width) r.push(""); return r; });
   }
   TK.register("column-splitter", function (root) {
     var shell = dataShell(root, {
@@ -540,10 +559,13 @@
   // ── Column Merger ──────────────────────────────────────────
   function mergeColumns(text, colIndexes, joiner) {
     var rows = parseCSV(text);
+    var firstIdx = Math.min.apply(null, colIndexes);
     return rows.map(function (r) {
       var picked = colIndexes.map(function (i) { return r[i] == null ? "" : String(r[i]); });
       var rest = r.filter(function (_, i) { return colIndexes.indexOf(i) < 0; });
-      return [picked.join(joiner)].concat(rest);
+      var pos = r.slice(0, firstIdx).filter(function (_, i) { return colIndexes.indexOf(i) < 0; }).length;
+      var out = rest.slice(); out.splice(pos, 0, picked.join(joiner));
+      return out;
     });
   }
   TK.register("column-merger", function (root) {
@@ -567,10 +589,10 @@
     var rows = parseCSV(text);
     if (rows.length < 2) return rows;
     var head = rows[0], body = rows.slice(1);
-    var numericCol = body.every(function (r) { return String(r[colIndex] == null ? "" : r[colIndex]).trim() === "" || num(r[colIndex]) !== null; });
+    var numericCol = body.every(function (r) { var v = String(r[colIndex] == null ? "" : r[colIndex]).trim(); return v === "" || /^-?\d+(\.\d+)?$/.test(v); });
     body.sort(function (a, b) {
       var av = a[colIndex] == null ? "" : String(a[colIndex]), bv = b[colIndex] == null ? "" : String(b[colIndex]);
-      var cmp = numericCol ? (num(av) || 0) - (num(bv) || 0) : av.localeCompare(bv);
+      var cmp = numericCol ? (parseFloat(av) || 0) - (parseFloat(bv) || 0) : av.localeCompare(bv, undefined, { numeric: true, sensitivity: "base" });
       return dir === "desc" ? -cmp : cmp;
     });
     return [head].concat(body);
@@ -627,17 +649,17 @@
   }, validateJSON);
 
   // ── JSON Viewer ────────────────────────────────────────────
-  function treeNode(value, label) {
+  function treeNode(value, label, depth) {
     var details = document.createElement("details");
-    details.open = true;
+    details.open = !depth || depth < 2;
     var summary = document.createElement("summary");
     if (value !== null && typeof value === "object") {
       var n = Array.isArray(value) ? value.length : Object.keys(value).length;
       summary.textContent = label + " — " + jsonType(value) + " (" + n + ")";
       details.appendChild(summary);
       var ul = document.createElement("ul");
-      if (Array.isArray(value)) value.forEach(function (x, i) { ul.appendChild(treeNode(x, "[" + i + "]")); });
-      else Object.keys(value).forEach(function (k) { ul.appendChild(treeNode(value[k], k)); });
+      if (Array.isArray(value)) value.forEach(function (x, i) { ul.appendChild(treeNode(x, "[" + i + "]", (depth || 0) + 1)); });
+      else Object.keys(value).forEach(function (k) { ul.appendChild(treeNode(value[k], k, (depth || 0) + 1)); });
       details.appendChild(ul);
     } else {
       summary.textContent = label + ": " + JSON.stringify(value) + " (" + jsonType(value) + ")";
@@ -667,16 +689,18 @@
   function validateCSV(text) {
     var errors = [];
     var src = String(text);
-    // Quote balance across the whole document (quotes inside quoted fields
-    // are escaped as "", so a simple state scan is accurate).
-    var inQ = false;
+    if (!src.trim()) return { valid: false, errors: [{ row: 0, message: "The file is empty — 0 rows, 0 columns." }], columns: 0, rows: 0 };
+    var inQ = false, fieldStart = true, row = 1, quoteRow = 0;
     for (var i = 0; i < src.length; i++) {
-      if (src[i] === '"') {
-        if (inQ && src[i + 1] === '"') i++;
-        else inQ = !inQ;
-      }
+      var c = src[i];
+      if (inQ) {
+        if (c === '"') { if (src[i + 1] === '"') i++; else inQ = false; }
+      } else if (c === '"' && fieldStart) { inQ = true; quoteRow = row; fieldStart = false; }
+      else if (c === ",") fieldStart = true;
+      else if (c === "\n" || c === "\r") { row++; fieldStart = true; if (c === "\r" && src[i + 1] === "\n") i++; }
+      else fieldStart = false;
     }
-    if (inQ) errors.push({ row: 0, message: "Unbalanced quotes: a quoted field is never closed." });
+    if (inQ) errors.push({ row: quoteRow, message: "Unterminated quoted field: the quote opened on row " + quoteRow + " is never closed." });
     var rows = parseCSV(src);
     var expected = rows.length ? rows[0].length : 0;
     rows.forEach(function (r, ri) {
@@ -706,13 +730,13 @@
     opts = opts || {};
     var rows = parseCSV(text, opts.fromDelimiter || ",");
     if (opts.align) {
-      var widths = [];
-      rows.forEach(function (r) { r.forEach(function (c, i) { widths[i] = Math.max(widths[i] || 0, String(c).length); }); });
       var d = opts.delimiter || ",";
-      return rows.map(function (r) {
-        return r.map(function (c, i) {
-          var cell = csvCell(c, d, opts.quoting || "minimal");
-          return i < r.length - 1 ? cell + " ".repeat(Math.max(0, widths[i] - String(c).length)) : cell;
+      var emitted = rows.map(function (r) { return r.map(function (c) { return csvCell(c, d, opts.quoting || "minimal"); }); });
+      var widths = [];
+      emitted.forEach(function (r) { r.forEach(function (c, i) { widths[i] = Math.max(widths[i] || 0, c.length); }); });
+      return emitted.map(function (r) {
+        return r.map(function (cell, i) {
+          return i < r.length - 1 ? cell + " ".repeat(Math.max(0, widths[i] - cell.length)) : cell;
         }).join(d === "," ? ", " : d);
       }).join("\n");
     }
@@ -750,8 +774,8 @@
     if (opts.trailingSpaces) ls = ls.map(function (l) { return l.replace(/[ \t]+$/, ""); });
     if (opts.extraSpaces) ls = ls.map(function (l) { return l.replace(/[ \t]+/g, " "); });
     if (opts.duplicateLines) {
-      var seen = {};
-      ls = ls.filter(function (l) { if (seen[l]) return false; seen[l] = 1; return true; });
+      var seen = new Set();
+      ls = ls.filter(function (l) { if (seen.has(l)) return false; seen.add(l); return true; });
     }
     if (opts.emptyLines) ls = ls.filter(function (l) { return l.trim() !== ""; });
     return ls.join("\n");
@@ -800,7 +824,7 @@
 
   // ── Markdown TOC Generator ────────────────────────────────
   function mdSlug(s) {
-    return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").replace(/\s+/g, "-");
+    return s.trim().toLowerCase().replace(/[^\p{L}\p{N}_\s-]/gu, "").replace(/\s+/g, "-");
   }
   function mdTOC(md) {
     var ls = String(md).split("\n"), inFence = false, heads = [];
@@ -812,10 +836,14 @@
     });
     if (!heads.length) return "";
     var min = Math.min.apply(null, heads.map(function (h) { return h.level; }));
+    var slugSeen = Object.create(null);
     return heads.map(function (h) {
       var pad = "";
       for (var i = min; i < h.level; i++) pad += "  ";
-      return pad + "- [" + h.text + "](#" + mdSlug(h.text) + ")";
+      var slug = mdSlug(h.text);
+      if (slugSeen[slug]) { slugSeen[slug]++; slug = slug + "-" + (slugSeen[slug] - 1); }
+      else slugSeen[slug] = 1;
+      return pad + "- [" + h.text + "](#" + slug + ")";
     }).join("\n");
   }
   TK.register("markdown-toc-generator", function (root) {
@@ -832,14 +860,20 @@
 
   // ── Markdown Link Extractor ────────────────────────────────
   function extractMdLinks(md) {
-    var found = [], seen = {};
+    var found = [], seen = Object.create(null);
     var s = String(md);
-    var re = /\[([^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*|#[^)\s]*)(?:\s+"[^"]*")?\)/g, m;
+    var refs = Object.create(null), rm;
+    var refRe = /^\s*\[([^\]]+)\]:\s*(\S+)/gm;
+    while ((rm = refRe.exec(s))) refs[rm[1].toLowerCase()] = rm[2];
+    var re = /(!?)\[([^\]]*)\]\((https?:\/\/[^)\s]+|\/[^)\s]*|#[^)\s]*)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\[([^\]]+)\]/g, m;
     while ((m = re.exec(s))) {
-      var key = m[2] + "|" + m[1];
-      if (!seen[key]) { seen[key] = 1; found.push({ text: m[1], url: m[2] }); }
+      if (m[1] === "!") continue;
+      var url = m[3], text = m[2];
+      if (!url && m[4] != null) { text = m[4]; url = refs[(m[5] || m[4]).toLowerCase()]; if (!url) continue; }
+      var key = url + "|" + text;
+      if (!seen[key]) { seen[key] = 1; found.push({ text: text, url: url }); }
     }
-    var stripped = s.replace(re, " ");
+    var stripped = s.replace(/(!?)\[([^\]]*)\]\([^)]*\)/g, " ").replace(/\[[^\]]+\]\[[^\]]*\]/g, " ").replace(/^\s*\[[^\]]+\]:\s*\S+/gm, " ");
     var bare = /https?:\/\/[^\s<>"')\]]+/g;
     while ((m = bare.exec(stripped))) {
       var url = m[0].replace(/[.,;:!?]+$/, "");

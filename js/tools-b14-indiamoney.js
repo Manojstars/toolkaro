@@ -156,7 +156,7 @@
     return {
       salary: round2(salary), years: years, months: months, effectiveYears: effectiveYears, roundedUp: roundedUp,
       serviceYears: serviceYears, eligible: serviceYears >= (4 + 8 / 12),
-      gratuity: gratuity, cap: round2(cap), payable: round2(Math.min(gratuity, cap)), capApplied: gratuity > cap
+      gratuity: gratuity, cap: round2(cap), payable: gratuity, taxFreeAmount: round2(Math.min(gratuity, cap)), taxableExcess: round2(Math.max(0, gratuity - cap)), capApplied: gratuity > cap
     };
   }
   TK.register("gratuity-calculator", function (root) {
@@ -164,14 +164,14 @@
       { id: "monthlySalary", label: "Last-drawn monthly salary — Basic + DA (₹)", def: 30000, min: 0 },
       { id: "years", label: "Completed years of service", def: 10, min: 0 },
       { id: "months", label: "Extra months beyond the completed years (0–11)", def: 0, min: 0 },
-      { id: "cap", label: "Ceiling applied to the payout (₹) — editable; ₹20,00,000 is the current statutory ceiling for the tax-free limit", def: 2000000, min: 0 }
+      { id: "cap", label: "Tax-exemption ceiling (₹) — editable; ₹20,00,000 is the tax-free limit, NOT a cap on what your employer can pay", def: 2000000, min: 0 }
     ], function (v) {
       var r = gratuityCalc(v);
-      return "<p class='big'>Gratuity: <strong>" + inr(r.gratuity) + "</strong>" + (r.capApplied ? " — above the ceiling you set, so the payable figure shown is " + inr(r.payable) + "." : ".") + "</p>" +
+      return "<p class='big'>Gratuity payable: <strong>" + inr(r.gratuity) + "</strong>" + (r.capApplied ? " — of this, " + inr(r.taxFreeAmount) + " is tax-free and the amount above ₹20,00,000 (" + inr(r.taxableExcess) + ") is taxable. The ceiling limits the tax exemption, not the payout: employers can and do pay above it." : ".") + "</p>" +
         "<p>Formula: Gratuity = 15/26 × last-drawn monthly salary × completed years = 15/26 × " + inr(r.salary) + " × " + r.effectiveYears + " = <strong>" + inr(r.gratuity) + "</strong>.</p>" +
         "<p>Rounding rule: a part year of <strong>more than 6 months</strong> counts as a full year; 6 months or less is dropped. You entered " + r.years + " years " + r.months + " months, so the years used are " + r.effectiveYears + (r.roundedUp ? " (the " + r.months + " extra months rounded UP)." : " (no rounding up).") + "</p>" +
         "<p>Eligibility: gratuity under the Payment of Gratuity Act needs at least <strong>4 years 8 months</strong> of continuous service (the 5th year need not be completed). Your service is " + r.serviceYears + " years, so you are <strong>" + (r.eligible ? "eligible" : "NOT yet eligible") + "</strong> on this rule.</p>" +
-        "<p class='muted'>The ceiling is NOT applied silently: the formula result above is the full " + inr(r.gratuity) + "; the ceiling box (default ₹20,00,000, the current statutory ceiling and tax-free limit — edit it if the law or your employer's policy differs) only changes the separate 'payable' figure of " + inr(r.payable) + ". Some employers pay above the ceiling; the excess is simply taxable. Establishments not covered by the Act sometimes use 15/30 instead of 15/26 — this tool uses the Act's 15/26.</p>";
+        "<p class='muted'>The ₹20,00,000 figure (editable above) is the <strong>tax-exemption ceiling</strong>: gratuity up to it is tax-free and any amount above it is taxable — it is NOT a cap on the payout, and this tool does not cap the payable figure. Some employers pay above the ceiling; the excess is simply taxable. Establishments not covered by the Act sometimes use 15/30 instead of 15/26 — this tool uses the Act's 15/26.</p>";
     });
   }, makeLogic(gratuityCalc, { gratuityCalc: gratuityCalc }));
 
@@ -189,9 +189,17 @@
     var employerTotal = round2(basis * 12 / 100);
     var eps = round2(Math.min(wage, ceiling) * 8.33 / 100);
     var employerEPF = round2(employerTotal - eps);
+    var projYears = input.projectionYears == null ? 0 : num(input.projectionYears, "Projection years", 0);
+    var projRate = input.projectionRatePct == null ? 8.25 : num(input.projectionRatePct, "Projection interest % per year", 0);
+    var projection = null;
+    if (projYears > 0) {
+      var monthlyEPF = round2(employee + employerEPF), i2 = projRate / 1200, n2 = Math.round(projYears * 12);
+      var corpus = i2 === 0 ? round2(monthlyEPF * n2) : round2(monthlyEPF * ((Math.pow(1 + i2, n2) - 1) / i2) * (1 + i2));
+      projection = { years: projYears, ratePct: projRate, monthlyEPF: monthlyEPF, contributed: round2(monthlyEPF * n2), corpus: corpus, interest: round2(corpus - monthlyEPF * n2) };
+    }
     return {
       wage: round2(wage), ceiling: round2(ceiling), fullWage: fullWage, basis: round2(basis),
-      employee: employee, employerTotal: employerTotal, eps: eps, employerEPF: employerEPF,
+      employee: employee, employerTotal: employerTotal, eps: eps, employerEPF: employerEPF, projection: projection,
       totalMonthly: round2(employee + employerTotal),
       employeeAnnual: round2(employee * 12), epsAnnual: round2(eps * 12),
       employerEPFAnnual: round2(employerEPF * 12), totalAnnual: round2((employee + employerTotal) * 12)
@@ -201,7 +209,9 @@
     TK.calcTool(root, [
       { id: "monthlyWage", label: "Monthly wage — Basic + DA (₹)", def: 15000, min: 0 },
       { id: "ceiling", label: "Wage ceiling (₹/month) — EDITABLE; ₹15,000 is the current statutory ceiling", def: 15000, min: 0 },
-      { id: "fullWage", label: "Contribution basis", type: "select", def: "no", options: [{ v: "no", t: "On the ceiling wage (standard, if wage is above the ceiling)" }, { v: "yes", t: "On the full wage (voluntary higher contribution)" }] }
+      { id: "fullWage", label: "Contribution basis", type: "select", def: "no", options: [{ v: "no", t: "On the ceiling wage (standard, if wage is above the ceiling)" }, { v: "yes", t: "On the full wage (voluntary higher contribution)" }] },
+      { id: "projectionYears", label: "Optional: project the EPF corpus over (years, 0 = monthly figures only)", def: 0, min: 0 },
+      { id: "projectionRatePct", label: "Projection interest (% per year — 8.25% is the recent EPF rate, editable)", def: 8.25, min: 0, step: 0.05 }
     ], function (v) {
       var r = epfCalc(v);
       return statGrid([["Your PF (employee, /month)", inr(r.employee)], ["Employer EPF (/month)", inr(r.employerEPF)], ["Employer EPS pension (/month)", inr(r.eps)], ["Total into PF+pension (/month)", inr(r.totalMonthly)]]) +
@@ -209,6 +219,7 @@
         "<p>Employee EPF = 12% × " + inr(r.basis) + " = <strong>" + inr(r.employee) + "</strong>/month (" + inr(r.employeeAnnual) + "/year).<br>" +
         "Employer EPS = 8.33% × min(wage, ceiling) = 8.33% × " + inr(Math.min(r.wage, r.ceiling)) + " = <strong>" + inr(r.eps) + "</strong>/month (" + inr(r.epsAnnual) + "/year).<br>" +
         "Employer EPF = employer's 12% (" + inr(r.employerTotal) + ") − EPS (" + inr(r.eps) + ") = <strong>" + inr(r.employerEPF) + "</strong>/month (" + inr(r.employerEPFAnnual) + "/year).</p>" +
+        (r.projection ? "<p><strong>Corpus projection:</strong> " + inr(r.projection.monthlyEPF) + " a month (employee + employer EPF, EPS excluded) for " + r.projection.years + " years at " + r.projection.ratePct + "% grows to <strong>" + inr(r.projection.corpus) + "</strong> (contributions " + inr(r.projection.contributed) + " + interest " + inr(r.projection.interest) + "). The EPF rate is declared yearly — this is an estimate, not a promise.</p>" : "") +
         "<p class='muted'>Rounding: amounts are rounded to the nearest paise here; EPFO challans round to the nearest rupee, so an EPS of ₹1,249.50 appears as ₹1,250 there. The EPS share is always worked out on the ceiling wage even if you contribute on the full wage. Small employer admin/EDLI charges (about 0.5% + 0.5% of the ceiling wage) are NOT part of the 12% split and are not shown. The ceiling is an editable input — ₹15,000/month is the current statutory ceiling at the time of writing; change it if it is revised.</p>";
     });
   }, makeLogic(epfCalc, { epfCalc: epfCalc }));
@@ -233,11 +244,12 @@
       balance = round2(opening + deposit + interest);
       rows.push({ year: y, deposit: round2(deposit), interest: interest, balance: balance });
     }
+    var overCap = deposit > 150000, belowMin = deposit < 500;
     var totalDeposited = round2(deposit * years);
     var totalInterest = round2(rows.reduce(function (a, r) { return a + r.interest; }, 0));
     return {
       rows: rows, years: years, ratePct: rate, totalDeposited: totalDeposited,
-      totalInterest: totalInterest, maturity: balance,
+      totalInterest: totalInterest, maturity: balance, overCap: overCap, belowMin: belowMin,
       csv: toCSV([["Year", "Deposit (₹)", "Interest (₹)", "Balance (₹)"]].concat(rows.map(function (r) { return [r.year, r.deposit, r.interest, r.balance]; })))
     };
   }
@@ -248,7 +260,8 @@
       { id: "years", label: "Years (PPF starts at 15, then 5-year extensions)", def: 15, min: 1 }
     ], function (v) {
       var r = ppfCalc(v);
-      var html = statGrid([["You deposit", inr(r.totalDeposited)], ["Interest earned", inr(r.totalInterest)], ["Balance at year " + r.years, inr(r.maturity)]]) +
+      var html = (r.overCap ? "<p class='err'>⚠ Warning: PPF deposits are capped at <strong>₹1,50,000 per person per year</strong> — the table below models " + inr(v.annualDeposit) + " a year as asked, but the excess over ₹1,50,000 cannot actually be deposited in one PPF account. (The minimum deposit is ₹500 a year.)</p>" : r.belowMin ? "<p class='err'>⚠ Note: the PPF minimum deposit is ₹500 a year — " + inr(v.annualDeposit) + " is below it.</p>" : "") +
+        statGrid([["You deposit", inr(r.totalDeposited)], ["Interest earned", inr(r.totalInterest)], ["Balance at year " + r.years, inr(r.maturity)]]) +
         "<p>Formula: each year, Balance = (last year's balance + this year's deposit) × (1 + " + v.ratePct + "%). Year 1: (₹0 + " + inr(v.annualDeposit) + ") × 1.071 = " + inr(r.rows[0].balance) + " (interest " + inr(r.rows[0].interest) + "). Year 2: (" + inr(r.rows[0].balance) + " + " + inr(v.annualDeposit) + ") × 1.071 = " + inr(r.rows[1].balance) + ".</p>" +
         tableHTML(["Year", "Deposit", "Interest", "Balance"], r.rows.map(function (x) { return [x.year, inr(x.deposit), inr(x.interest), inr(x.balance)]; })) +
         "<p class='muted'>Convention, stated honestly: this model deposits at the <strong>start</strong> of each year and compounds <strong>annually</strong>. Real PPF interest is worked out monthly on the lowest balance between the 5th and the end of the month and credited once a year — if you deposit before the 5th of April (and of each month for monthly deposits), the real figure lands very close to this table, but treat it as a close simplification, not the bank's exact ledger. The rate is an editable input: it is set by the Government every quarter and 7.1% is only the long-running recent rate — change it if a different rate is notified. The ₹1.5 lakh/year deposit cap and the 15-year term are PPF scheme rules; this tool does not stop you modelling other amounts.</p>";
@@ -303,7 +316,7 @@
   // Builds the breakup from CTC, then taxes the gross with an EDITABLE
   // slab table (same pattern as B13's part-time-income-tax-estimator).
   // The default slabs are labelled EXAMPLE ONLY — not current law.
-  var EXAMPLE_SLABS = "0,250000,0\n250000,500000,5\n500000,1000000,20\n1000000,,30";
+  var EXAMPLE_SLABS = "0,300000,0\n300000,700000,5\n700000,1000000,10\n1000000,1200000,15\n1200000,1500000,20\n1500000,,30";
   function ctcCalc(input) {
     input = input || {};
     var ctc = num(input.ctc, "Annual CTC", 0.01);
@@ -318,20 +331,33 @@
     var slabs = Array.isArray(input.slabs) ? input.slabs : parseSlabs(input.slabs, "Rate %", 100);
     var basic = round2(ctc * basicPct / 100);
     var hra = round2(basic * hraPct / 100);
-    var employerPF = round2(basic * 12 / 100);
+    // PF basis: by default the statutory wage ceiling (₹15,000/month =
+    // ₹1,80,000/year) that most employers apply; pfOnCeiling:false
+    // models the voluntary full-basic basis instead.
+    var pfCeilingAnnual = 15000 * 12;
+    var pfOnCeiling = input.pfOnCeiling !== false && input.pfOnCeiling !== "no";
+    var pfBasis = pfOnCeiling ? Math.min(basic, pfCeilingAnnual) : basic;
+    var employerPF = round2(pfBasis * 12 / 100);
     var special = round2(ctc - basic - hra - employerPF);
     if (special < 0) throw new Error("This breakup adds up to more than the CTC — basic + HRA + employer PF alone exceed it. Lower the basic % or HRA %.");
     var gross = round2(ctc - employerPF);
-    var employeePF = round2(basic * 12 / 100);
+    var employeePF = round2(pfBasis * 12 / 100);
     var ptAnnual = round2(ptMonthly * 12);
     var taxable = round2(Math.max(0, gross - deductions));
     var t = taxOnSlabs(taxable, slabs, cessPct);
+    // §87A rebate (new regime): taxable income up to ₹7,00,000 gets a
+    // rebate of up to ₹25,000 against the tax. Applied unless the user
+    // turns it off (e.g. when modelling the old regime).
+    var applyRebate = input.applyRebate !== false && input.applyRebate !== "no";
+    var rebate = applyRebate && taxable <= 700000 ? Math.min(t.tax, 25000) : 0;
+    if (rebate > 0) { var cess2 = round2((t.tax - rebate) * cessPct / 100); t = { rows: t.rows, tax: t.tax, cess: cess2, total: round2(t.tax - rebate + cess2) }; }
     var netAnnual = round2(gross - employeePF - ptAnnual - t.total);
     return {
       ctc: round2(ctc), basicPct: basicPct, basic: basic, hraPctOfBasic: hraPct, hra: hra,
       employerPF: employerPF, special: special, gross: gross, employeePF: employeePF,
       ptMonthly: round2(ptMonthly), ptAnnual: ptAnnual, deductions: round2(deductions),
-      taxable: taxable, taxRows: t.rows, tax: t.tax, cess: t.cess, taxTotal: t.total,
+      taxable: taxable, taxRows: t.rows, tax: t.tax, cess: t.cess, taxTotal: t.total, rebate: rebate,
+      pfOnCeiling: pfOnCeiling, pfBasis: pfBasis,
       netAnnual: netAnnual, netMonthly: round2(netAnnual / 12),
       csv: toCSV([["Component", "Per year (₹)", "Per month (₹)", "Note"],
         ["Basic salary", basic, round2(basic / 12), "estimate"],
@@ -347,13 +373,15 @@
   }
   TK.register("ctc-to-inhand-salary-calculator", function (root) {
     var wrap = TK.el('<div class="b14-tool">' +
-      '<p class="note">Builds an <strong>itemised estimate</strong> from your CTC. <strong>EXAMPLE ONLY — the slab table below is not a claim about current tax law</strong> (its shape follows the new-regime FY 2024-25 structure, which may no longer apply): edit the slabs for your financial year and regime before trusting the tax line. Every component is an estimate — your offer letter and payslip rule.</p>' +
+      '<p class="note">Builds an <strong>itemised estimate</strong> from your CTC. The default slab table is the <strong>new-regime FY 2024-25</strong> table (0% to ₹3L, 5% ₹3–7L, 10% ₹7–10L, 15% ₹10–12L, 20% ₹12–15L, 30% above ₹15L) with the ₹75,000 standard deduction prefilled and the §87A rebate applied — edit the slabs, deduction and toggles for your financial year and regime before trusting the tax line. Every component is an estimate — your offer letter and payslip rule.</p>' +
       '<div class="calc-fields">' +
       '<label class="fld"><span>Annual CTC (₹)</span><input type="number" class="f-ctc" value="600000" step="any"></label>' +
       '<label class="fld"><span>Basic salary as % of CTC (editable — 40 and 50 are both common)</span><input type="number" class="f-basicPct" value="50" step="any"></label>' +
       '<label class="fld"><span>HRA as % of basic (editable)</span><input type="number" class="f-hraPct" value="50" step="any"></label>' +
       '<label class="fld"><span>Professional tax per month (₹) — EDITABLE, it varies by state; 0 where none applies</span><input type="number" class="f-pt" value="200" step="any"></label>' +
-      '<label class="fld"><span>Deductions / exemptions you claim (₹/year) — enter any standard deduction or exemption yourself</span><input type="number" class="f-ded" value="50000" step="any"></label>' +
+      '<label class="fld"><span>Deductions / exemptions you claim (₹/year) — prefilled with the ₹75,000 new-regime standard deduction</span><input type="number" class="f-ded" value="75000" step="any"></label>' +
+      '<label class="fld"><span>PF basis</span><select class="f-pfmode"><option value="ceiling" selected>On the ₹15,000/month wage ceiling (what most employers apply)</option><option value="full">On full basic (voluntary higher PF)</option></select></label>' +
+      '<label class="fld"><span>§87A rebate (new regime, taxable ≤ ₹7,00,000)</span><select class="f-rebate"><option value="yes" selected>Apply rebate (up to ₹25,000)</option><option value="no">Do not apply</option></select></label>' +
       '<label class="fld"><span>Cess % on the tax (enter 0 if none applies)</span><input type="number" class="f-cess" value="4" step="any"></label>' +
       "</div>" +
       '<label class="fld"><span>Income-tax slab table — one row per slab: From (₹), To (₹, blank = no limit), Rate % — EXAMPLE defaults, update them</span><textarea class="f-slabs" rows="4">' + EXAMPLE_SLABS + "</textarea></label>" +
@@ -367,23 +395,24 @@
           ctc: parseFloat(wrap.querySelector(".f-ctc").value), basicPct: parseFloat(wrap.querySelector(".f-basicPct").value),
           hraPctOfBasic: parseFloat(wrap.querySelector(".f-hraPct").value), professionalTaxMonthly: parseFloat(wrap.querySelector(".f-pt").value),
           deductions: parseFloat(wrap.querySelector(".f-ded").value), cessPct: parseFloat(wrap.querySelector(".f-cess").value),
+          pfOnCeiling: wrap.querySelector(".f-pfmode").value === "ceiling", applyRebate: wrap.querySelector(".f-rebate").value === "yes",
           slabs: wrap.querySelector(".f-slabs").value
         });
         out.innerHTML = statGrid([["In-hand per month (estimate)", inr(r.netMonthly)], ["In-hand per year (estimate)", inr(r.netAnnual)], ["Gross per month (estimate)", inr(r.gross / 12)], ["Income tax per year (estimate)", inr(r.taxTotal)]]) +
-          "<p>Breakup: Basic = " + r.basicPct + "% × " + inr(r.ctc) + " = " + inr(r.basic) + " · HRA = " + r.hraPctOfBasic + "% × basic = " + inr(r.hra) + " · Employer PF = 12% × basic = " + inr(r.employerPF) + " (part of CTC, not paid monthly) · Special/other allowances = the balancing figure " + inr(r.special) + ".</p>" +
+          "<p>Breakup: Basic = " + r.basicPct + "% × " + inr(r.ctc) + " = " + inr(r.basic) + " · HRA = " + r.hraPctOfBasic + "% × basic = " + inr(r.hra) + " · PF = 12% × " + (r.pfOnCeiling ? "the ₹15,000/month wage ceiling (₹1,80,000/year — the basis most employers use)" : "full basic (voluntary basis)") + " = " + inr(r.employerPF) + "/year each side (employer PF is part of CTC, not paid monthly) · Special/other allowances = the balancing figure " + inr(r.special) + ".</p>" +
           tableHTML(["Component", "Per year", "Per month"], [
             ["Basic salary (estimate)", inr(r.basic), inr(r.basic / 12)],
             ["HRA (estimate)", inr(r.hra), inr(r.hra / 12)],
             ["Special / other allowances (estimate)", inr(r.special), inr(r.special / 12)],
             ["Employer PF — inside CTC", inr(r.employerPF), inr(r.employerPF / 12)],
             ["Gross salary = CTC − employer PF", inr(r.gross), inr(r.gross / 12)],
-            ["Less: employee PF (12% of basic)", "−" + inr(r.employeePF), "−" + inr(r.employeePF / 12)],
+            ["Less: employee PF (12% of " + (r.pfOnCeiling ? "ceiling wage" : "basic") + ")", "−" + inr(r.employeePF), "−" + inr(r.employeePF / 12)],
             ["Less: professional tax", "−" + inr(r.ptAnnual), "−" + inr(r.ptMonthly)],
             ["Less: income tax incl. cess (estimate)", "−" + inr(r.taxTotal), "−" + inr(r.taxTotal / 12)],
             ["In-hand (estimate)", inr(r.netAnnual), inr(r.netMonthly)]
           ]) +
-          "<p>Tax working: taxable income = gross " + inr(r.gross) + " − deductions " + inr(r.deductions) + " = " + inr(r.taxable) + ", taxed slab by slab on YOUR table = " + inr(r.tax) + ", plus cess = " + inr(r.cess) + ", total " + inr(r.taxTotal) + ". In-hand = " + inr(r.gross) + " − " + inr(r.employeePF) + " − " + inr(r.ptAnnual) + " − " + inr(r.taxTotal) + " = <strong>" + inr(r.netAnnual) + "/year = " + inr(r.netMonthly) + "/month</strong>.</p>" +
-          "<p class='muted'>All figures are estimates: PF is modelled at 12% of basic with no wage ceiling (many employers cap it — if yours does, in-hand rises and PF falls); gratuity, bonuses, ESOPs, variable pay timing, HRA exemption and regime choice (old vs new) are NOT modelled — the HRA Calculator on this site works out the exemption if you want to enter it as a deduction. Professional tax varies by state and slab; the slab table and cess are yours to update.</p>";
+          "<p>Tax working: taxable income = gross " + inr(r.gross) + " − deductions " + inr(r.deductions) + " = " + inr(r.taxable) + ", taxed slab by slab on YOUR table = " + inr(r.tax) + (r.rebate ? ", less §87A rebate " + inr(r.rebate) : "") + ", plus cess = " + inr(r.cess) + ", total " + inr(r.taxTotal) + ". In-hand = " + inr(r.gross) + " − " + inr(r.employeePF) + " − " + inr(r.ptAnnual) + " − " + inr(r.taxTotal) + " = <strong>" + inr(r.netAnnual) + "/year = " + inr(r.netMonthly) + "/month</strong>.</p>" +
+          "<p class='muted'>All figures are estimates: PF is modelled at 12% of the wage basis shown above — the ₹15,000/month ceiling by default (the basis most employers apply), or full basic if you switch the toggle. Gratuity, bonuses, ESOPs, variable pay timing and HRA exemption are NOT modelled — the HRA Calculator on this site works out the exemption if you want to enter it as a deduction. Professional tax varies by state and slab; the slab table and cess are yours to update.</p>";
         csvButtons(out, r.csv, "ctc-to-inhand-estimate.csv");
       } catch (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; }
     }

@@ -330,11 +330,18 @@
         for (var j = 0; j < gap; j++) stmts.push(chain[j].name + " is the " + (chain[j].gender === "M" ? "father" : "mother") + " of " + chain[j + 1].name);
         var down = kind === "descendant";
         var fromP = down ? chain[gap] : chain[0], toP = down ? chain[0] : chain[gap];
-        var ans = relWord(gap, fromP.gender, chain[1].gender, down);
+        // The paternal/maternal side of an ANCESTOR is decided by the
+        // target's own parent — the person the line reaches the target
+        // through — which is chain[gap-1], NOT chain[1] (the ancestor's
+        // child). (Audit fix: using chain[1] mislabelled ~52% of
+        // great-grandparent keys.) For a descendant question there is no
+        // paternal/maternal label, so the argument is unused there.
+        var sidePerson = chain[gap - 1];
+        var ans = relWord(gap, fromP.gender, sidePerson.gender, down);
         qs.push({
           q: stmts.join(". ") + ". How is " + fromP.name + " related to " + toP.name + "?",
           answer: ans,
-          solution: "Walk the chain: " + chain.map(function (p) { return p.name; }).join(" → ") + " spans " + gap + " generation(s). " + fromP.name + " is " + (down ? gap + " generation(s) below " : gap + " generation(s) above ") + toP.name + (gap >= 2 ? ", and the line passes through " + chain[1].name + " (" + (chain[1].gender === "M" ? "male line → paternal" : "female line → maternal") + ")" : "") + ", so " + fromP.name + " is " + toP.name + "'s " + ans.toLowerCase() + ".",
+          solution: "Walk the chain: " + chain.map(function (p) { return p.name; }).join(" → ") + " spans " + gap + " generation(s). " + fromP.name + " is " + (down ? gap + " generation(s) below " : gap + " generation(s) above ") + toP.name + (gap >= 2 && !down ? ", and the line reaches " + toP.name + " through " + sidePerson.name + " (" + (sidePerson.gender === "M" ? "the father's side → paternal" : "the mother's side → maternal") + ")" : "") + ", so " + fromP.name + " is " + toP.name + "'s " + ans.toLowerCase() + ".",
           params: { kind: kind, gap: gap, chain: chain.map(function (p) { return { name: p.name, gender: p.gender }; }), fromGender: fromP.gender, down: down }
         });
       } else if (kind === "sibling-parent") {
@@ -388,6 +395,17 @@
         var a1 = ri(rng, 2, Math.max(2, ey + 4));
         legs = [{ dir: "North", dist: a1 }, { dir: ex >= 0 ? "East" : "West", dist: Math.abs(ex) }, { dir: ey - a1 >= 0 ? "North" : "South", dist: Math.abs(ey - a1) }];
         legs = legs.filter(function (L) { return L.dist > 0; });
+        // Variety (audit fix): rotate the whole walk by a random quarter
+        // turn so position items do not always start North, and merge any
+        // two consecutive legs in the same direction into one leg so a
+        // walk never says "2 km North, then 3 km North".
+        var rot = ri(rng, 0, 3);
+        legs = legs.map(function (L) { return { dir: DIRS[(DIRS.indexOf(L.dir) + rot) % 4], dist: L.dist }; });
+        legs = legs.filter(function (L, li) {
+          if (li > 0 && legs[li - 1].dir === L.dir) { legs[li - 1].dist += L.dist; return false; }
+          return true;
+        });
+        x = 0; y = 0;
         legs.forEach(function (L) { x += DVEC[L.dir][0] * L.dist; y += DVEC[L.dir][1] * L.dist; });
         var dist = round2(Math.sqrt(x * x + y * y)), label = dirLabel(x, y);
         // Unambiguous wording: state each leg's direction outright.

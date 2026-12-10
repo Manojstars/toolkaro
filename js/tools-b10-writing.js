@@ -53,11 +53,23 @@
 
   /* ================= 2. Passive Voice Detector ================= */
   var IRREGULAR_PARTICIPLES = ["given", "taken", "made", "built", "written", "seen", "done", "known", "shown", "broken", "chosen", "driven", "eaten", "forgotten", "hidden", "spoken", "stolen", "taught", "caught", "bought", "brought", "sold", "told", "sent", "spent", "left", "kept", "held", "met", "paid", "said", "won", "lost", "drawn", "grown", "thrown", "worn", "torn", "born", "begun", "sung", "rung", "set", "put", "cut", "hit", "read", "led", "fed", "found", "heard", "stood", "understood"];
-  var PASSIVE_RE = new RegExp("\\b(?:am|is|are|was|were|be|been|being)\\s+(?:[A-Za-z]+ly\\s+)?(?:[A-Za-z]+ed|" + IRREGULAR_PARTICIPLES.join("|") + ")\\b", "i");
+  // Progressive passives included: "is being built" (audit fix — the
+  // be-form may be followed by "being" before the participle).
+  var PASSIVE_RE = new RegExp("\\b(?:am|is|are|was|were|be|been|being)\\s+(?:being\\s+)?(?:[A-Za-z]+ly\\s+)?(?:[A-Za-z]+ed|" + IRREGULAR_PARTICIPLES.join("|") + ")\\b", "i");
+  // be + adjective statives are NOT passive ("she was happy", "he is
+  // interested in music" without an agent) — when the participle-looking
+  // word is one of these adjectives and no "by <agent>" follows, the
+  // sentence is not flagged.
+  var STATIVE_ADJ = ["happy", "sad", "glad", "ready", "sorry", "afraid", "aware", "sure", "certain", "proud", "busy", "free", "safe", "present", "absent", "different", "similar", "famous", "careful", "tired", "bored", "interested", "excited", "pleased", "surprised", "worried", "married", "retired", "ill", "well"];
   function detectPassive(text) {
     needText(text, "text");
     var sentences = splitSentences(text).map(function (s) {
       var m = s.match(PASSIVE_RE);
+      if (m) {
+        var partWord = m[0].trim().split(/\s+/).pop().toLowerCase();
+        var after = s.slice(m.index + m[0].length);
+        if (STATIVE_ADJ.indexOf(partWord) !== -1 && !/^\s+by\s/i.test(after)) m = null;
+      }
       return { text: s, passive: !!m, match: m ? m[0] : null };
     });
     if (!sentences.length) throw new Error("No sentences found — add some text with words in it.");
@@ -153,8 +165,23 @@
       { label: "Conclusion signal in the last paragraph", ok: hasConclusion },
       { label: "At least 300 words", ok: words >= 300 }
     ];
+    // Show the actual thesis sentence (audit fix — a bare tick taught
+    // the student nothing). Detection: a first-paragraph sentence with
+    // a thesis phrase, else a stance sentence (should/must/ought/
+    // I believe/best/worst), else null = "none found".
+    var introSentences = paras[0].match(/[^.!?]+[.!?]+/g) || [paras[0]];
+    var thesisSentence = null;
+    introSentences.forEach(function (s) {
+      if (!thesisSentence && containsAny(s, THESIS_PHRASES)) thesisSentence = s.trim();
+    });
+    if (!thesisSentence) {
+      introSentences.forEach(function (s) {
+        if (!thesisSentence && /\b(should|must|ought to|i believe|in my opinion|best|worst|most important)\b/i.test(s)) thesisSentence = s.trim();
+      });
+    }
     return {
       paragraphs: paras.length, words: words, hasThesis: hasThesis,
+      thesisSentence: thesisSentence,
       bodyParagraphs: bodyParagraphs, hasConclusion: hasConclusion, checks: checks,
       score: checks.filter(function (c) { return c.ok; }).length
     };
@@ -305,7 +332,7 @@
   TK.register("passive-voice-detector", function (root) {
     var wrap = TK.el("<div>" +
       fld("Your text", "f-text", "The report was written by the team. The team wrote the report. Mistakes were made.", true) +
-      '<p class="note">How it works: this is a heuristic, not full grammar parsing. It flags a form of "be" (am, is, are, was, were, be, been, being) followed by an optional word ending in -ly and then a past participle — a word ending in -ed or a common irregular participle like written, made or taken. It covers the common passive patterns; check each flagged sentence yourself before rewriting it.</p>' +
+      '<p class="note">How it works: this is a heuristic, not full grammar parsing. It flags a form of "be" (am, is, are, was, were, be, been, being) followed by an optional word ending in -ly and then a past participle — a word ending in -ed or a common irregular participle like written, made or taken. Progressive passives ("is being built") are caught too, and be + adjective sentences ("she was happy") are not flagged. It covers the common passive patterns; check each flagged sentence yourself before rewriting it.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -376,7 +403,8 @@
         var rows = r.checks.map(function (c) {
           return "<p>" + (c.ok ? "✓" : "✗") + " " + TK.esc(c.label) + "</p>";
         }).join("");
-        out.innerHTML = statGrid([["Score", r.score + " of " + r.checks.length], ["Paragraphs", r.paragraphs], ["Words", r.words], ["Body paragraphs", r.bodyParagraphs]]) + rows;
+        out.innerHTML = statGrid([["Score", r.score + " of " + r.checks.length], ["Paragraphs", r.paragraphs], ["Words", r.words], ["Body paragraphs", r.bodyParagraphs]]) + rows +
+          "<p><strong>Thesis sentence detected:</strong> " + (r.thesisSentence ? "\u201C" + TK.esc(r.thesisSentence) + "\u201D" : "none found — add one clear sentence in the first paragraph that states your position (for example, \u201CThis essay will discuss\u2026\u201D or \u201CI believe\u2026\u201D).") + "</p>";
       } catch (e) { out.innerHTML = errHtml(e); }
     }
     bind(wrap, update);

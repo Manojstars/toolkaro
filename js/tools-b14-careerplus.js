@@ -419,9 +419,14 @@
 
   // ═══════════ 4. Text to Handwriting Maker (study) ═══════════
   // Pure part: paginate() wraps text and cuts it into pages of lines.
-  // Render part: each page is drawn on a canvas in a cursive system
-  // font stack — honestly, no handwriting font file is bundled; the
-  // look depends on the cursive fonts installed on the device.
+  // Render part: each page is drawn on a canvas in Caveat, a real
+  // handwriting font BUNDLED with the site (vendor/fonts/Caveat.ttf,
+  // SIL Open Font License 1.1 — see vendor/fonts/Caveat-OFL.txt), so the
+  // handwriting looks the same on every device instead of depending on
+  // whatever cursive font the device happens to have. The @font-face
+  // rule is injected once, the font is loaded via document.fonts before
+  // drawing, and the device cursive stack remains only as a fallback if
+  // the bundled file cannot load.
   function paginate(text, charsPerLine, linesPerPage) {
     var cpl = num(charsPerLine == null ? 40 : charsPerLine, "Characters per line", 5);
     var lpp = num(linesPerPage == null ? 16 : linesPerPage, "Lines per page", 1);
@@ -435,8 +440,7 @@
   TK.register("text-to-handwriting-maker", function (root) {
     formShell(root, {
       note: "Turns <strong>your own typed text</strong> into handwriting-style notebook pages you can download as PNG images. " +
-        "<strong>Honest note on the handwriting:</strong> no handwriting font file is bundled with this tool — the pages are drawn with the cursive fonts already on your device " +
-        "(the stack is \"Segoe Script\", \"Bradley Hand\", \"Comic Sans MS\", then the generic cursive fallback), so the exact look varies by device. Slight per-line tilt and baseline wobble (from a fixed seed, so your preview is stable) keeps it from looking typed. " +
+        "<strong>About the handwriting:</strong> the pages are written in <strong>Caveat</strong>, a real handwriting font bundled with this site (SIL Open Font License), so the handwriting looks the same on every device — no device-font lottery. Slight per-line tilt and baseline wobble (from a fixed seed, so your preview is stable) keeps it from looking typed. " +
         "That is what makes it different from the Handwriting Practice Sheet Maker, which makes blank and trace-over practice sheets — this one writes out <em>your</em> text.",
       fields: [
         { id: "cpl", label: "Characters per line", type: "number", def: "40" },
@@ -447,10 +451,26 @@
       runLabel: "Make handwriting pages",
       run: function (text, vals, out) {
         var r = paginate(text, parseFloat(vals.cpl), parseFloat(vals.lpp));
-        out.innerHTML = statGrid([["Pages", r.pageCount], ["Lines", r.totalLines], ["Per line", r.charsPerLine + " chars"], ["Font", "Device cursive"]]) +
+        out.innerHTML = statGrid([["Pages", r.pageCount], ["Lines", r.totalLines], ["Per line", r.charsPerLine + " chars"], ["Font", "Caveat (bundled)"]]) +
           '<div class="hw-pages"></div>' +
           "<p class='muted'>Ruled lines, a red margin and a gentle seeded wobble are drawn on every page. Download each page as a PNG and print or share it.</p>";
         var holder = out.querySelector(".hw-pages");
+        // Inject the bundled handwriting font once, then draw — waiting
+        // for document.fonts.load so the canvas uses Caveat, not a
+        // fallback. Path is relative to the tool page (tools/<id>/).
+        if (!document.getElementById("tk-caveat-face")) {
+          var st = document.createElement("style");
+          st.id = "tk-caveat-face";
+          st.textContent = '@font-face { font-family: "Caveat"; src: url("../../vendor/fonts/Caveat.ttf") format("truetype"); font-weight: 400 700; font-display: swap; }';
+          document.head.appendChild(st);
+        }
+        var drawAll = function () { holder.innerHTML = ""; drawPages(); };
+        if (document.fonts && document.fonts.load) {
+          var drawn = false;
+          document.fonts.load('34px "Caveat"').then(function () { if (!drawn) { drawn = true; drawAll(); } }).catch(function () { if (!drawn) { drawn = true; drawAll(); } });
+          setTimeout(function () { if (!drawn) { drawn = true; drawAll(); } }, 1500);
+        } else drawAll();
+        function drawPages() {
         var rng = mulberry32(20261209);
         r.pages.forEach(function (pageLines, pi) {
           var W = 794, H = 1123, ML = 84, MR = 48, TOP = 96, LH = 52;
@@ -467,7 +487,7 @@
           ctx.strokeStyle = "#e88"; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(ML - 18, 0); ctx.lineTo(ML - 18, H); ctx.stroke();
           ctx.fillStyle = "#1a2a6b";
-          ctx.font = '30px "Segoe Script", "Bradley Hand", "Comic Sans MS", cursive';
+          ctx.font = '34px "Caveat", "Segoe Script", "Bradley Hand", cursive';
           ctx.textBaseline = "alphabetic";
           pageLines.forEach(function (line, i2) {
             var y = TOP + i2 * LH - 10 + (rng() * 4 - 2);
@@ -487,6 +507,7 @@
           });
           holder.appendChild(btn);
         });
+        }
       }
     });
   }, makeLogic(paginate, { paginate: paginate }));
@@ -574,7 +595,7 @@
     var size = String(input.size || "medium").toLowerCase();
     if (species === "dog" && !DOG_LATER[size]) throw new Error("Dog size must be small, medium or large.");
     var later = species === "cat" ? 4 : DOG_LATER[size];
-    var increments = [15, 9];
+    var increments = species === "cat" ? [15, 10] : [15, 9]; // feline chart: year 2 adds ~10, then ~4/yr
     var full = Math.floor(age), human = 0, i;
     for (i = 0; i < full; i++) human += i < 2 ? increments[i] : later;
     var frac = round2(age - full);
@@ -582,7 +603,7 @@
     return {
       species: species, size: species === "dog" ? size : "any", ageYears: age,
       humanYears: Math.round(human * 10) / 10, laterPerYear: later,
-      chart: "Year 1 ≈ 15, year 2 adds ≈ 9, later years add ≈ " + later + " each"
+      chart: species === "cat" ? "Cat chart: year 1 \u2248 15, year 2 adds \u2248 10, later years add \u2248 4 each" : "Year 1 \u2248 15, year 2 adds \u2248 9, later years add \u2248 " + later + " each"
     };
   }
   TK.register("pet-age-calculator", function (root) {

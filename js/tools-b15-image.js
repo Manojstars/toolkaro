@@ -41,14 +41,15 @@
 
   TK.register("ocr-image-to-text", function (root) {
     var wrap = TK.el('<div><div class="dz"></div>' +
-      '<div class="btn-row"><label class="fld inline"><span>Page segment mode</span><select class="psm">' +
+      '<div class="btn-row"><label class="fld inline"><span>Language</span><select class="lang"><option value="eng">English</option><option value="hin">Hindi (needs hin data file)</option><option value="hin+eng">Hindi + English (needs hin data file)</option></select></label>' +
+      '<label class="fld inline"><span>Page segment mode</span><select class="psm">' +
       '<option value="3">Auto (whole page)</option><option value="6">Single block of text</option><option value="11">Sparse text (labels, signs)</option></select></label>' +
       '<button type="button" class="btn primary go" disabled>Extract text</button><span class="note stat"></span></div>' +
       '<div class="prog" hidden><progress max="1" value="0"></progress> <span class="note pstat"></span></div>' +
       '<label class="fld"><span>Extracted text</span><textarea class="out" rows="12" placeholder="The recognised text will appear here"></textarea></label>' +
       '<div class="btn-row"><button type="button" class="btn ghost copy">Copy text</button>' +
       '<button type="button" class="btn ghost dl">Download .txt</button><span class="note meta"></span></div>' +
-      '<p class="note">The OCR engine (Tesseract, English) downloads once — about 6 MB — and then runs fully on your device, even offline. Browser OCR is honestly weaker than server OCR services: clean, straight, high-contrast print works well; handwriting, tilted photos and faint scans often produce errors. Proofread before you rely on it.</p></div>');
+      '<p class="note">The OCR engine (Tesseract) downloads once — about 6 MB — and then runs fully on your device, even offline. Hindi is offered in the Language menu, but the Hindi trained-data file is not bundled yet, so Hindi runs will fail with a clear message until it is added; English works today. Browser OCR is honestly weaker than server OCR services: clean, straight, high-contrast print works well; handwriting, tilted photos and faint scans often produce errors. Proofread before you rely on it.</p></div>');
     root.appendChild(wrap);
     var stat = wrap.querySelector(".stat"), go = wrap.querySelector(".go"), out = wrap.querySelector(".out"),
       meta = wrap.querySelector(".meta"), prog = wrap.querySelector(".prog"),
@@ -63,7 +64,7 @@
       stat.textContent = "Loading OCR engine (one-time ~6 MB)…";
       return loadScript(absUrl("vendor/tesseract/tesseract.min.js")).then(function () {
         if (!window.Tesseract) throw new Error("Tesseract failed to load.");
-        return window.Tesseract.createWorker("eng", 1, {
+        return window.Tesseract.createWorker(wrap.querySelector(".lang").value, 1, {
           workerPath: absUrl("vendor/tesseract/worker.min.js"),
           corePath: absUrl("vendor/tesseract-core"),
           langPath: absUrl("vendor/tessdata"),
@@ -190,6 +191,11 @@
     };
     return window.ImageTracer.imagedataToSVG(imgd, o);
   }
+  function stripSvgColor(svg, rgb) {
+    // Remove <path ... fill="rgb(r,g,b)" ...> elements matching rgb exactly.
+    var target = "rgb(" + rgb.r + "," + rgb.g + "," + rgb.b + ")";
+    return String(svg).replace(/<path[^>]*>/g, function (tag) { return tag.indexOf('fill="' + target + '"') !== -1 ? "" : tag; });
+  }
   function svgStats(svg) {
     var paths = (String(svg).match(/<path/g) || []).length;
     var fills = {};
@@ -203,6 +209,7 @@
       '<div class="btn-row"><label class="fld inline"><span>Colours</span><select class="colors"><option>2</option><option>4</option><option>8</option><option selected>16</option><option>32</option></select></label>' +
       '<label class="fld inline"><span>Detail</span><select class="detail"><option value="16">Smooth (fewer tiny paths)</option><option value="8" selected>Balanced</option><option value="0">Maximum (every speck)</option></select></label>' +
       '<label class="fld inline"><span>Output scale</span><select class="scale"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label>' +
+      '<label class="chk"><input type="checkbox" class="dropbg"> Drop background colour (sampled from the corners)</label>' +
       '<button type="button" class="btn primary go" disabled>Vectorize</button><span class="note stat"></span></div>' +
       '<div class="stage"></div><div class="out"></div>' +
       '<p class="note">Tracing works on a copy shrunk to at most 480 px on its long side — plenty for logos and icons, and it keeps phones fast. Photos come out as flat poster-style artwork; that is what tracing is, not a fault.</p></div>');
@@ -228,14 +235,18 @@
       var imgd = ctx.getImageData(0, 0, canvas.width, canvas.height);
       try {
         var svg = traceImageData(imgd, { colors: +wrap.querySelector(".colors").value, pathomit: +wrap.querySelector(".detail").value, scale: +wrap.querySelector(".scale").value });
+        if (wrap.querySelector(".dropbg").checked) {
+          var dd = imgd.data, corner = { r: dd[0], g: dd[1], b: dd[2] };
+          svg = stripSvgColor(svg, corner);
+        }
       } catch (e) { stat.textContent = "⚠ " + e.message; return; }
       var stats = svgStats(svg);
       var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-      out.innerHTML = '<div class="btn-row"><img alt="Vectorized result" style="max-width:260px;max-height:200px;background:#fff;border:1px solid #ddd;border-radius:6px">' +
+      out.innerHTML = '<div class="btn-row"><img alt="Vectorized result" style="max-width:260px;max-height:200px;background:repeating-conic-gradient(#ddd 0% 25%, #fff 0% 50%) 0 0/16px 16px;border:1px solid #ddd;border-radius:6px">' +
         '<button type="button" class="btn primary dl">Download .svg</button><span class="note">' + stats.paths + " paths · " + stats.colors + " colours · " + TK.fmtBytes(new Blob([svg]).size) + "</span></div>";
       out.querySelector("img").src = url;
       out.querySelector(".dl").addEventListener("click", function () { TK.download(new Blob([svg], { type: "image/svg+xml" }), fileName + ".svg"); });
       stat.textContent = "Done.";
     });
-  }, makeLogic(traceImageData, { traceImageData: traceImageData, svgStats: svgStats }));
+  }, makeLogic(traceImageData, { traceImageData: traceImageData, svgStats: svgStats, stripSvgColor: stripSvgColor }));
 })();

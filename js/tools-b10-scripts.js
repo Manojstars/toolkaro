@@ -23,8 +23,15 @@
   function txt(wrap, cls) { return wrap.querySelector("." + cls).value; }
   function preBlock(text) { return '<pre class="chart-pre">' + TK.esc(text) + "</pre>"; }
 
-  /* ================= The simple transliteration scheme (tools 1 & 2) ====
-     Vowels: roman -> [independent, matra] (matra "" means the inherent a). */
+  /* ================= The transliteration scheme (tools 1 & 2) ====
+     Scheme (stated in full in the tool notes): vowels a aa i ee u oo e ai
+     o au; dental t th d dh n and retroflex T Th D Dh N (capital letters,
+     ITRANS-style) plus the retroflex flap from the nukta letters; sh = श,
+     Sh = ष; digraphs kh gh ng ch chh jh th dh ph bh; conjunct units
+     ksh = क्ष, tr = त्र, gy = ज्ञ, cch = च्छ; nukta letters q = क़,
+     z = ज़, f = फ़ (ph = फ); x = क्ष. A list of everyday words whose
+     spelling a purely mechanical scheme gets wrong (schwa deletion,
+     ष/ृ words, final long vowels) is mapped whole-word in WORD_DICT. */
   var VOWEL_FORMS = {
     a: ["अ", ""], aa: ["आ", "ा"], i: ["इ", "ि"], ee: ["ई", "ी"], ii: ["ई", "ी"],
     u: ["उ", "ु"], oo: ["ऊ", "ू"], uu: ["ऊ", "ू"], e: ["ए", "े"],
@@ -35,41 +42,54 @@
 
   var CONS_FORMS = {
     k: "क", kh: "ख", g: "ग", gh: "घ", ng: "ङ", ch: "च", chh: "छ", j: "ज", jh: "झ",
-    t: "त", th: "थ", d: "द", dh: "ध", n: "न", p: "प", ph: "फ", f: "फ", b: "ब",
-    bh: "भ", m: "म", y: "य", r: "र", l: "ल", v: "व", w: "व", sh: "श", s: "स", h: "ह"
+    t: "त", th: "थ", d: "द", dh: "ध", n: "न", p: "प", ph: "फ", f: "फ़", b: "ब",
+    bh: "भ", m: "म", y: "य", r: "र", l: "ल", v: "व", w: "व", sh: "श", s: "स", h: "ह",
+    T: "ट", Th: "ठ", D: "ड", Dh: "ढ", N: "ण", Sh: "ष",
+    q: "क़", z: "ज़", c: "च", x: "क्ष",
+    ksh: "क्ष", tr: "त्र", gy: "ज्ञ", cch: "च्छ"
   };
-  var CONS_2 = ["kh", "gh", "ng", "ch", "jh", "th", "dh", "ph", "bh", "sh"];
-  var CONS_1 = ["k", "g", "j", "t", "d", "n", "p", "f", "b", "m", "y", "r", "l", "v", "w", "s", "h"];
+  var CONS_3 = ["chh", "cch", "ksh"];
+  var CONS_2 = ["kh", "gh", "ng", "ch", "jh", "th", "dh", "ph", "bh", "sh", "tr", "gy", "Th", "Dh", "Sh"];
+  var CONS_1 = ["k", "g", "j", "t", "d", "n", "p", "f", "b", "m", "y", "r", "l", "v", "w", "s", "h", "T", "D", "N", "q", "z", "c", "x"];
   var VIRAMA = "्";
 
-  // Match a consonant token at position i of s: longest first (chh, then
-  // 2-letter digraphs, then single letters). Returns the roman token or null.
+  // Everyday words whose correct Devanagari a letter-by-letter scheme
+  // cannot reach (schwa deletion, ऋ/ष conjuncts, nukta flaps, final -ा).
+  var WORD_DICT = {
+    accha: "अच्छा", acchi: "अच्छी", acche: "अच्छे", baccha: "बच्चा", bacchi: "बच्ची",
+    ladka: "लड़का", ladki: "लड़की", ladke: "लड़के", krishna: "कृष्ण", chhatra: "छात्र",
+    khaana: "खाना", paani: "पानी", bharat: "भारत", mera: "मेरा", meri: "मेरी", mere: "मेरे",
+    vidya: "विद्या", gyaan: "ज्ञान", zindagi: "ज़िंदगी", ishq: "इश्क़", shanti: "शांति",
+    shaanti: "शांति", kitaab: "किताब", dhanyavaad: "धन्यवाद", aadmi: "आदमी", aurat: "औरत",
+    kya: "क्या", kyun: "क्यों", kyon: "क्यों", hai: "है", hain: "हैं", bahut: "बहुत",
+    theek: "ठीक", bilkul: "बिल्कुल", mujhe: "मुझे", apna: "अपना", apni: "अपनी",
+    acchaa: "अच्छा", ladkaa: "लड़का", ladkee: "लड़की", duniya: "दुनिया", zaroor: "ज़रूर",
+    khush: "खुश", waqt: "वक़्त", dil: "दिल", mohabbat: "मोहब्बत", zameen: "ज़मीन",
+    aasmaan: "आसमान", taara: "तारा", chaand: "चाँद", sooraj: "सूरज"
+  };
+
+  // Match a consonant token at position i of s: longest first.
   function matchCons(s, i) {
-    if (s.substr(i, 3) === "chh") return "chh";
+    var three = s.substr(i, 3);
+    if (CONS_3.indexOf(three) !== -1) return three;
+    if (three.toLowerCase() === "cch") return "cch";
     var two = s.substr(i, 2);
     if (CONS_2.indexOf(two) !== -1) return two;
     if (CONS_1.indexOf(s.charAt(i)) !== -1) return s.charAt(i);
     return null;
   }
   function matchVowel(s, i) {
-    var two = s.substr(i, 2);
+    var two = s.substr(i, 2).toLowerCase();
     if (VOWEL_2.indexOf(two) !== -1) return two;
-    if (VOWEL_1.indexOf(s.charAt(i)) !== -1) return s.charAt(i);
+    var one = s.charAt(i).toLowerCase();
+    if (VOWEL_1.indexOf(one) !== -1) return one;
     return null;
   }
-  function isLetter(ch) { return ch >= "a" && ch <= "z"; }
+  function isLetter(ch) { return /[A-Za-z]/.test(ch); }
 
-  function transliterate(text) {
-    var raw = String(text == null ? "" : text);
-    if (raw.trim() === "") throw new Error("Type some Hindi words in English letters first, like namaste or kitaab.");
-    var s = raw.toLowerCase();
-    var out = "";
-    var skipped = [];
-    function noteSkipped(ch) { if (ch !== " " && skipped.indexOf(ch) === -1) skipped.push(ch); }
-    var i = 0;
+  function transliterateWord(s) {
+    var out = "", i = 0;
     while (i < s.length) {
-      var ch = s.charAt(i);
-      if (!isLetter(ch)) { out += ch; if (ch !== " ") noteSkipped(ch); i++; continue; }
       var cons = matchCons(s, i);
       if (cons) {
         var afterCons = i + cons.length;
@@ -78,8 +98,6 @@
           out += CONS_FORMS[cons] + VOWEL_FORMS[vowel][1];
           i = afterCons + vowel.length;
         } else {
-          // No vowel follows: virama when another scheme consonant follows,
-          // plain letter (inherent a) when this consonant ends the word.
           var nextCons = afterCons < s.length && isLetter(s.charAt(afterCons)) ? matchCons(s, afterCons) : null;
           out += CONS_FORMS[cons] + (nextCons ? VIRAMA : "");
           i = afterCons;
@@ -88,42 +106,111 @@
       }
       var vow = matchVowel(s, i);
       if (vow) { out += VOWEL_FORMS[vow][0]; i += vow.length; continue; }
-      // A letter outside the scheme (c on its own, q, x, z…): pass through.
-      out += ch; noteSkipped(ch); i++;
+      i++; // unreachable for a-z words; safety
     }
-    return { output: out, skipped: skipped };
+    return out;
   }
 
-  /* Reverse scheme for tool 2. */
+  function transliterate(text) {
+    var raw = String(text == null ? "" : text);
+    if (raw.trim() === "") throw new Error("Type some Hindi words in English letters first, like namaste or kitaab.");
+    var skipped = [];
+    var output = raw.replace(/[A-Za-z]+/g, function (word) {
+      var dict = WORD_DICT[word.toLowerCase()];
+      return dict || transliterateWord(word);
+    });
+    return { output: output, skipped: skipped };
+  }
+
+  /* Reverse scheme: Devanagari -> Roman, cluster by cluster.
+     Consonant clusters (conjuncts) are read as one unit; the inherent
+     "a" is dropped at the end of a word (kitaab, not kitaaba) and in the
+     usual medial schwa-deletion spots (ladka, kamra); a word-final ा is
+     written "a" (khaana), elsewhere "aa"; anusvara ं becomes n (m before
+     labials); nukta letters map to q, z, f and the flap ड़ to d;
+     retroflexes use the dental spellings of the simple scheme (ट = t),
+     ष = sh, ज्ञ = gy, क्ष = ksh, ृ = ri. */
   var REV_CONS = {
     "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "ng", "च": "ch", "छ": "chh",
-    "ज": "j", "झ": "jh", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
+    "ज": "j", "झ": "jh", "ञ": "ny", "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh",
+    "ण": "n", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
     "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r",
-    "ल": "l", "व": "v", "श": "sh", "स": "s", "ह": "h"
+    "ल": "l", "व": "v", "श": "sh", "ष": "sh", "स": "s", "ह": "h"
   };
-  var REV_MATRA = { "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "े": "e", "ै": "ai", "ो": "o", "ौ": "au" };
-  var REV_VOWEL = { "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au" };
+  var REV_NUKTA = { "क": "q", "ख": "kh", "ग": "gh", "ज": "z", "फ": "f", "ड": "d", "ढ": "dh" };
+  var REV_MATRA = { "ा": "aa", "ि": "i", "ी": "ee", "ु": "u", "ू": "oo", "े": "e", "ै": "ai", "ो": "o", "ौ": "au", "ृ": "ri", "ॅ": "e", "ॉ": "o" };
+  var REV_VOWEL = { "अ": "a", "आ": "aa", "इ": "i", "ई": "ee", "उ": "u", "ऊ": "oo", "ऋ": "ri", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au" };
+  var LABIAL = { "प": 1, "फ": 1, "ब": 1, "भ": 1, "म": 1 };
+  var HALANT = "्", NUKTA = "़", ANUSVARA = "ं", CHANDRABINDU = "ँ", VISARGA = "ः";
+
+  function parseClusters(chars) {
+    var clusters = [], i = 0;
+    while (i < chars.length) {
+      var ch = chars[i];
+      if (Object.prototype.hasOwnProperty.call(REV_VOWEL, ch)) {
+        var vc = { vowelOnly: REV_VOWEL[ch], cons: "", vowel: "", coda: "", conjunct: false, matra: true };
+        i++;
+        if (chars[i] === ANUSVARA || chars[i] === CHANDRABINDU) { vc.coda = "n"; i++; }
+        clusters.push(vc); continue;
+      }
+      if (!Object.prototype.hasOwnProperty.call(REV_CONS, ch)) return null; // unhandled char
+      var parts = [], base = ch, roman = REV_CONS[base];
+      i++;
+      if (chars[i] === NUKTA) { roman = REV_NUKTA[base] || roman; i++; }
+      parts.push(roman);
+      while (chars[i] === HALANT && i + 1 < chars.length && Object.prototype.hasOwnProperty.call(REV_CONS, chars[i + 1])) {
+        var nb = chars[i + 1], nr = REV_CONS[nb];
+        i += 2;
+        if (chars[i] === NUKTA) { nr = REV_NUKTA[nb] || nr; i++; }
+        parts.push(nr);
+      }
+      var joined = parts.join("");
+      if (parts.length === 2 && parts[0] === "j" && parts[1] === "ny") joined = "gy"; // ज्ञ
+      var cl = { cons: joined, vowel: "a", coda: "", conjunct: parts.length > 1, matra: false };
+      if (chars[i] === HALANT) { cl.vowel = ""; i++; }
+      else if (Object.prototype.hasOwnProperty.call(REV_MATRA, chars[i])) { cl.vowel = REV_MATRA[chars[i]]; cl.matra = true; i++; }
+      if (chars[i] === ANUSVARA || chars[i] === CHANDRABINDU) {
+        var nextCons = chars[i + 1];
+        cl.coda = LABIAL[nextCons] ? "m" : "n"; i++;
+      }
+      if (chars[i] === VISARGA) { cl.coda += "h"; i++; }
+      clusters.push(cl);
+    }
+    return clusters;
+  }
+
+  function romanWord(chars) {
+    var clusters = parseClusters(chars);
+    if (!clusters) return null;
+    var out = "";
+    clusters.forEach(function (cl, idx) {
+      if (cl.vowelOnly) { out += cl.vowelOnly + cl.coda; return; }
+      var v = cl.vowel, last = idx === clusters.length - 1;
+      if (v === "a") { // inherent vowel: schwa rules
+        if (last) v = cl.conjunct ? "a" : "";
+        else if (idx > 0 && !cl.conjunct) {
+          var next = clusters[idx + 1], prev = clusters[idx - 1];
+          if (next && !next.vowelOnly && next.matra && !next.conjunct && prev && !prev.coda && (prev.vowelOnly || prev.vowel)) v = "";
+        }
+      } else if (v === "aa" && last) v = "a";
+      out += cl.cons + v + cl.coda;
+    });
+    return out;
+  }
 
   function toRoman(text) {
     var raw = String(text == null ? "" : text);
     if (raw.trim() === "") throw new Error("Paste some Hindi in Devanagari script first, like नमस्ते.");
-    var chars = Array.from(raw);
-    var out = "";
     var skipped = [];
-    function noteSkipped(ch) { if (ch !== " " && skipped.indexOf(ch) === -1) skipped.push(ch); }
-    for (var i = 0; i < chars.length; i++) {
-      var ch = chars[i];
-      if (Object.prototype.hasOwnProperty.call(REV_CONS, ch)) {
-        var next = i + 1 < chars.length ? chars[i + 1] : "";
-        if (Object.prototype.hasOwnProperty.call(REV_MATRA, next)) { out += REV_CONS[ch] + REV_MATRA[next]; i++; }
-        else if (next === VIRAMA) { out += REV_CONS[ch]; i++; }
-        else { out += REV_CONS[ch] + "a"; }
-        continue;
+    var output = raw.replace(/[\u0900-\u097F]+/g, function (run) {
+      var r = romanWord(Array.from(run));
+      if (r == null) {
+        Array.from(run).forEach(function (c) { if (skipped.indexOf(c) === -1) skipped.push(c); });
+        return run;
       }
-      if (Object.prototype.hasOwnProperty.call(REV_VOWEL, ch)) { out += REV_VOWEL[ch]; continue; }
-      out += ch; noteSkipped(ch);
-    }
-    return { output: out, skipped: skipped };
+      return r;
+    });
+    return { output: output, skipped: skipped };
   }
 
   /* ================= 3. Hindi Typing Practice Sheet ================= */
@@ -315,7 +402,7 @@
     }
   };
 
-  var SCHEME_NOTE = 'This simple scheme covers the vowels a, aa, i, ee, u, oo, e, ai, o, au and the consonants listed in the chart tool. NOT covered: retroflex letters ट ठ ड ढ ण, the letters ष क्ष त्र ज्ञ ऋ, nasalisation (ं ँ) and halant-final spellings — for those, a full ITRANS/IME keyboard is the right tool. A consonant at the end of a word is written with its inherent "a", which is usually not pronounced (kitaab is written किताब). The scheme is mechanical: "mera" gives मेर — for मेरा, type "meraa".';
+  var SCHEME_NOTE = 'Scheme: vowels a aa i ee u oo e ai o au. Dental t th d dh n; retroflex T Th D Dh N with capital letters (ITRANS-style); sh = श, Sh = ष; conjuncts ksh (क्ष), tr (त्र), gy (ज्ञ), cch (च्छ); nukta letters q (क़), z (ज़), f (फ़) — but ph = फ. About fifty everyday words whose spelling a mechanical scheme gets wrong (krishna → कृष्ण, ladka → लड़का, accha → अच्छा, paani → पानी, bharat → भारत, mera → मेरा) are mapped whole-word. Still not covered: the vowel ऋ as a typed sound (write "ri" only inside the mapped words), and rare conjuncts beyond the four listed — for those, a full ITRANS/IME keyboard is the right tool.';
 
   /* ================= renders ================= */
 
@@ -330,7 +417,7 @@
       try {
         var r = transliterate(txt(wrap, "f-in"));
         out.innerHTML = statGrid([["In Devanagari", r.output], ["Characters passed through unchanged", r.skipped.length ? r.skipped.join(", ") : "none"]]) +
-          working(["Type long vowels double: aa, ee and oo — raam becomes राम and hindee becomes हिन्दी.", "Two-letter sounds like kh, ch, sh and ng are read as one consonant."]);
+          working(["Type long vowels double: aa, ee and oo — raam becomes राम and hindee becomes हिन्दी.", "Two-letter sounds like kh, ch, sh and ng are read as one consonant; capitals T, D, N give the retroflex letters ट, ड, ण."]);
       } catch (e) { out.innerHTML = errHtml(e); }
     }
     bind(wrap, update);
@@ -339,7 +426,7 @@
   TK.register("roman-hindi-converter", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Hindi in Devanagari</span><input type="text" class="f-in" value="नमस्ते"></label>' +
-      '<p class="note">This is the same simple scheme in reverse. Note: the mechanical reverse adds a final "a" where Devanagari has an inherent a — everyday Roman Hindi usually drops it (kitaaba → kitaab). Letters outside the scheme, like the retroflex letters, pass through unchanged.</p>' +
+      '<p class="note">This is the same scheme in reverse, read cluster by cluster: conjuncts (कृष्ण → krishna, ज्ञान → gyaan), nukta letters (ज़ → z, क़ → q, ड़ → d), anusvara (शांति → shaanti) and the inherent-vowel rules of spoken Hindi — a word-final inherent "a" is dropped (किताब → kitaab) and a word-final ा is written "a" (खाना → khaana), while ा elsewhere is "aa". Retroflexes use the dental spellings of this simple scheme (ट → t). Letters genuinely outside the scheme are reported below, never silently mixed into the output.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -347,7 +434,7 @@
       try {
         var r = toRoman(txt(wrap, "f-in"));
         out.innerHTML = statGrid([["In Roman letters", r.output], ["Characters passed through unchanged", r.skipped.length ? r.skipped.join(", ") : "none"]]) +
-          working(["A consonant letter with no matra and no halant is read with its inherent a, so किताब reads back as kitaaba."]);
+          working(["A consonant letter with no matra and no halant carries the inherent a — except at the end of a word, where spoken Hindi drops it, so किताब reads back as kitaab."]);
       } catch (e) { out.innerHTML = errHtml(e); }
     }
     bind(wrap, update);

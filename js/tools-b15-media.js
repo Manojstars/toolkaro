@@ -56,7 +56,7 @@
       '<div class="btn-row"><label class="fld inline"><span>Removal strength</span><input type="range" class="strength" min="0" max="100" value="100"></label>' +
       '<button type="button" class="btn primary go" disabled>Remove vocals</button><span class="note stat"></span></div>' +
       '<div class="out"></div>' +
-      '<p class="note">Needs a <strong>stereo</strong> file — a mono recording has no centre channel to subtract. Results vary by mix: dry, centre-panned lead vocals nearly disappear; reverberant or stereo-spread vocals will still be audible, and centred bass/kick may thin out. AI stem splitters (Moises class) do a cleaner job on a server; this is the classic free karaoke trick, honestly labelled.</p></div>');
+      '<p class="note">Output is stereo; at full strength both channels carry the same centre-cancelled signal (dual mono). Needs a <strong>stereo</strong> file — a mono recording has no centre channel to subtract. Results vary by mix: dry, centre-panned lead vocals nearly disappear; reverberant or stereo-spread vocals will still be audible, and centred bass/kick may thin out. AI stem splitters (Moises class) do a cleaner job on a server; this is the classic free karaoke trick, honestly labelled.</p></div>');
     root.appendChild(wrap);
     var stat = wrap.querySelector(".stat"), go = wrap.querySelector(".go"), out = wrap.querySelector(".out");
     var buffer = null, fileName = "song";

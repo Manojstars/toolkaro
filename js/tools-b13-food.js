@@ -177,7 +177,7 @@
 
   TK.register("calorie-needs-for-students-calculator", function (root) {
     var sh = shell(root,
-      "This tool does <strong>not</strong> work out how many calories you need — the Calorie Calculator already does that (BMR and TDEE with the Mifflin-St Jeor formula). " +
+      "<strong>Meal-wise Calorie Splitter</strong> — this tool does <strong>not</strong> work out how many calories you need — the Calorie Calculator already does that (BMR and TDEE with the Mifflin-St Jeor formula). " +
       "Bring the daily target from there (or from a dietitian) and this tool splits it across a student day — hostel mess meals and study snacks — so you know the budget for each meal. " +
       "The percentage splits are planning defaults shown next to every meal, not medical advice.",
       numField("f-kcal", "Your daily calorie target (kcal)", 2200, "10") +
@@ -368,14 +368,19 @@
     if (!isFinite(total) || total < 800 || total > 6000) throw new Error("Daily calorie target must be between 800 and 6000 kcal.");
     var kcalFor = {};
     EXAM_SPLIT.forEach(function (s) { kcalFor[s[0]] = Math.round(total * s[1] / 100); });
+    var diet = String(input.diet || "eggetarian").toLowerCase();
+    var T = { breakfasts: MEAL_TEMPLATES.breakfasts.slice(), lunches: MEAL_TEMPLATES.lunches.slice(), dinners: MEAL_TEMPLATES.dinners.slice(), snacks: MEAL_TEMPLATES.snacks.slice() };
+    if (diet === "veg") { T.breakfasts[2] = "Oats porridge + paneer bhurji"; }
+    else if (diet === "nonveg") { T.breakfasts[2] = "Oats porridge + boiled eggs"; T.lunches[1] = "Roti + chicken curry + salad + buttermilk"; T.dinners[0] = "Roti + egg curry + dal"; }
+    else if (diet !== "eggetarian") throw new Error("Dietary preference must be veg, eggetarian or nonveg.");
     var rows = [];
     for (var i = 0; i < days; i++) {
       rows.push({
         day: i + 1,
-        breakfast: MEAL_TEMPLATES.breakfasts[i % MEAL_TEMPLATES.breakfasts.length], breakfastKcal: kcalFor.breakfast,
-        lunch: MEAL_TEMPLATES.lunches[i % MEAL_TEMPLATES.lunches.length], lunchKcal: kcalFor.lunch,
-        snack: MEAL_TEMPLATES.snacks[i % MEAL_TEMPLATES.snacks.length], snackKcal: kcalFor.snack,
-        dinner: MEAL_TEMPLATES.dinners[(i + 1) % MEAL_TEMPLATES.dinners.length], dinnerKcal: kcalFor.dinner,
+        breakfast: T.breakfasts[i % T.breakfasts.length], breakfastKcal: kcalFor.breakfast,
+        lunch: T.lunches[i % T.lunches.length], lunchKcal: kcalFor.lunch,
+        snack: T.snacks[i % T.snacks.length], snackKcal: kcalFor.snack,
+        dinner: T.dinners[(i + 1) % T.dinners.length], dinnerKcal: kcalFor.dinner,
         lateNightKcal: kcalFor.lateNight
       });
     }
@@ -391,10 +396,11 @@
       "A ready-made eating plan for exam week: simple, familiar hostel-style meals rotate day by day so you never have to decide what to eat mid-revision, and every meal carries a kcal budget from your daily target (breakfast 25%, lunch 30%, evening snack 10%, dinner 30%, late-night 5%). " +
       "The meals are <strong>examples</strong> — swap each one for whatever your mess or home actually serves that day, keeping the budget. Regular meals beat skipping food to study; this is planning help, not medical advice.",
       numField("f-days", "Days to plan (1 to 14)", 7, "1") +
-      numField("f-kcal", "Your daily calorie target (kcal)", 2200, "10"));
+      numField("f-kcal", "Your daily calorie target (kcal)", 2200, "10") +
+      '<label class="fld"><span>Dietary preference</span><select class="f-diet"><option value="veg">Vegetarian</option><option value="eggetarian" selected>Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>');
     function run() {
       try {
-        var res = examMealPlan({ days: parseFloat(sh.wrap.querySelector(".f-days").value), dailyKcal: parseFloat(sh.wrap.querySelector(".f-kcal").value) });
+        var res = examMealPlan({ days: parseFloat(sh.wrap.querySelector(".f-days").value), dailyKcal: parseFloat(sh.wrap.querySelector(".f-kcal").value), diet: sh.wrap.querySelector(".f-diet").value });
         sh.out.innerHTML = statGridHTML([["Days planned", res.rows.length], ["Daily target", res.dailyKcal + " kcal"]]) +
           tableHTML(["Day", "Breakfast", "Lunch", "Snack", "Dinner"], res.rows.map(function (r) {
             return ["Day " + r.day, r.breakfast + " (" + r.breakfastKcal + ")", r.lunch + " (" + r.lunchKcal + ")", r.snack + " (" + r.snackKcal + ")", r.dinner + " (" + r.dinnerKcal + ")"];
@@ -523,6 +529,14 @@
       phase.textContent = label;
     }
     function stopTick() { if (timer.tick) clearInterval(timer.tick); timer.tick = null; timer.running = false; }
+    function beep() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        var ctx = new AC(), o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 760; g.gain.setValueAtTime(0.15, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+        o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.4); o.onended = function () { ctx.close(); };
+      } catch (e) {}
+    }
     sh.wrap.querySelector(".f-start").addEventListener("click", function () {
       var res = renderPlan();
       if (!res) return;
@@ -530,7 +544,7 @@
       timer.plan = res; timer.seg = 0; timer.left = res.segments[0].seconds; timer.running = true;
       timer.tick = setInterval(function () {
         timer.left--;
-        if (timer.left <= 0) { timer.seg++; if (timer.plan.segments[timer.seg]) timer.left = timer.plan.segments[timer.seg].seconds; else stopTick(); }
+        if (timer.left <= 0) { timer.seg++; beep(); if (timer.plan.segments[timer.seg]) timer.left = timer.plan.segments[timer.seg].seconds; else stopTick(); }
         showClock();
       }, 1000);
       showClock();
@@ -541,7 +555,7 @@
         timer.running = true; sh.wrap.querySelector(".f-pause").textContent = "Pause";
         timer.tick = setInterval(function () {
           timer.left--;
-          if (timer.left <= 0) { timer.seg++; if (timer.plan.segments[timer.seg]) timer.left = timer.plan.segments[timer.seg].seconds; else stopTick(); }
+          if (timer.left <= 0) { timer.seg++; beep(); if (timer.plan.segments[timer.seg]) timer.left = timer.plan.segments[timer.seg].seconds; else stopTick(); }
           showClock();
         }, 1000);
       }

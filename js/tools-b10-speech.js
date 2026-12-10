@@ -154,7 +154,16 @@
       if (wpm <= 0) throw new Error("The speaking speed must be more than 0 words per minute.");
       var p = null;
       PASSAGES.forEach(function (x) { if (x.id === id) p = x; });
-      if (!p) throw new Error("Unknown passage \"" + id + "\" — choose one of the passages in the list.");
+      if (!p) {
+        // Audit fix: a pasted passage of your own is accepted (any text
+        // with at least a few words); a bare unknown id still errors.
+        var custom = String(id == null ? "" : id).trim();
+        if (custom.split(/\s+/).filter(Boolean).length >= 4) {
+          p = { id: "custom", title: "Your passage", text: custom };
+        } else {
+          throw new Error("Unknown passage \"" + id + "\" — choose one of the passages in the list, or paste your own passage in the box below.");
+        }
+      }
       var words = wordList(p.text).length;
       var seconds = Math.round(words / wpm * 60);
       var markedText = p.text.replace(/,/g, ", /").replace(/([.?!])/g, "$1 //");
@@ -213,9 +222,24 @@
     }
     return lens;
   }
+  // Dictionary splits for common words the vowel-group method gets
+  // wrong (audit fix): syllabic consonants (rhythm = rhy-thm) and
+  // hiatus pairs (pronunciation = pro-nun-ci-a-tion, 5 not 4).
+  var SYLLABLE_DICT = {
+    rhythm: ["rhy", "thm"], pronunciation: ["pro", "nun", "ci", "a", "tion"],
+    syllable: ["syl", "la", "ble"], every: ["ev", "ery"], family: ["fam", "i", "ly"],
+    different: ["dif", "fer", "ent"], chocolate: ["choc", "late"], business: ["busi", "ness"],
+    interesting: ["in", "ter", "est", "ing"], temperature: ["tem", "per", "a", "ture"],
+    vegetable: ["veg", "e", "ta", "ble"], comfortable: ["com", "fort", "a", "ble"],
+    Wednesday: ["wednes", "day"], february: ["feb", "ru", "ary"], library: ["li", "brar", "y"]
+  };
   function splitSyllables(word) {
     var w = String(word == null ? "" : word).toLowerCase().replace(/[^a-z]/g, "");
     if (!w) throw new Error("Enter a word with letters in it.");
+    if (SYLLABLE_DICT[w]) {
+      var d = SYLLABLE_DICT[w].slice();
+      return { syllables: d, count: d.length, text: d.join("-") };
+    }
     function isVowelAt(i) {
       var c = w.charAt(i);
       if ("aeiou".indexOf(c) !== -1) return true;
@@ -231,6 +255,18 @@
         groups.push({ start: s, end: i });
       } else i++;
     }
+    // Hiatus: in -cia-/-tia-/-cio-/-tio- the i and the following vowel
+    // are TWO syllables (ci-a-tion), so split those vowel groups.
+    var splitGroups = [];
+    groups.forEach(function (g) {
+      var seg = w.slice(g.start, g.end);
+      var prevCh = g.start > 0 ? w.charAt(g.start - 1) : "";
+      if (seg.length === 2 && (seg === "ia" || seg === "io") && (prevCh === "c" || prevCh === "t")) {
+        splitGroups.push({ start: g.start, end: g.start + 1 });
+        splitGroups.push({ start: g.start + 1, end: g.end });
+      } else splitGroups.push(g);
+    });
+    groups = splitGroups;
     // A final silent "e" (the last letter, after a consonant, word longer
     // than 2 letters) forms no syllable of its own — except consonant + "le"
     // at the end, where "le" IS a syllable and the l joins the nucleus.
@@ -245,7 +281,13 @@
         }
       }
     }
-    if (!groups.length) return { syllables: [w], count: 1, text: w };
+    if (!groups.length) {
+      // No vowel letters at all: a final -thm/-sm/-thm-style cluster is a
+      // syllabic consonant — count it as its own syllable.
+      var m2 = w.match(/^(.*?)(thm|sm|thm|spm)$/);
+      if (m2 && m2[1]) return { syllables: [m2[1], m2[2]], count: 2, text: m2[1] + "-" + m2[2] };
+      return { syllables: [w], count: 1, text: w };
+    }
     var syllables = [], pos = 0;
     for (var g = 0; g < groups.length; g++) {
       var end;
@@ -350,6 +392,28 @@
     if (lastStart === -1) return w;
     return w.slice(lastStart);
   }
+  // Rhyme dictionary for common line-ending words whose rhyme is NOT
+  // visible from spelling (audit fix — blue/you was missed, scoring the
+  // Roses-are-red quatrain ABCD instead of ABCB). Words not in the
+  // dictionary fall back to the spelling key, and the tool labels its
+  // result a spelling-based estimate.
+  var RHYME_DICT = {
+    blue: "oo", you: "oo", too: "oo", two: "oo", shoe: "oo", through: "oo", true: "oo", new: "oo", knew: "oo", flew: "oo", do: "oo",
+    day: "ay", way: "ay", say: "ay", play: "ay", may: "ay", away: "ay", stay: "ay", grey: "ay", gray: "ay", they: "ay", weigh: "ay",
+    night: "ite", light: "ite", right: "ite", bright: "ite", sight: "ite", height: "ite", flight: "ite",
+    red: "ed", bed: "ed", said: "ed", dead: "ed", head: "ed", bread: "ed",
+    love: "uv", move: "oov", above: "uv", dove: "uv",
+    heart: "art", part: "art", start: "art",
+    go: "oh", so: "oh", know: "oh", show: "oh", snow: "oh", though: "oh", toe: "oh",
+    sea: "ee", see: "ee", be: "ee", tree: "ee", free: "ee", me: "ee", we: "ee", key: "ee",
+    sky: "y", fly: "y", high: "y", by: "y", my: "y", try: "y", why: "y",
+    down: "own", town: "own", brown: "own", crown: "own",
+    rain: "ain", again: "ain", pain: "ain", train: "ain", plain: "ain",
+    sun: "un", fun: "un", run: "un", one: "un", done: "un", son: "un",
+    song: "ong", long: "ong", along: "ong",
+    fire: "ire", higher: "ire",
+    home: "ome", alone: "one-sound", stone: "one-sound", own: "one-sound"
+  };
   function rhymeScheme(text) {
     var rawLines = String(text == null ? "" : text).split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
     if (rawLines.length < 2) throw new Error("Paste a poem with at least two lines.");
@@ -358,7 +422,7 @@
     var lines = rawLines.map(function (line) {
       var words = line.split(/\s+/);
       var lastWord = words[words.length - 1].replace(/[^A-Za-z']/g, "");
-      var key = rhymeKey(lastWord);
+      var key = RHYME_DICT[lastWord.toLowerCase()] || rhymeKey(lastWord);
       if (!(key in keyToLetter)) {
         keyToLetter[key] = nextLetter < 26 ? letters.charAt(nextLetter) : letters.charAt(nextLetter % 26) + Math.floor(nextLetter / 26);
         nextLetter++;
@@ -388,8 +452,8 @@
       if (count < 1) throw new Error("Draw at least 1 name.");
       var rng = mulberry32(seed);
       function pick(bank) { return bank[Math.floor(rng() * bank.length)]; }
-      var names = [], guard = 0;
-      while (names.length < count && guard < count * 100) {
+      var names = [], usedLast = {}, guard = 0;
+      while (names.length < count && guard < count * 200) {
         guard++;
         var first, last;
         if (set === "indian") {
@@ -403,7 +467,11 @@
           last = pick(NAME_BANKS.storyLast);
         }
         var full = first + " " + last;
-        if (names.indexOf(full) === -1) names.push(full);
+        // Surnames do not repeat inside one cast (audit fix) — retry with
+        // a fresh draw while unused surnames remain for this request.
+        var surnamesAvailable = set === "indian" ? NAME_BANKS.indianSurnames.length : NAME_BANKS.storyLast.length;
+        if (usedLast[last] && names.length < surnamesAvailable && guard < count * 200 - 1) continue;
+        if (names.indexOf(full) === -1) { names.push(full); usedLast[last] = true; }
       }
       if (names.length < count) throw new Error("Could not draw that many different names — try a smaller number.");
       return { names: names };
@@ -473,6 +541,7 @@
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Your speech script (the word count is worked out from this)</span><textarea class="f-script" rows="6">Honourable judges and friends, I stand before you to argue that school students should learn a skill with their hands. Marks matter, but so do the things marks cannot measure: patience, courage and the joy of making something real.</textarea></label>' +
       '<label class="fld"><span>Your speaking speed (words per minute)</span><input type="number" class="f-wpm" value="130" step="1" min="1"></label>' +
+      '<label class="fld"><span>…or paste your own passage (this wins over the list above)</span><textarea class="f-custom" rows="3" placeholder="Paste any passage here to practise it instead"></textarea></label>' +
       '<label class="fld"><span>Time limit (seconds)</span><input type="number" class="f-limit" value="240" step="1" min="1"></label>' +
       '<p class="note">School debates commonly allow 3–4 minutes; adjust the limit to your competition. The warning bell rings one minute before the limit and the final bell at the limit.</p>' +
       '<div class="tool-out out"></div>' +
@@ -572,9 +641,11 @@
     var out = wrap.querySelector(".out");
     function update() {
       try {
-        var id = wrap.querySelector(".f-id").value;
+        var custom = txt(wrap, "f-custom").trim();
+        var id = custom || wrap.querySelector(".f-id").value;
         var p = null;
         PASSAGES.forEach(function (x) { if (x.id === id) p = x; });
+        if (!p && custom) p = { title: "Your passage" };
         var r = Elocution.practice(id, val(wrap, "f-wpm"));
         out.innerHTML = statGrid([
           ["Passage", p.title],
@@ -645,7 +716,7 @@
   TK.register("poem-rhyme-scheme-checker", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Your poem (one line per line of the poem)</span><textarea class="f-poem" rows="5">The cat sat on the mat\nThe dog ran in the sun\nThe bird flew over the mat\nThe boy had lots of fun</textarea></label>' +
-      '<p class="note">How it works: the last word of each line is reduced to its rhyming part — the sound from its last vowel group to the end of the word — and lines with the same part share a letter. Honest limit: this matches line endings by spelling pattern — a teaching aid, not a perfect ear. For example, "love" and "move" look alike but sound different, and this tool would treat them as a rhyme.</p>' +
+      '<p class="note">How it works: the last word of each line is looked up in a small rhyme dictionary of common words first (blue and you rhyme, even though they are spelled differently), and only words outside the dictionary are reduced to a spelling-based rhyming part. So the scheme is a spelling-based estimate with dictionary help — a teaching aid, not a perfect ear.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");

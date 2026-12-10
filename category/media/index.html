@@ -17,7 +17,7 @@
     <span class="brand-name" id="brandName">ToolKaro</span>
   </a>
   <button class="search-trigger" id="searchTrigger" type="button">
-    <span>Search 1035 tools…</span>
+    <span>Search 1018 tools…</span>
     <kbd>Ctrl K</kbd>
   </button>
   <span class="privacy-pill" title="Every tool runs locally in your browser">🔒 Files never leave your device</span>
@@ -32,7 +32,7 @@
 <a class="tool-card" href="../../tools/video-frame/"><strong>Video Frame Grabber</strong><span>Pause a video at any moment and save that frame as a PNG image.</span></a>
 <a class="tool-card" href="../../tools/tone-generator/"><strong>Tone Generator</strong><span>Tone Generator — free and private. Generated live with the Web Audio API in your browser.</span></a>
 <a class="tool-card" href="../../tools/metronome/"><strong>Metronome</strong><span>Metronome — free and private. Generated live with the Web Audio API in your browser.</span></a>
-<a class="tool-card" href="../../tools/noise-generator/"><strong>Noise Generator</strong><span>Noise Generator — free and private. Generated live with the Web Audio API in your browser.</span></a>
+<a class="tool-card" href="../../tools/noise-generator/"><strong>Noise Generator</strong><span>Generate white, pink or brown noise — play it in the browser or download a WAV of any length, with a seed for repeatable results.</span></a>
 <a class="tool-card" href="../../tools/audio-inspector/"><strong>Audio Inspector</strong><span>Decode an audio file locally and report duration, sample rate, channels, peak and RMS levels and silent stretches.</span></a>
 <a class="tool-card" href="../../tools/waveform-viewer/"><strong>Waveform Viewer</strong><span>Draw the waveform of any audio file, zoom in, click to play from a point and export the waveform as a PNG.</span></a>
 <a class="tool-card" href="../../tools/audio-spectrogram/"><strong>Audio Spectrogram</strong><span>Compute a real STFT spectrogram of an audio file in your browser and export it as a PNG image.</span></a>
@@ -64,8 +64,8 @@
 <a class="tool-card" href="../../tools/resize-video/"><strong>Resize Video</strong><span>Resize a video to a new width and height — presets for social platforms included — and export it locally.</span></a>
 <a class="tool-card" href="../../tools/remove-audio-from-video/"><strong>Remove Audio from Video</strong><span>Mute a video permanently by exporting it without its audio track.</span></a>
 <a class="tool-card" href="../../tools/rotate-flip-video/"><strong>Rotate / Flip Video</strong><span>Rotate a video by 90-degree steps or flip it horizontally or vertically, then export the corrected clip.</span></a>
-<a class="tool-card" href="../../tools/change-video-speed/"><strong>Change Video Speed</strong><span>Speed a video up or slow it down and export the retimed clip from your browser.</span></a>
-<a class="tool-card" href="../../tools/video-converter/"><strong>Video Converter (WebM / MP4)</strong><span>Re-encode a video into WebM (or MP4 where your browser supports recording it) without uploading it.</span></a>
+<a class="tool-card" href="../../tools/change-video-speed/"><strong>Change Video Speed</strong><span>Speed a video up or slow it down and export the retimed clip from your browser. The audio is re-timed too and its pitch shifts with the speed.</span></a>
+<a class="tool-card" href="../../tools/video-converter/"><strong>Video Converter (WebM / MP4)</strong><span>Re-encode a video into WebM (or MP4 where your browser supports recording it) without uploading it — a real-time re-capture, so it takes as long as the clip and is one quality generation down.</span></a>
 <a class="tool-card" href="../../tools/screen-recorder/"><strong>Screen Recorder</strong><span>Record your screen (with optional system or microphone audio) using the browser Screen Capture API and save a WebM video.</span></a>
 <a class="tool-card" href="../../tools/webcam-recorder/"><strong>Webcam Recorder</strong><span>Record video from your webcam with the browser Camera API and download the WebM recording.</span></a>
 <a class="tool-card" href="../../tools/voice-recorder/"><strong>Voice Recorder</strong><span>Record your voice through the microphone and download the take as a WebM audio file.</span></a>
@@ -99,6 +99,7 @@
 <script src="../../vendor/pako.min.js"></script>
 <script src="../../vendor/lame.min.js"></script>
 <script src="../../vendor/imagetracer.js"></script>
+<script src="../../vendor/eff-wordlist.js"></script>
 <script src="../../js/config.js"></script>
 <script src="../../js/core.js"></script>
 <script src="../../js/catalog.js"></script>

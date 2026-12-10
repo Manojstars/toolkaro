@@ -115,6 +115,40 @@
     var dom = dominantColour(img);
     return dom ? schemeFrom(dom) : null;
   }
+  // The top N hue buckets with their share of the photo's pixels.
+  function topColours(img, n) {
+    if (!img || !img.data || !img.data.length) return [];
+    var buckets = [], k;
+    for (k = 0; k < 13; k++) buckets.push({ r: 0, g: 0, b: 0, n: 0 });
+    var d = img.data, total = 0, i;
+    for (i = 0; i + 3 < d.length; i += 4) {
+      if (d[i + 3] < 10) continue;
+      total++;
+      var hsl = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+      var idx = (hsl.s < 0.08 || hsl.l < 0.03 || hsl.l > 0.97) ? 12 : Math.floor((((hsl.h % 360) + 360) % 360) / 30) % 12;
+      var bk = buckets[idx];
+      bk.r += d[i]; bk.g += d[i + 1]; bk.b += d[i + 2]; bk.n++;
+    }
+    return buckets.filter(function (bk) { return bk.n > 0; })
+      .sort(function (a, b) { return b.n - a.n; })
+      .slice(0, n || 4)
+      .map(function (bk) { return { hex: rgbToHex(bk.r / bk.n, bk.g / bk.n, bk.b / bk.n), share: total ? Math.round(bk.n / total * 1000) / 10 : 0 }; });
+  }
+  // Even multi-stop ramp through 2 or 3 colours: stops are spread
+  // evenly across the whole gradient (no doubled density anywhere).
+  function gradientMulti(hexes, stops) {
+    var cols = (hexes || []).filter(Boolean);
+    if (cols.length < 2) throw new Error("A gradient needs at least 2 colours.");
+    var n = Math.max(2, Math.min(32, Math.floor(Number(stops) || 11)));
+    var out = [], i;
+    for (i = 0; i < n; i++) {
+      var t = i / (n - 1) * (cols.length - 1);
+      var seg = Math.min(cols.length - 2, Math.floor(t)), f = t - seg;
+      var a = hexToRgb(cols[seg]), b = hexToRgb(cols[seg + 1]);
+      out.push(rgbToHex(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f, a.b + (b.b - a.b) * f));
+    }
+    return out;
+  }
 
   function gradientStops(hexA, hexB, stops) {
     var n = Math.floor(Number(stops) || 2);
@@ -162,10 +196,20 @@
     if (isNaN(limit) || limit < 0) limit = 0;
     var out = { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height };
     var d = out.data, replaced = 0, i;
+    var featherEnd = limit * 1.5;
     for (i = 0; i + 3 < d.length; i += 4) {
       var dr = d[i] - target.r, dg = d[i + 1] - target.g, db = d[i + 2] - target.b;
-      if (Math.sqrt(dr * dr + dg * dg + db * db) <= limit) {
+      var dist = Math.sqrt(dr * dr + dg * dg + db * db);
+      if (dist <= limit) {
         d[i] = repl.r; d[i + 1] = repl.g; d[i + 2] = repl.b;
+        replaced++;
+      } else if (limit > 0 && dist <= featherEnd) {
+        // Feather band: blend toward the replacement by proximity, so
+        // anti-aliased edges do not keep a halo of the old colour.
+        var f = 1 - (dist - limit) / (featherEnd - limit);
+        d[i] = Math.round(d[i] + (repl.r - d[i]) * f);
+        d[i + 1] = Math.round(d[i + 1] + (repl.g - d[i + 1]) * f);
+        d[i + 2] = Math.round(d[i + 2] + (repl.b - d[i + 2]) * f);
         replaced++;
       }
     }
@@ -176,7 +220,12 @@
     var primary = normHex(hex), c = hexToRgb(primary), hsl = rgbToHsl(c.r, c.g, c.b);
     var primaryDark = hslToHex(hsl.h, hsl.s, hsl.l === 0 ? 0 : Math.max(0.05, hsl.l * 0.7));
     var primaryLight = hslToHex(hsl.h, hsl.s, hsl.l === 1 ? 1 : Math.min(0.92, hsl.l + (1 - hsl.l) * 0.4));
-    var accent = hslToHex(hsl.h + 180, hsl.s, hsl.l);
+    // Achromatic bases have no hue to oppose: rotating grey by 180°
+    // returns the same grey. Fall back to a saturated default hue.
+    var achromatic = hsl.s < 0.15;
+    var accent = achromatic
+      ? hslToHex(210, 0.65, 0.45)
+      : hslToHex(hsl.h + 180, Math.max(hsl.s, 0.35), Math.max(0.25, Math.min(0.7, hsl.l)));
     var background = hslToHex(hsl.h, Math.min(hsl.s, 0.35), 0.97);
     var surface = "#FFFFFF";
     var textOnPrimary = bestTextColour(primary);
@@ -188,7 +237,9 @@
       textOnPrimary: textOnPrimary, bodyText: bodyText,
       contrastPrimary: contrastPrimary, contrast: contrastPrimary,
       contrastBody: contrastRatio(bodyText, background),
-      contrastAccent: contrastRatio(accent, background)
+      contrastAccent: contrastRatio(accent, background),
+      accentLowContrast: contrastRatio(accent, background) < 3,
+      achromaticBase: achromatic
     };
   }
 
@@ -221,6 +272,7 @@
       hslToHex: hslToHex, luminance: luminance, relativeLuminance: luminance,
       contrastRatio: contrastRatio, bestTextColour: bestTextColour, textOnColour: bestTextColour,
       schemeFrom: schemeFrom, dominantColour: dominantColour, schemeFromImage: schemeFromImage,
+      topColours: topColours, gradientMulti: gradientMulti,
       gradientStops: gradientStops, repeatCount: repeatCount,
       strokeLength: strokeLength, sketchStats: sketchStats,
       recolour: recolour, themeFrom: themeFrom, guidePx: guidePx
@@ -287,10 +339,23 @@
           sample.width = Math.max(1, Math.round(c.width * sc)); sample.height = Math.max(1, Math.round(c.height * sc));
           sample.getContext("2d").drawImage(c, 0, 0, sample.width, sample.height);
           var data = sample.getContext("2d").getImageData(0, 0, sample.width, sample.height);
-          var dom = dominantColour({ data: data.data, width: sample.width, height: sample.height });
+          var imgObj = { data: data.data, width: sample.width, height: sample.height };
+          var dom = dominantColour(imgObj);
           if (!dom) { TK.toast("No colours found in that photo — please try another."); return; }
           baseField.input.value = dom.toLowerCase();
           show(dom);
+          var tops = topColours(imgObj, 4);
+          if (tops.length > 1) {
+            var extra = TK.el('<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>');
+            extra.innerHTML = tops.map(function (t, i) { return swatchHtml(t.hex, "Photo colour " + (i + 1) + " — " + t.share + "% of the photo"); }).join("");
+            out.appendChild(extra);
+            var noteEl = TK.el('<p class="muted">The scheme above is built from the largest colour. Click any photo colour above in the base-colour picker to rebuild the scheme around it instead.</p>');
+            out.appendChild(noteEl);
+            extra.querySelectorAll(".swatch").forEach(function (sw, i) {
+              sw.style.cursor = "pointer";
+              sw.addEventListener("click", function () { baseField.input.value = tops[i].hex.toLowerCase(); show(tops[i].hex); });
+            });
+          }
           TK.toast("Main colour found: " + dom);
         } catch (e) { TK.toast("Sorry, that photo could not be read — please try a JPG or PNG."); }
       }).catch(function (e) { TK.toast(e.message); });
@@ -299,14 +364,14 @@
   }
 
   // ── 2. Gradient poster background maker ───────────────────────
-  var GRAD_SIZES = { a4: [1240, 1754], story: [1080, 1920], square: [1080, 1080], banner: [1920, 1080] };
+  var GRAD_SIZES = { a4: [1240, 1754], a4300: [2480, 3508], story: [1080, 1920], square: [1080, 1080], banner: [1920, 1080] };
   function renderGradient(root) {
     note(root, "Pick two or three colours and download a smooth gradient as a full-size poster background image — ready to put text on top of in any app.");
     var a = colourField("First colour", "#2563EB"), b = colourField("Second colour", "#9333EA"), c = colourField("Third colour (optional)", "#F59E0B");
     [a, b, c].forEach(function (f) { root.appendChild(f.wrap); });
     var controls = TK.el('<div><label class="fld"><span>Use the third colour</span><input type="checkbox" class="use3"></label>' +
       '<label class="fld"><span>Angle (degrees)</span><input type="number" class="ang" value="45" min="0" max="360"></label>' +
-      '<label class="fld"><span>Size</span><select class="sz"><option value="a4">A4 poster — 1240 × 1754</option><option value="story">Story — 1080 × 1920</option><option value="square" selected>Square — 1080 × 1080</option><option value="banner">Banner — 1920 × 1080</option></select></label>' +
+      '<label class="fld"><span>Size</span><select class="sz"><option value="a4">A4 poster — 1240 × 1754 (≈150 dpi at A4 — fine for screen, soft in print)</option><option value="a4300">A4 print — 2480 × 3508 (300 dpi at A4)</option><option value="story">Story — 1080 × 1920</option><option value="square" selected>Square — 1080 × 1080</option><option value="banner">Banner — 1920 × 1080</option></select></label>' +
       '<div class="btn-row"><button type="button" class="btn primary go">Make background</button><button type="button" class="btn dl">Download PNG</button></div></div>');
     root.appendChild(controls);
     var canvas = document.createElement("canvas"); canvas.className = "work-canvas"; canvas.style.maxWidth = "100%";
@@ -320,8 +385,8 @@
         var cx = canvas.width / 2, cy = canvas.height / 2, r = Math.sqrt(cx * cx + cy * cy);
         var grad = ctx.createLinearGradient(cx - Math.cos(ang) * r, cy - Math.sin(ang) * r, cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
         var cols = controls.querySelector(".use3").checked
-          ? gradientStops(a.input.value, b.input.value, 6).concat(gradientStops(b.input.value, c.input.value, 6).slice(1))
-          : gradientStops(a.input.value, b.input.value, 11);
+          ? gradientMulti([a.input.value, b.input.value, c.input.value], 11)
+          : gradientMulti([a.input.value, b.input.value], 11);
         cols.forEach(function (hx, i) { grad.addColorStop(i / (cols.length - 1), hx); });
         ctx.fillStyle = grad; ctx.fillRect(0, 0, canvas.width, canvas.height);
       } catch (e) { TK.toast(e.message); }
@@ -343,7 +408,16 @@
         ctx.beginPath(); ctx.arc(p[0], p[1], size * 0.16, 0, Math.PI * 2); ctx.fill();
       });
     } else if (motif === "stripes") {
-      ctx.save(); ctx.translate(half, half); ctx.rotate(Math.PI / 4); ctx.fillRect(-size, -size * 0.12, size * 2, size * 0.24); ctx.fillRect(-size, size * 0.38, size * 2, size * 0.24); ctx.restore();
+      // Diagonal bands drawn at all 9 wrap offsets, so the bands join
+      // seamlessly across tile edges.
+      [-size, 0, size].forEach(function (ox) { [-size, 0, size].forEach(function (oy) {
+        ctx.save(); ctx.translate(half + ox, half + oy); ctx.rotate(Math.PI / 4); ctx.fillRect(-size, -size * 0.12, size * 2, size * 0.24); ctx.fillRect(-size, size * 0.38, size * 2, size * 0.24); ctx.restore();
+      }); });
+    } else if (motif === "crosses") {
+      ctx.fillRect(half - size * 0.07, size * 0.2, size * 0.14, size * 0.6);
+      ctx.fillRect(size * 0.2, half - size * 0.07, size * 0.6, size * 0.14);
+    } else if (motif === "checker") {
+      ctx.fillRect(0, 0, half, half); ctx.fillRect(half, half, half, half);
     } else if (motif === "triangles") {
       ctx.beginPath(); ctx.moveTo(half, size * 0.15); ctx.lineTo(size * 0.85, size * 0.85); ctx.lineTo(size * 0.15, size * 0.85); ctx.closePath(); ctx.fill();
     } else { // grid
@@ -355,7 +429,7 @@
     note(root, "Make one small tile that repeats without visible joins, see it tiled, and download the tile as a PNG image to use as a background anywhere.");
     var fg = colourField("Pattern colour", "#2563EB"), bg = colourField("Background colour", "#EFF6FF");
     root.appendChild(fg.wrap); root.appendChild(bg.wrap);
-    var controls = TK.el('<div><label class="fld"><span>Pattern</span><select class="motif"><option value="dots">Dots</option><option value="stripes">Stripes</option><option value="triangles">Triangles</option><option value="grid">Grid</option></select></label>' +
+    var controls = TK.el('<div><label class="fld"><span>Pattern</span><select class="motif"><option value="dots">Dots</option><option value="stripes">Stripes</option><option value="triangles">Triangles</option><option value="grid">Grid</option><option value="crosses">Crosses</option><option value="checker">Checker</option></select></label>' +
       '<label class="fld"><span>Tile size (pixels)</span><input type="number" class="tsz" value="120" min="20" max="600"></label>' +
       '<p class="muted info"></p><div class="btn-row"><button type="button" class="btn primary go">Make pattern</button><button type="button" class="btn dlt">Download tile PNG</button><button type="button" class="btn dlp">Download tiled preview PNG</button></div></div>');
     root.appendChild(controls);
@@ -385,22 +459,30 @@
     note(root, "Sketch a logo idea by hand: draw with the pen, add straight lines, rectangles and circles, or stamp a word. Undo mistakes, then download the sketch as a PNG.");
     var colour = colourField("Pen colour", "#111827");
     root.appendChild(colour.wrap);
-    var controls = TK.el('<div><label class="fld"><span>Tool</span><select class="tool"><option value="pen">Pen (freehand)</option><option value="line">Straight line</option><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="text">Text stamp (click to place)</option></select></label>' +
+    var controls = TK.el('<div><label class="fld"><span>Tool</span><select class="tool"><option value="pen">Pen (freehand)</option><option value="eraser">Eraser</option><option value="line">Straight line</option><option value="rect">Rectangle</option><option value="circle">Circle</option><option value="text">Text stamp (click to place)</option></select></label>' +
       '<label class="fld"><span>Line width <b class="wv">4</b></span><input type="range" class="wid" min="1" max="30" value="4"></label>' +
       '<label class="fld"><span>Stamp text</span><input type="text" class="stamp" value="My Brand"></label>' +
-      '<div class="btn-row"><button type="button" class="btn undo">Undo</button><button type="button" class="btn clear">Clear</button><button type="button" class="btn primary dl">Download PNG</button></div><p class="muted stats"></p></div>');
+      '<label class="fld"><span>Stamp font size (px)</span><input type="number" class="fontsize" value="42" min="10" max="160"></label>' +
+      '<label class="fld"><span><input type="checkbox" class="transp"> Transparent background (PNG keeps transparency)</span></label>' +
+      '<div class="btn-row"><button type="button" class="btn undo">Undo</button><button type="button" class="btn redo">Redo</button><button type="button" class="btn clear">Clear</button><button type="button" class="btn primary dl">Download PNG</button></div><p class="muted stats"></p></div>');
     root.appendChild(controls);
     var canvas = document.createElement("canvas"); canvas.width = 900; canvas.height = 560; canvas.className = "work-canvas";
     canvas.style.maxWidth = "100%"; canvas.style.background = "#FFFFFF"; canvas.style.touchAction = "none"; canvas.style.border = "1px solid #ccc";
     root.appendChild(canvas);
     var ctx = canvas.getContext("2d");
-    var actions = [], current = null;
+    var actions = [], redoStack = [], current = null;
+    function transparent() { return controls.querySelector(".transp").checked; }
     function redraw() {
-      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = "source-over";
+      if (transparent()) ctx.clearRect(0, 0, canvas.width, canvas.height);
+      else { ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+      canvas.style.background = transparent() ? "repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0/24px 24px" : "#FFFFFF";
       actions.forEach(function (act) {
         ctx.strokeStyle = act.colour; ctx.fillStyle = act.colour; ctx.lineWidth = act.width; ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.globalCompositeOperation = act.type === "eraser" && transparent() ? "destination-out" : "source-over";
+        if (act.type === "eraser" && !transparent()) { ctx.strokeStyle = "#FFFFFF"; }
         var p = act.points;
-        if (act.type === "pen") {
+        if (act.type === "pen" || act.type === "eraser") {
           ctx.beginPath(); p.forEach(function (pt, i) { if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); }); ctx.stroke();
         } else if (act.type === "line" && p.length > 1) {
           ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y); ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y); ctx.stroke();
@@ -410,9 +492,10 @@
           var r = Math.sqrt(Math.pow(p[p.length - 1].x - p[0].x, 2) + Math.pow(p[p.length - 1].y - p[0].y, 2));
           ctx.beginPath(); ctx.arc(p[0].x, p[0].y, r, 0, Math.PI * 2); ctx.stroke();
         } else if (act.type === "text") {
-          ctx.font = "bold " + Math.max(16, act.width * 8) + "px sans-serif"; ctx.fillText(act.text || "", p[0].x, p[0].y);
+          ctx.font = "bold " + (act.fontSize || Math.max(16, act.width * 8)) + "px sans-serif"; ctx.fillText(act.text || "", p[0].x, p[0].y);
         }
       });
+      ctx.globalCompositeOperation = "source-over";
       var st = sketchStats(actions);
       controls.querySelector(".stats").textContent = "Strokes: " + st.strokes + " · Points drawn: " + st.points + " · Pen path length: " + Math.round(st.length) + " px";
     }
@@ -423,8 +506,8 @@
     canvas.addEventListener("pointerdown", function (e) {
       e.preventDefault();
       var tool = controls.querySelector(".tool").value, pt = pos(e);
-      current = { type: tool, colour: colour.input.value, width: parseFloat(controls.querySelector(".wid").value) || 4, points: [pt], text: controls.querySelector(".stamp").value };
-      if (tool === "text") { actions.push(current); current = null; redraw(); }
+      current = { type: tool, colour: colour.input.value, width: parseFloat(controls.querySelector(".wid").value) || 4, points: [pt], text: controls.querySelector(".stamp").value, fontSize: parseFloat(controls.querySelector(".fontsize").value) || 42 };
+      if (tool === "text") { actions.push(current); redoStack = []; current = null; redraw(); }
     });
     canvas.addEventListener("pointermove", function (e) {
       if (!current) return;
@@ -432,12 +515,14 @@
       redraw(); // redraw committed actions plus the in-progress one
       var saved = actions; actions = saved.concat([current]); redraw(); actions = saved;
     });
-    function finish() { if (current) { actions.push(current); current = null; redraw(); } }
+    function finish() { if (current) { actions.push(current); redoStack = []; current = null; redraw(); } }
     canvas.addEventListener("pointerup", finish);
     canvas.addEventListener("pointerleave", finish);
     controls.querySelector(".wid").addEventListener("input", function () { controls.querySelector(".wv").textContent = this.value; });
-    controls.querySelector(".undo").addEventListener("click", function () { actions.pop(); redraw(); });
-    controls.querySelector(".clear").addEventListener("click", function () { actions = []; redraw(); });
+    controls.querySelector(".undo").addEventListener("click", function () { var a = actions.pop(); if (a) redoStack.push(a); redraw(); });
+    controls.querySelector(".redo").addEventListener("click", function () { var a = redoStack.pop(); if (a) actions.push(a); redraw(); });
+    controls.querySelector(".transp").addEventListener("change", redraw);
+    controls.querySelector(".clear").addEventListener("click", function () { actions = []; redoStack = []; redraw(); });
     controls.querySelector(".dl").addEventListener("click", function () { downloadCanvas(canvas, "logo-sketch.png"); });
     redraw();
   }
@@ -452,7 +537,7 @@
     root.appendChild(controls);
     var canvas = document.createElement("canvas"); canvas.className = "work-canvas"; canvas.style.maxWidth = "100%";
     root.appendChild(canvas);
-    var loaded = false;
+    var loaded = false, pristine = null;
     controls.querySelector(".tol").addEventListener("input", function () { controls.querySelector(".tv").textContent = this.value; });
     canvas.addEventListener("click", function (e) {
       if (!loaded) return;
@@ -465,11 +550,12 @@
       } catch (err) { TK.toast("Sorry, that spot could not be read."); }
     });
     controls.querySelector(".go").addEventListener("click", function () {
-      if (!loaded) { TK.toast("Choose an image first."); return; }
+      if (!loaded || !pristine) { TK.toast("Choose an image first."); return; }
       try {
         var ctx = canvas.getContext("2d");
-        var data = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        var res = recolour({ data: data.data, width: canvas.width, height: canvas.height }, target.input.value, repl.input.value, parseFloat(controls.querySelector(".tol").value) || 0);
+        // Always recolour from the pristine pixels captured at load, so
+        // adjusting the colour or tolerance never stacks on a previous pass.
+        var res = recolour({ data: pristine.data, width: pristine.width, height: pristine.height }, target.input.value, repl.input.value, parseFloat(controls.querySelector(".tol").value) || 0);
         ctx.putImageData(new ImageData(res.img.data, res.img.width, res.img.height), 0, 0);
         controls.querySelector(".info").textContent = "Changed " + res.replaced.toLocaleString() + " pixels from " + normHex(target.input.value) + " to " + normHex(repl.input.value) + ".";
       } catch (e) { TK.toast(e.message); }
@@ -484,6 +570,7 @@
         var c = cappedCanvas(ld.img);
         canvas.width = c.width; canvas.height = c.height;
         canvas.getContext("2d").drawImage(c, 0, 0);
+        try { var pd = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height); pristine = { data: new Uint8ClampedArray(pd.data), width: pd.width, height: pd.height }; } catch (e) { pristine = null; }
         loaded = true;
         controls.querySelector(".info").textContent = "Image ready (" + canvas.width + " × " + canvas.height + "). Click a colour on the image, then press Recolour.";
       }).catch(function (e) { TK.toast(e.message); });
@@ -504,7 +591,9 @@
       try { t = themeFrom(base.input.value); } catch (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; return; }
       var rows = [["Primary (headings, titles)", t.primary], ["Primary dark (borders, footer)", t.primaryDark], ["Primary light (highlights)", t.primaryLight], ["Accent (opposite colour, for charts)", t.accent], ["Background (slide fill)", t.background], ["Surface (cards on the slide)", t.surface], ["Text on primary", t.textOnPrimary], ["Body text", t.bodyText]];
       out.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:8px">' + rows.map(function (r) { return swatchHtml(r[1], r[0]); }).join("") + "</div>" +
-        '<p class="muted">Contrast checks: text on primary ' + t.contrastPrimary + ":1 · body text on background " + t.contrastBody + ":1 · accent on background " + t.contrastAccent + ":1. WCAG asks for at least 4.5:1 for normal text.</p>";
+        '<p class="muted">Contrast checks: text on primary ' + t.contrastPrimary + ":1 · body text on background " + t.contrastBody + ":1 · accent on background " + t.contrastAccent + ":1. WCAG asks for at least 4.5:1 for normal text.</p>" +
+        (t.accentLowContrast ? '<p class="err">\u26a0 The accent is below 3:1 on the background — use it for large graphics and chart areas only, never for text.</p>' : "") +
+        (t.achromaticBase ? '<p class="muted">Your base colour is a grey with almost no hue, so the accent uses a default blue — a grey has no opposite colour.</p>' : "");
       listWrap.querySelector(".theme-list").value =
         "Primary: " + t.primary + "\nPrimary dark: " + t.primaryDark + "\nPrimary light: " + t.primaryLight +
         "\nAccent: " + t.accent + "\nBackground: " + t.background + "\nSurface: " + t.surface +

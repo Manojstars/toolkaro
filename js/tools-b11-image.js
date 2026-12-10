@@ -32,7 +32,7 @@
   //    standalone shareable HTML file (images embedded as data URLs).
   function clipWidth(w, pct) { return w * pct / 100; }
   function makeSliderHtml(beforeUrl, afterUrl, labelA, labelB) {
-    labelA = labelA || "Before"; labelB = labelB || "After";
+    labelA = esc(labelA || "Before"); labelB = esc(labelB || "After");
     return "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">" +
       "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" +
       "<title>Before &amp; After</title><style>" +
@@ -105,6 +105,52 @@
     return { w: Math.round(wMm / 25.4 * dpi), h: Math.round(hMm / 25.4 * dpi) };
   }
 
+  // Insert a pHYs chunk (pixels-per-metre from dpi) right after IHDR so
+  // print tools honour the stated DPI at 100% size (fix X4). Pure bytes in/out.
+  var CRC_TABLE = null;
+  function crc32(bytes, start, end) {
+    if (!CRC_TABLE) { CRC_TABLE = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_TABLE[n] = c >>> 0; } }
+    var crc = 0xFFFFFFFF;
+    for (var i = start; i < end; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function pngWithDpi(bytes, dpi) {
+    bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (bytes.length < 33 || bytes[0] !== 0x89 || bytes[1] !== 0x50) return bytes;
+    var ppm = Math.round(dpi / 0.0254);
+    var chunkLen = 9, total = bytes.length + 12 + chunkLen;
+    var out = new Uint8Array(total);
+    var ihdrEnd = 8 + 12 + 13; // signature + IHDR chunk
+    out.set(bytes.subarray(0, ihdrEnd), 0);
+    var o = ihdrEnd, dv = new DataView(out.buffer);
+    dv.setUint32(o, chunkLen); o += 4;
+    [0x70, 0x48, 0x59, 0x73].forEach(function (b) { out[o++] = b; }); // pHYs
+    dv.setUint32(o, ppm); o += 4; dv.setUint32(o, ppm); o += 4; out[o++] = 1;
+    dv.setUint32(o, crc32(out, ihdrEnd + 4, o)); o += 4;
+    out.set(bytes.subarray(ihdrEnd), o);
+    return out;
+  }
+  async function downloadCanvasPngDpi(canvas, name, dpi) {
+    var blob = await TK.canvasToBlob(canvas, "image/png");
+    if (!blob) return;
+    var bytes = pngWithDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+    TK.download(new Blob([bytes], { type: "image/png" }), name);
+  }
+  // Top-biased passport crop: y anchored at topFrac of the spare height
+  // (default 0.15) instead of the vertical middle, which cuts foreheads.
+  function centreCropRectAt(imgW, imgH, topFrac) {
+    var r = centreCropRect(imgW, imgH);
+    var spare = imgH - r.h;
+    r.y = Math.round(spare * Math.max(0, Math.min(1, topFrac == null ? 0.15 : topFrac)));
+    return r;
+  }
+  // Shrink a font size until measure(text) fits maxW (min 12).
+  function fitFontSize(text, maxW, startSize, measure) {
+    var size = startSize;
+    while (size > 12 && measure(text, size) > maxW) size -= 2;
+    return size;
+  }
+
   // Logic objects: callable headline function + named helpers attached.
   function withProps(fn, props) {
     Object.keys(props).forEach(function (k) { fn[k] = props[k]; });
@@ -118,13 +164,13 @@
     { makeSliderHtml: makeSliderHtml, clipWidth: clipWidth });
   var posterLogic = withProps(
     function (imgW, imgH, pageW, pageH, overlap) { return posterPages(imgW, imgH, pageW, pageH, overlap); },
-    { posterPages: posterPages, posterPageRect: posterPageRect });
+    { posterPages: posterPages, posterPageRect: posterPageRect, pngWithDpi: pngWithDpi });
   var passportLogic = withProps(
     function (dpi) { return passportPx(dpi); },
-    { passportPx: passportPx, sheetLayout: sheetLayout, centreCropRect: centreCropRect });
+    { passportPx: passportPx, sheetLayout: sheetLayout, centreCropRect: centreCropRect, centreCropRectAt: centreCropRectAt, pngWithDpi: pngWithDpi });
   var idCardLogic = withProps(
     function (dpi) { return cardPx(dpi); },
-    { cardPx: cardPx });
+    { cardPx: cardPx, pngWithDpi: pngWithDpi, fitFontSize: fitFontSize });
   var certLogic = withProps(
     function (size, orientation, dpi) { return pagePx(size, orientation, dpi); },
     { pagePx: pagePx, PAGE_MM: PAGE_MM });
@@ -229,9 +275,9 @@
   // ── 1. Photo Collage Maker ────────────────────────────────────
   TK.register("photo-collage-maker", function (root) {
     var w = workspace(root, "Drop 2–9 photos for your collage", true);
-    w.controls.innerHTML = capNote() +
+    w.controls.innerHTML = '<p class="muted">Collage output is a fixed canvas size per layout (1200×900, 1200×1200, or a 1600-px strip); your photos are cover-cropped into the cells.</p>' +
       '<label class="fld inline"><span>Layout</span><select class="layout">' +
-      '<option value="2x2">2 × 2 grid</option><option value="3x3">3 × 3 grid</option>' +
+      '<option value="auto" selected>Auto (fit photo count)</option><option value="2x2">2 × 2 grid</option><option value="3x3">3 × 3 grid</option>' +
       '<option value="hstrip">Horizontal strip</option><option value="vstrip">Vertical strip</option></select></label>' +
       '<label class="fld inline"><span>Gap (px) <b class="gapv">16</b></span><input type="range" class="gap" min="0" max="80" value="16"></label>' +
       '<label class="fld inline"><span>Background</span><input type="color" class="bg" value="#FFFFFF"></label>' +
@@ -248,12 +294,14 @@
     function render() {
       if (w.imgs.length < 2) { TK.toast("Add at least 2 photos to make a collage (you have " + w.imgs.length + ")."); return; }
       if (w.imgs.length > 9) TK.toast("Only the first 9 photos are used.");
-      var imgs = w.imgs.slice(0, 9), mode = selVal(w, "layout", "2x2"), gap = numVal(w, "gap", 16);
+      var imgs = w.imgs.slice(0, 9), mode = selVal(w, "layout", "auto"), gap = numVal(w, "gap", 16);
+      if (mode === "auto") mode = imgs.length <= 2 ? "hstrip" : imgs.length <= 4 ? "2x2" : "3x3";
       var cols, rows, W, H;
       if (mode === "3x3") { cols = 3; rows = 3; W = 1200; H = 1200; }
       else if (mode === "hstrip") { cols = imgs.length; rows = 1; W = 1600; H = 500; }
       else if (mode === "vstrip") { cols = 1; rows = imgs.length; W = 500; H = 1600; }
       else { cols = 2; rows = 2; W = 1200; H = 900; }
+      if (cols * rows > imgs.length) TK.toast("Heads up: " + (cols * rows - imgs.length) + " cell(s) will be empty background — add more photos or pick Auto layout.");
       var lay = collageLayout(W, H, cols, rows, gap);
       var c = document.createElement("canvas"); c.width = W; c.height = H;
       var ctx = c.getContext("2d");
@@ -301,6 +349,12 @@
       top.dataset.clipPx = clipWidth(frame.clientWidth || 0, pct);
     }
     range.addEventListener("input", applyClip);
+    frame.addEventListener("pointerdown", function (e) {
+      var move = function (ev) { var r = frame.getBoundingClientRect(); if (!r.width) return; range.value = Math.max(0, Math.min(100, Math.round((ev.clientX - r.left) / r.width * 100))); applyClip(); };
+      move(e);
+      var up = function () { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+    });
     wA.onLoad = preview; wB.onLoad = preview;
     ui.querySelector(".ex").addEventListener("click", async function () {
       var before = await exampleImage(800, 500, 210, "Room — before");
@@ -347,7 +401,7 @@
       w.controls.querySelector(".plan").textContent =
         "Your poster (" + p.src.width + "×" + p.src.height + " px) prints on " + p.lay.pages +
         " page" + (p.lay.pages === 1 ? "" : "s") + " — " + p.lay.cols + " across × " + p.lay.rows +
-        " down, with " + p.ovl + " px overlap on shared edges for gluing.";
+        " down, with " + p.ovl + " px overlap on shared edges for gluing. Pages carry 150 dpi metadata; if your photo was larger than 2400 px it was scaled down first, so the effective print resolution is lower than 150 dpi for very large posters.";
       // Preview: poster with the page grid drawn over it.
       var pv = document.createElement("canvas");
       var sc = Math.min(1, 640 / p.src.width);
@@ -376,12 +430,13 @@
         var rect = posterPageRect(p.src.width, p.src.height, p.ps.w, p.ps.h, p.ovl, c, r);
         var pc = document.createElement("canvas"); pc.width = rect.w; pc.height = rect.h;
         pc.getContext("2d").drawImage(p.src, rect.x, rect.y, rect.w, rect.h, 0, 0, rect.w, rect.h);
-        zip.file("poster-page-r" + (r + 1) + "-c" + (c + 1) + ".png", await TK.canvasToBlob(pc, "image/png"));
+        var pblob = await TK.canvasToBlob(pc, "image/png");
+        zip.file("poster-page-r" + (r + 1) + "-c" + (c + 1) + ".png", new Blob([pngWithDpi(new Uint8Array(await pblob.arrayBuffer()), 150)], { type: "image/png" }));
       }
       zip.file("assembly-notes.txt",
         "POSTER ASSEMBLY NOTES\n" +
         "Pages: " + p.lay.pages + " (" + p.lay.cols + " across x " + p.lay.rows + " down). File names give row and column.\n" +
-        "Print each page at 100% size (do not fit-to-page). Pages overlap by " + p.ovl + " px on shared edges:\n" +
+        "Print each page at 100% size (do not fit-to-page). Each page PNG carries 150 dpi metadata so 100% is the true physical size. Pages overlap by " + p.ovl + " px on shared edges:\n" +
         "trim or fold the white edge, line up the picture across the overlap, and tape or glue from the back.\n" +
         "Lay all pages out on the floor first, in order, before sticking anything down.");
       TK.download(await zip.generateAsync({ type: "blob" }), "poster-pages.zip");
@@ -395,10 +450,11 @@
     w.controls.innerHTML = capNote() +
       '<label class="fld inline"><span>Sheet</span><select class="sheet">' +
       '<option value="4x6">4 × 6 inch photo paper (300 dpi)</option>' +
-      '<option value="a4">A4 sheet (200 dpi)</option></select></label>' +
+      '<option value="a4">A4 sheet (300 dpi)</option></select></label>' +
+      '<label class="fld inline"><span>Head position (vertical crop % from top) <b class="hpv">15</b></span><input type="range" class="hp" min="0" max="50" value="15"></label>' +
       '<div class="btn-row"><button type="button" class="btn ghost ex">Use example photo</button>' +
       '<button type="button" class="btn primary go">Make photo sheet</button></div>' +
-      '<p class="muted">Each copy is centre-cropped to the standard 35 × 45 mm passport size. Dashed lines are cut guides — cut just inside them.</p>';
+      '<p class="muted">Each copy is cropped to the standard 35 × 45 mm passport size, anchored near the top so foreheads are not cut; adjust Head position if needed. Dashed lines are cut guides — cut just inside them.</p>';
     w.controls.querySelector(".ex").addEventListener("click", async function () {
       var im = await exampleImage(600, 750, 200, "Your photo");
       w.imgs = [im]; w.stage.hidden = false; render();
@@ -407,12 +463,12 @@
       if (!w.require()) return;
       var img = w.img();
       var isA4 = selVal(w, "sheet", "4x6") === "a4";
-      var dpi = isA4 ? 200 : 300;
-      var sheetW = isA4 ? 1654 : 1200, sheetH = isA4 ? 2339 : 1800;
+      var dpi = 300;
+      var sheetW = isA4 ? 2480 : 1200, sheetH = isA4 ? 3508 : 1800;
       var pp = passportPx(dpi), gap = Math.round(dpi / 15);
       var lay = sheetLayout(sheetW, sheetH, pp.w, pp.h, gap);
       if (!lay.count) { TK.toast("That sheet is too small for a passport photo."); return; }
-      var crop = centreCropRect(img.naturalWidth, img.naturalHeight);
+      var crop = centreCropRectAt(img.naturalWidth, img.naturalHeight, numVal(w, "hp", 15) / 100);
       var c = document.createElement("canvas"); c.width = sheetW; c.height = sheetH;
       var ctx = c.getContext("2d");
       ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, sheetW, sheetH);
@@ -423,9 +479,14 @@
         ctx.strokeRect(x, y, pp.w, pp.h); ctx.setLineDash([]);
       }
       w.showCanvas(c, "passport-photo-sheet.png");
-      var note = TK.el('<p class="muted">' + lay.count + " copies (" + lay.cols + " × " + lay.rows + ") of 35 × 45 mm at " + dpi + " dpi.</p>");
+      var note = TK.el('<p class="muted">' + lay.count + " copies (" + lay.cols + " × " + lay.rows + ") of 35 × 45 mm at " + dpi + " dpi. Use the DPI download below for printing — it embeds 300 dpi metadata so the sheet prints at true size at 100%.</p>");
       w.out.appendChild(note);
+      var db = TK.el('<div class="btn-row"><button type="button" class="btn primary">Download sheet with 300 dpi metadata (for printing)</button></div>');
+      db.querySelector(".btn").addEventListener("click", function () { downloadCanvasPngDpi(c, "passport-photo-sheet.png", 300); });
+      w.out.appendChild(db);
     }
+    var hpEl = w.controls.querySelector(".hp");
+    if (hpEl) hpEl.addEventListener("input", function () { w.controls.querySelector(".hpv").textContent = hpEl.value; if (w.imgs.length) render(); });
     w.onLoad = render;
     w.controls.querySelector(".go").addEventListener("click", render);
   }, passportLogic);
@@ -438,9 +499,10 @@
       '<label class="fld"><span>Full name</span><input class="pname" value="Asha Rao"></label>' +
       '<label class="fld"><span>Class / Role</span><input class="prole" value="Class 8 — B"></label>' +
       '<label class="fld"><span>ID number</span><input class="pid" value="STU-2026-0142"></label>' +
+      '<label class="fld"><span>Valid until (optional)</span><input class="pvalid" value=""></label>' +
       '<label class="fld inline"><span>Accent colour</span><input type="color" class="accent" value="#1D4ED8"></label>' +
       '<div class="btn-row"><button type="button" class="btn primary go">Make ID card</button></div>' +
-      '<p class="muted">Standard CR80 card size (85.6 × 54 mm), rendered at 300 dpi — print at 100% size.</p>';
+      '<p class="muted">Standard CR80 card size (85.6 × 54 mm), rendered at 300 dpi — use the DPI download and print at 100% size. Long names are shrunk to fit automatically.</p>';
     function render() {
       var size = cardPx(300); // 1011 x 638
       var c = document.createElement("canvas"); c.width = size.w; c.height = size.h;
@@ -449,8 +511,10 @@
       ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, size.w, size.h);
       ctx.strokeStyle = "#BBBBBB"; ctx.lineWidth = 3; ctx.strokeRect(1, 1, size.w - 2, size.h - 2);
       ctx.fillStyle = accent; ctx.fillRect(0, 0, size.w, 120);
-      ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 44px system-ui"; ctx.textAlign = "center";
-      ctx.fillText(txtVal(w, "inst", "ABC Public School") || "Institution", size.w / 2, 76);
+      ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center";
+      var instTxt = txtVal(w, "inst", "ABC Public School") || "Institution";
+      ctx.font = "bold " + fitFontSize(instTxt, size.w - 40, 44, function (t, sz) { ctx.font = "bold " + sz + "px system-ui"; try { return ctx.measureText(t).width; } catch (e) { return t.length * sz * 0.6; } }) + "px system-ui";
+      ctx.fillText(instTxt, size.w / 2, 76);
       // Photo slot.
       var px = 48, py = 160, pw = 280, ph = 350;
       ctx.fillStyle = "#E8ECF2"; ctx.fillRect(px, py, pw, ph);
@@ -465,13 +529,19 @@
       var tx = px + pw + 48;
       ctx.textAlign = "left"; ctx.fillStyle = "#667"; ctx.font = "26px system-ui";
       ctx.fillText("NAME", tx, 205); ctx.fillText("CLASS / ROLE", tx, 325); ctx.fillText("ID NUMBER", tx, 445);
-      ctx.fillStyle = "#111"; ctx.font = "bold 46px system-ui";
-      ctx.fillText(txtVal(w, "pname", "") || "—", tx, 258);
-      ctx.font = "bold 38px system-ui";
-      ctx.fillText(txtVal(w, "prole", "") || "—", tx, 378);
-      ctx.fillText(txtVal(w, "pid", "") || "—", tx, 498);
+      ctx.fillStyle = "#111";
+      var maxTW = size.w - tx - 32;
+      function fitDraw(txt, y, start) { var sz = fitFontSize(txt, maxTW, start, function (t, z) { ctx.font = "bold " + z + "px system-ui"; try { return ctx.measureText(t).width; } catch (e) { return t.length * z * 0.6; } }); ctx.font = "bold " + sz + "px system-ui"; ctx.fillText(txt, tx, y); }
+      fitDraw(txtVal(w, "pname", "") || "—", 258, 46);
+      fitDraw(txtVal(w, "prole", "") || "—", 378, 38);
+      fitDraw(txtVal(w, "pid", "") || "—", 498, 38);
+      var validTxt = txtVal(w, "pvalid", "");
+      if (validTxt) { ctx.fillStyle = "#667"; ctx.font = "26px system-ui"; ctx.fillText("VALID UNTIL", tx, 545); ctx.fillStyle = "#111"; fitDraw(validTxt, 590, 32); }
       ctx.fillStyle = accent; ctx.fillRect(0, size.h - 36, size.w, 36);
       w.showCanvas(c, "id-card.png");
+      var db2 = TK.el('<div class="btn-row"><button type="button" class="btn primary">Download card with 300 dpi metadata (for printing)</button></div>');
+      db2.querySelector(".btn").addEventListener("click", function () { downloadCanvasPngDpi(c, "id-card.png", 300); });
+      w.out.appendChild(db2);
     }
     w.onLoad = render;
     w.controls.querySelector(".go").addEventListener("click", render);

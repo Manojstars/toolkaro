@@ -97,15 +97,28 @@
     draw: ["drew", "drawn"], fly: ["flew", "flown"], know: ["knew", "known"],
     throw: ["threw", "thrown"], read: ["read", "read"], cut: ["cut", "cut"],
     put: ["put", "put"], hit: ["hit", "hit"], set: ["set", "set"],
-    get: ["got", "got"], be: ["was", "been"], do: ["did", "done"], have: ["had", "had"]
+    get: ["got", "got"], be: ["was", "been"], do: ["did", "done"], have: ["had", "had"],
+    forget: ["forgot", "forgotten"]
   };
   var EXTRA_DOUBLE = { begin: true };
+  // Multi-syllable verbs whose FINAL syllable is stressed double the final
+  // consonant before -ed/-ing (audit rebuild — the old engine produced
+  // "occured", "refered", "admited", "controled"…). Verbs stressed on an
+  // earlier syllable (visit, offer, listen) are deliberately NOT here.
+  var STRESS_DOUBLE = {};
+  ("occur refer admit permit prefer submit commit omit regret control patrol compel expel rebel equip acquit allot deter infer transfer confer defer abhor recur concur incur refuel repel propel enrol fulfill forget")
+    .split(" ").forEach(function (w) { STRESS_DOUBLE[w] = true; });
   function doublesFinal(v) {
-    if (EXTRA_DOUBLE[v]) return true;
+    if (EXTRA_DOUBLE[v] || STRESS_DOUBLE[v]) return true;
     // One vowel only, ending consonant-vowel-consonant (final not w/x/y).
-    return (v.match(/[aeiou]/g) || []).length === 1 && /^[^aeiou]*[aeiou][^aeiouwx y]$/.test(v);
+    // "qu" counts as one consonant unit, so quiz -> quizzed/quizzing.
+    var t = v.replace(/qu/g, "q");
+    return (t.match(/[aeiou]/g) || []).length === 1 && /^[^aeiou]*[aeiou][^aeiouwx y]$/.test(t);
   }
+  // Verbs ending in -c insert a k before -ed/-ing: panic -> panicked.
+  function ckForm(v, suffix) { return v + "k" + suffix; }
   function regularPast(v) {
+    if (/c$/.test(v)) return ckForm(v, "ed");
     if (/e$/.test(v)) return v + "d";
     if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + "ied";
     if (/[aeiou]y$/.test(v)) return v + "ed";
@@ -116,13 +129,17 @@
     if (v === "be") return "is";
     if (v === "have") return "has";
     if (v === "do") return "does";
+    if (doublesFinal(v) && /(z|s|x)$/.test(v)) return v + v.charAt(v.length - 1) + "es";
     if (/(s|x|z|ch|sh|o)$/.test(v)) return v + "es";
     if (/[^aeiou]y$/.test(v)) return v.slice(0, -1) + "ies";
     return v + "s";
   }
   function ingOf(v) {
     if (v === "be") return "being";
+    // dye -> dyeing (NOT "dying", which is die); eye/hoe/toe keep the e too.
+    if (v === "dye" || v === "eye" || /(oe|ye)$/.test(v)) return v + "ing";
     if (/ie$/.test(v)) return v.slice(0, -2) + "ying";
+    if (/c$/.test(v)) return ckForm(v, "ing");
     if (/e$/.test(v) && !/ee$/.test(v)) return v.slice(0, -1) + "ing";
     if (doublesFinal(v)) return v + v.charAt(v.length - 1) + "ing";
     return v + "ing";
@@ -145,7 +162,7 @@
   TK.register("verb-conjugation-table-maker", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Verb (base form)</span><input type="text" class="f-verb" value="go"></label>' +
-      '<p class="note">Regular rules: past and past participle add -ed; a verb ending in silent e adds only -d (dance → danced); consonant + y becomes -ied (carry → carried) but vowel + y just adds -ed (play → played); a short verb ending in one vowel + one consonant doubles the consonant (stop → stopped, plan → planned). He/she form: add -s, or -es after s, x, z, ch, sh (watch → watches), and consonant + y becomes -ies (carry → carries). -ing form: add -ing, drop a silent final e (make → making) but keep it after "ee" (agree → agreeing), double the final consonant as for the past (stop → stopping), and -ie becomes -ying (lie → lying). The built-in irregular list covers ' + Object.keys(IRREGULAR).length + ' verbs. Note: the past participle of "get" is shown as "got", the form taught in Indian schools.</p>' +
+      '<p class="note">Regular rules: past and past participle add -ed; a verb ending in silent e adds only -d (dance → danced); consonant + y becomes -ied (carry → carried) but vowel + y just adds -ed (play → played); a short verb ending in one vowel + one consonant doubles the consonant (stop → stopped, plan → planned), and so does a longer verb whose LAST syllable is stressed (occur → occurred, refer → referred, admit → admitted, control → controlled) — but not one stressed earlier (visit → visited). Verbs ending in -c add a k first (panic → panicked, picnic → picnicked). Watch dye → dyeing (die → dying is a different word). He/she form: add -s, or -es after s, x, z, ch, sh (watch → watches), and consonant + y becomes -ies (carry → carries). -ing form: add -ing, drop a silent final e (make → making) but keep it after "ee" (agree → agreeing), double the final consonant as for the past (stop → stopping), and -ie becomes -ying (lie → lying). The built-in irregular list covers ' + Object.keys(IRREGULAR).length + ' verbs. Note: the past participle of "get" is shown as "got", the form taught in Indian schools.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -210,11 +227,23 @@
 
   /* ================= 3. Articles Practice Worksheet ================= */
   var SILENT_H = ["hour", "honest", "honour", "heir"];
-  var YOO_PREFIXES = ["uni", "use", "usu", "one", "once", "eur"];
+  var YOO_PREFIXES = ["uni", "use", "usu", "one", "once", "eur", "eu", "ewe"];
+  // Letters whose NAMES start with a vowel sound (ay, ee, ef, aitch, eye,
+  // el, em, en, ar, es, ex) — initialisms starting with them take "an":
+  // an MBA (em…), an X-ray (ex…), an FIR (ef…), an LED display is the
+  // exception class only when the letters are spelled out.
+  var AN_LETTER = { a: 1, e: 1, f: 1, h: 1, i: 1, l: 1, m: 1, n: 1, r: 1, s: 1, x: 1 };
+  // Common initialisms usually typed in lower case in school work.
+  var SPELL_OUT = { mba: 1, "x-ray": 1, xray: 1, mri: 1, fbi: 1, nba: 1, hiv: 1, ssc: 1, hsc: 1, fir: 1 };
   function articleFor(word) {
-    var w = String(word == null ? "" : word).trim().toLowerCase().split(/\s+/)[0];
+    var raw = String(word == null ? "" : word).trim().split(/\s+/)[0] || "";
+    var w = raw.toLowerCase();
     if (!w) throw new Error("Type a word first, like apple, hour or university.");
     var i;
+    // Initialisms are pronounced letter by letter, so the article follows
+    // the sound of the FIRST LETTER'S NAME: an MBA, an X-ray, a PhD.
+    var isCaps = /^[A-Z][A-Z0-9-]*$/.test(raw) && /[A-Z]/.test(raw) && raw.length >= 2 && raw === raw.toUpperCase();
+    if (isCaps || SPELL_OUT[w]) return AN_LETTER[w.charAt(0)] ? "an" : "a";
     for (i = 0; i < SILENT_H.length; i++) if (w.indexOf(SILENT_H[i]) === 0) return "an";
     for (i = 0; i < YOO_PREFIXES.length; i++) if (w.indexOf(YOO_PREFIXES[i]) === 0) return "a";
     return "aeiou".indexOf(w.charAt(0)) !== -1 ? "an" : "a";
@@ -258,7 +287,7 @@
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Check a word (a or an?)</span><input type="text" class="f-word" value="hour"></label>' +
       seedCountFields(10) +
-      '<p class="note">Rule: choose a or an by SOUND, not by spelling. Use "an" before a vowel sound. Words with a silent h take "an": hour, honest, honour, heir. Words that start with a "yoo" sound take "a": university, unicorn, uniform, united, unique, one, once, European. Use "the" for a particular person or thing, or the only one of its kind (the sun, the Ganga). Some words take no article at all — games (cricket), meals and food in general, and school or hospital when you go there as a student or patient. The worksheet bank has ' + ArticlesBank.length + ' sentences.</p>' +
+      '<p class="note">Rule: choose a or an by SOUND, not by spelling. Use "an" before a vowel sound. Words with a silent h take "an": hour, honest, honour, heir. Words that start with a "yoo" sound take "a": university, unicorn, uniform, united, unique, one, once, European — and eu- words like eulogy (a eulogy). Initialisms are read letter by letter, so the article follows the name of the first letter: an MBA (em), an X-ray (ex), an FIR (ef), but a PhD (pee), a USB stick (yoo). Use "the" for a particular person or thing, or the only one of its kind (the sun, the Ganga). Some words take no article at all — games (cricket), meals and food in general, and school or hospital when you go there as a student or patient. The worksheet bank has ' + ArticlesBank.length + ' sentences.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -337,7 +366,10 @@
   var PLURAL_IRREGULAR = {
     child: "children", man: "men", woman: "women", tooth: "teeth", foot: "feet",
     mouse: "mice", goose: "geese", person: "people", ox: "oxen",
-    sheep: "sheep", deer: "deer", fish: "fish", aircraft: "aircraft", series: "series"
+    sheep: "sheep", deer: "deer", fish: "fish", aircraft: "aircraft", series: "series",
+    phenomenon: "phenomena", criterion: "criteria", cactus: "cacti", fungus: "fungi",
+    quiz: "quizzes", bacterium: "bacteria", curriculum: "curricula", nucleus: "nuclei",
+    datum: "data", syllabus: "syllabi", analysis: "analyses", crisis: "crises"
   };
   var PLURAL_VES = ["knife", "wife", "life", "leaf", "wolf", "loaf", "half", "calf", "shelf", "thief", "self", "elf"];
   var PLURAL_O_ES = ["potato", "tomato", "hero", "echo", "torpedo", "mango", "volcano"];
@@ -345,6 +377,9 @@
     var n = String(noun == null ? "" : noun).trim().toLowerCase();
     if (!n) throw new Error("Type a noun first, like baby, box or child.");
     if (Object.prototype.hasOwnProperty.call(PLURAL_IRREGULAR, n)) return PLURAL_IRREGULAR[n];
+    // Greek -sis words change -sis to -ses: analysis -> analyses,
+    // crisis -> crises, thesis -> theses, diagnosis -> diagnoses.
+    if (/sis$/.test(n)) return n.slice(0, -3) + "ses";
     if (PLURAL_VES.indexOf(n) !== -1) return n.replace(/fe?$/, "ves");
     if (PLURAL_O_ES.indexOf(n) !== -1) return n + "es";
     if (/[^aeiou]y$/.test(n)) return n.slice(0, -1) + "ies";
@@ -373,7 +408,7 @@
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Check one noun</span><input type="text" class="f-noun" value="knife"></label>' +
       seedCountFields(10) +
-      '<p class="note">Plural rules, in the order this tool uses them: (1) irregular plurals — child → children, man → men, tooth → teeth, mouse → mice, person → people; sheep, deer, fish, aircraft and series do not change. (2) -f or -fe becomes -ves only for a fixed list (knife, wife, life, leaf, wolf, loaf, half, calf, shelf, thief, self, elf) — other f-words just add -s (roof → roofs, chief → chiefs). (3) These o-words add -es: potato, tomato, hero, echo, torpedo, mango, volcano — other o-words add -s (photo → photos). (4) Consonant + y becomes -ies (baby → babies); vowel + y adds -s (day → days). (5) Words ending in s, x, z, ch or sh add -es (box → boxes). (6) Everything else adds -s. The worksheet word list has ' + NOUNS.length + ' nouns.</p>' +
+      '<p class="note">Plural rules, in the order this tool uses them: (1) irregular plurals — child → children, man → men, tooth → teeth, mouse → mice, person → people; sheep, deer, fish, aircraft and series do not change. (2) -f or -fe becomes -ves only for a fixed list (knife, wife, life, leaf, wolf, loaf, half, calf, shelf, thief, self, elf) — other f-words just add -s (roof → roofs, chief → chiefs). (3) These o-words add -es: potato, tomato, hero, echo, torpedo, mango, volcano — other o-words add -s (photo → photos). (4) Consonant + y becomes -ies (baby → babies); vowel + y adds -s (day → days). (5) Words ending in s, x, z, ch or sh add -es (box → boxes). (6) Greek -sis words change to -ses (analysis → analyses, crisis → crises), and a small learned list changes its ending: phenomenon → phenomena, criterion → criteria, cactus → cacti, fungus → fungi, quiz → quizzes. (7) Everything else adds -s. The worksheet word list has ' + NOUNS.length + ' nouns.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");

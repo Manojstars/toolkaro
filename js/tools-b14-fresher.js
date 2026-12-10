@@ -273,9 +273,15 @@
     var skills = splitList(input.skills, "your skills");
     var goal = reqText(input.goal, "Your goal (for example: summer internships in data)");
     var s0 = skills[0], s1 = skills.length > 1 ? skills[1] : null;
+    // A bare goal like "internship" produced the empty headline
+    // "Aspiring Data Analyst | internship" (audit fix): when the goal
+    // is a bare noun, build the fuller recruiter-style line instead.
+    var bareGoal = /^(internships?|jobs?|placements?|work|opportunit(y|ies))$/i.test(goal.trim());
     var headlines = [
       role + " | " + skills.join(" · "),
-      "Aspiring " + role + " | " + goal,
+      bareGoal
+        ? role + " | " + skills.join(" · ") + " | Seeking " + goal.trim().toLowerCase() + " opportunities"
+        : "Aspiring " + role + " | " + goal,
       (s1 ? s0 + " & " + s1 : s0) + " | Fresher seeking " + goal,
       role + " Fresher | Skilled in " + skills.join(", ") + " | Open to " + goal
     ];
@@ -368,7 +374,7 @@
   }
   TK.register("interview-answer-timer", function (root) {
     makerShell(root, {
-      note: "Turns your practice questions into a <strong>timed answer plan</strong>: give each expected question a target length in seconds and get a start–end window for every answer plus the total run time, so a mock interview fits the slot you have. Practise against the windows — most fresher answers should land between 60 and 120 seconds.",
+      note: "<strong>Interview Answer Plan</strong> (a plan, not a live timer): give each expected question a target length in seconds and get a start–end window for every answer plus the total run time, so a mock interview fits the slot you have. Practise against the windows with any stopwatch — most fresher answers should land between 60 and 120 seconds.",
       rowsLabel: "One line per question — Question, Target seconds",
       sample: "Tell me about yourself,120\nWhy this role,90\nA project you are proud of,150\nYour biggest weakness,60",
       runLabel: "Build my timed plan",

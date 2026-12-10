@@ -13,6 +13,7 @@
     delimiter = delimiter || ",";
     var rows = [], row = [], field = "", inQuotes = false, i, c;
     var src = String(text == null ? "" : text);
+    if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
     function endField() { row.push(field); field = ""; }
     function endRow() { endField(); rows.push(row); row = []; }
     for (i = 0; i < src.length; i++) {

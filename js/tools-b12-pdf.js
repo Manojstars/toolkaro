@@ -255,7 +255,7 @@
     var items = []; // {file, name, width, height, rotation}
     var wrap = TK.el(
       '<div class="texttool">' +
-      '<p class="note">Add JPG or PNG scans of your handwritten pages, put them in the right order, rotate any page that was scanned sideways, and download one tidy PDF with every page fitted to your chosen paper size. Limits: up to 30 files, 25 MB per file, 100 MB in total. Everything is arranged on your device — nothing is uploaded.</p>' +
+      '<p class="note">Add scans of your handwritten pages (JPG, PNG, WebP or HEIC — anything your browser can open), put them in the right order, rotate any page that was scanned sideways, and download one tidy PDF with every page fitted to your chosen paper size. Limits: up to 30 files, 25 MB per file, 100 MB in total. Everything is arranged on your device — nothing is uploaded.</p>' +
       '<div class="ha-drop"></div>' +
       '<div class="ha-list"></div>' +
       '<div class="btn-row">' +
@@ -267,9 +267,9 @@
     var listEl = wrap.querySelector(".ha-list");
     var out = wrap.querySelector(".ha-out");
     wrap.querySelector(".ha-drop").appendChild(TK.dropzone({
-      accept: "image/jpeg,image/png,.jpg,.jpeg,.png",
+      accept: "image/*,.jpg,.jpeg,.png,.webp,.heic,.heif",
       multiple: true,
-      label: "Drop JPG or PNG scans here or click to choose them",
+      label: "Drop scanned page images here (JPG, PNG, WebP, HEIC…) or click to choose them",
       onFiles: async function (files) {
         try {
           if (items.length + files.length > 30) throw new Error("That would be more than 30 pages — this tool takes up to 30 files at a time.");
@@ -335,7 +335,8 @@
           var swapped = it.rotation === 90 || it.rotation === 270;
           var fit = fitInto(swapped ? it.height : it.width, swapped ? it.width : it.height, boxW, boxH);
           var img;
-          if (!it.rotation) {
+          var directEmbed = !it.rotation && (/png/i.test(it.file.type) || /\.png$/i.test(it.name) || /jpe?g/i.test(it.file.type) || /\.jpe?g$/i.test(it.name));
+          if (directEmbed) {
             var buf = await it.file.arrayBuffer();
             img = /png/i.test(it.file.type) || /\.png$/i.test(it.name)
               ? await doc.embedPng(buf) : await doc.embedJpg(buf);
@@ -517,7 +518,8 @@
         bwRate: v.bwRate, colorRate: v.colorRate, paperRate: v.paperRate,
         bindingPerCopy: v.bindingPerCopy, duplex: v.duplex === "true" || v.duplex === true
       });
-      return "<p><strong>Total cost: " + inr(r.total) + "</strong> for " + v.copies + " cop" + (v.copies === 1 ? "y" : "ies") + "</p><ul>" +
+      return "<p><strong>Total cost: " + inr(r.total) + "</strong> for " + v.copies + " cop" + (v.copies === 1 ? "y" : "ies") + "</p>" +
+        "<p class='muted'>Note: many print shops include paper in their per-page rate — if yours does, set the paper cost to ₹0 so it is not counted twice.</p><ul>" +
         "<li>Black &amp; white pages per copy: " + r.bwPages + " (the other " + v.colorPages + " are colour)</li>" +
         "<li>Printing per copy: " + inr(r.printPerCopy) + " — printing total " + inr(r.printTotal) + "</li>" +
         "<li>Sheets of paper per copy: " + r.sheetsPerCopy + " — paper total " + inr(r.paperTotal) + "</li>" +

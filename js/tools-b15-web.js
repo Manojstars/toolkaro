@@ -81,7 +81,8 @@
       counts[key] = (counts[key] || 0) + 1;
     }
     return Object.keys(counts).map(function (k) {
-      return { phrase: k, count: counts[k], density: total ? round2(counts[k] * n * 100 / total) : 0 };
+      var slots = Math.max(1, total - n + 1);
+      return { phrase: k, count: counts[k], density: total ? round2(counts[k] * 100 / (n === 1 ? total : slots)) : 0 };
     }).sort(function (a, b) { return b.count - a.count || (a.phrase < b.phrase ? -1 : 1); });
   }
   function keywordDensity(text, opts) {
@@ -107,7 +108,7 @@
     var wrap = TK.el('<div><label class="fld"><span>Your text</span><textarea class="ta-in" rows="9" placeholder="Paste the page or article text here…"></textarea></label>' +
       '<div class="btn-row"><label class="fld inline"><span>Ignore common stop words (the, and, of…)</span><input type="checkbox" class="stop" checked></label>' +
       '<button type="button" class="btn primary go">Analyse density</button><span class="note stat"></span></div><div class="out"></div>' +
-      '<p class="note">Density = (times the word or phrase appears × its length in words) ÷ total words × 100 — the standard SEO definition. Phrase counts always use the full text; the stop-word filter applies to the single-word list only.</p></div>');
+      '<p class="note">Density for a single word = appearances ÷ total words × 100. For an n-word phrase = appearances ÷ (total words − n + 1) × 100 — the number of possible n-word windows, the standard SEO definition. The stop-word filter applies to the single-word list only.</p></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out"), stat = wrap.querySelector(".stat");
     function table(title, rows) {

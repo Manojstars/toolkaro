@@ -46,6 +46,7 @@
       '<textarea class="vo-script" rows="9"></textarea></label>' +
       '<label class="fld"><span>Speaking speed (words per minute — 150 is a calm, clear pace)</span>' +
       '<input class="vo-wpm" type="number" min="40" max="400" step="5" value="150"></label>' +
+      '<label class="fld"><span><input type="checkbox" class="vo-slides"> Split by slide markers (a line with only ---) instead of blank lines — the presentation-narration mode</span></label>' +
       '<div class="calc-result vo-out" aria-live="polite"></div>' +
       "</div>"
     );
@@ -56,15 +57,19 @@
       "Welcome to our science project. Today we are going to show you how a simple rainwater filter can clean muddy water using sand, gravel and charcoal.\n\n" +
       "First, we pour the muddy water through the gravel layer. The gravel traps the big pieces of dirt. Then the sand catches the smaller bits, and finally the charcoal removes the bad smell and colour.\n\n" +
       "As you can see, the water that comes out is much clearer. This low-cost filter can help any home save water and stay healthy.";
+    var slidesEl = wrap.querySelector(".vo-slides");
     function update() {
       try {
-        var r = scriptTiming(scriptEl.value, parseFloat(wpmEl.value));
-        if (!r.sections.length) { out.innerHTML = "<p>Paste your script above to see the timing.</p>"; return; }
-        var rows = r.sections.map(function (s, i) {
-          return "<tr><td>Paragraph " + (i + 1) + "</td><td>" + s.words + " words</td><td>" +
+        var bySlides = slidesEl.checked;
+        var r = bySlides ? slideTiming(scriptEl.value, parseFloat(wpmEl.value)) : scriptTiming(scriptEl.value, parseFloat(wpmEl.value));
+        var sections = bySlides ? r.slides.map(function (sl) { return { start: sl.start, end: sl.start + sl.seconds, words: sl.words }; }) : r.sections;
+        if (!sections.length) { out.innerHTML = "<p>Paste your script above to see the timing.</p>"; return; }
+        var rows = sections.map(function (s, i) {
+          return "<tr><td>" + (bySlides ? "Slide " : "Paragraph ") + (i + 1) + "</td><td>" + s.words + " words</td><td>" +
             fmt(s.start) + " – " + fmt(s.end) + "</td></tr>";
         }).join("");
-        out.innerHTML = "<p><strong>Total time: " + fmt(r.totalSeconds) + "</strong> (" + r.words +
+        var totalWords = sections.reduce(function (a, x) { return a + x.words; }, 0);
+        out.innerHTML = "<p><strong>Total time: " + fmt(r.totalSeconds) + "</strong> (" + totalWords +
           " words at " + wpmEl.value + " words per minute)</p>" +
           '<table class="tbl"><thead><tr><th>Part</th><th>Length</th><th>Start – end</th></tr></thead><tbody>' +
           rows + "</tbody></table>" +
@@ -75,41 +80,82 @@
     }
     scriptEl.addEventListener("input", update);
     wpmEl.addEventListener("input", update);
+    slidesEl.addEventListener("change", update);
     root.appendChild(wrap);
     update();
   }, scriptTiming);
 
   /* ── 2. Background music fade planner ───────────────────────── */
-  function fadePlan(videoSec, musicSec, fadeIn, fadeOut) {
+  function fadePlan(videoSec, musicSec, fadeIn, fadeOut, opts) {
+    opts = opts || {};
     if (!(videoSec > 0)) throw new Error("Enter the length of your video in seconds.");
     if (!(musicSec > 0)) throw new Error("Enter the length of your music track in seconds.");
     if (fadeIn < 0 || fadeOut < 0) throw new Error("Fade times cannot be negative.");
     if (fadeIn + fadeOut > videoSec) throw new Error("The fade-in and fade-out together are longer than the video itself — make them shorter.");
+    var crossfade = Math.max(0, +opts.crossfade || 0);
+    if (crossfade >= musicSec) throw new Error("The loop crossfade must be shorter than the music track itself.");
+    // Each loop after the first overlaps the previous by the crossfade,
+    // so the effective loop length is music - crossfade.
+    var effectiveLoop = musicSec - crossfade;
+    var loops = videoSec <= musicSec ? 1 : 1 + Math.ceil((videoSec - musicSec) / effectiveLoop);
     return {
-      loops: Math.ceil(videoSec / musicSec),
+      loops: loops,
       fadeInEnd: fadeIn,
       fadeOutStart: videoSec - fadeOut,
-      fadeOutEnd: videoSec
+      fadeOutEnd: videoSec,
+      crossfade: crossfade,
+      effectiveLoop: effectiveLoop,
+      duckDb: opts.voice ? (opts.duckDb == null ? -15 : +opts.duckDb) : null,
+      planText: null
     };
   }
+  function fadePlanText(p, videoSec) {
+    var lines = [
+      "1. Start the music at 0:00 at zero volume; fade in to full volume by " + fmt(p.fadeInEnd) + ".",
+      p.loops === 1
+        ? "2. One play of the track covers the video — trim the track at " + fmt(videoSec) + "."
+        : "2. Loop the track " + p.loops + " times. Crossfade each loop join over " + p.crossfade + "s at a quiet point in the music (effective loop length " + fmt(p.effectiveLoop) + ").",
+      p.duckDb == null
+        ? "3. Keep the level steady under any speech — no ducking was requested."
+        : "3. Duck the music to " + p.duckDb + " dB whenever the voice is present, and bring it back up in pauses.",
+      "4. Begin the fade-out at " + fmt(p.fadeOutStart) + " and reach silence exactly at " + fmt(p.fadeOutEnd) + "."
+    ];
+    return lines.join("\n");
+  }
+  fadePlan.text = fadePlanText;
   fadePlan.fadePlan = fadePlan;
 
   TK.register("background-music-fade-planner", function (root) {
-    TK.calcTool(root, [
+    var holder = TK.el('<div></div>'); root.appendChild(holder);
+    var planBox = TK.el('<div><label class="fld"><span>Copyable plan</span><textarea class="plan-text" rows="6" readonly></textarea></label><div class="btn-row"><button type="button" class="btn ghost copy-plan">Copy plan</button></div></div>');
+    TK.calcTool(holder, [
       { id: "video", label: "Video length (seconds)", def: 120, min: 1, step: 1 },
       { id: "music", label: "Music track length (seconds)", def: 180, min: 1, step: 1 },
       { id: "fadeIn", label: "Fade in at the start (seconds)", def: 5, min: 0, step: 1 },
-      { id: "fadeOut", label: "Fade out at the end (seconds)", def: 10, min: 0, step: 1 }
+      { id: "fadeOut", label: "Fade out at the end (seconds)", def: 10, min: 0, step: 1 },
+      { id: "crossfade", label: "Loop crossfade (seconds)", def: 2, min: 0, step: 0.5 },
+      { id: "voice", label: "Voice / narration over the music?", type: "select", def: "yes", options: [{ v: "yes", t: "Yes — duck the music under the voice" }, { v: "no", t: "No voice" }] },
+      { id: "duck", label: "Ducking level under voice (dB, −12 to −18 is typical)", def: -15, step: 1 }
     ], function (v) {
-      var p = fadePlan(v.video, v.music, v.fadeIn, v.fadeOut);
+      var p = fadePlan(v.video, v.music, v.fadeIn, v.fadeOut, { crossfade: v.crossfade, voice: v.voice === "yes", duckDb: v.duck });
+      var text = fadePlanText(p, v.video);
+      var ta = planBox.querySelector(".plan-text");
+      if (ta) ta.value = text;
       var loopLine = p.loops === 1
         ? "Your track is long enough to cover the whole video in one play — no looping needed. Trim the track at the end of the video."
-        : "Your track is shorter than the video, so loop it " + p.loops + " times to cover the full " + fmt(v.video) + ". Join the loops at a quiet point in the music.";
+        : "Your track is shorter than the video, so loop it " + p.loops + " times to cover the full " + fmt(v.video) + ". Crossfade each join over " + p.crossfade + "s at a quiet point in the music (effective loop length " + fmt(p.effectiveLoop) + ").";
+      var duckLine = p.duckDb == null ? "" : "<li>Duck the music to <strong>" + p.duckDb + " dB</strong> whenever the voice is present; restore it in pauses.</li>";
       return "<p><strong>Your fade plan</strong></p><ul>" +
         "<li>Start the music at 0:00 at zero volume and fade it in — it reaches full volume at " + fmt(p.fadeInEnd) + ".</li>" +
-        "<li>Keep the music steady in the middle, a little below your voice.</li>" +
+        duckLine +
         "<li>Begin the fade-out at " + fmt(p.fadeOutStart) + " and let it reach silence exactly at " + fmt(p.fadeOutEnd) + ", when the video ends.</li>" +
         "<li>" + loopLine + "</li></ul>";
+    });
+    root.appendChild(planBox);
+    planBox.querySelector(".copy-plan").addEventListener("click", function () {
+      var v = planBox.querySelector(".plan-text").value;
+      if (v && navigator.clipboard) navigator.clipboard.writeText(v);
+      TK.toast("Plan copied");
     });
   }, fadePlan);
 
@@ -194,19 +240,40 @@
 
   /* ── 4. Subtitle timing shifter ─────────────────────────────── */
   var SRT_TS = /(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})/g;
-  function shiftSrt(srt, offsetSec) {
+  function parseTsToSec(m) { return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000; }
+  // Shift cue by cue (not by regex over the whole file): a cue whose
+  // shifted END is at or before 0 is dropped entirely; a cue that
+  // straddles 0 is clamped to start at 0. Zero-length cues are never
+  // emitted.
+  function shiftSrtDetailed(srt, offsetSec) {
     var text = String(srt || "");
     if (!/\d{1,2}:\d{2}:\d{2}[,.]\d{3}/.test(text)) {
       throw new Error("That does not look like an SRT file — it should contain times like 00:00:01,000 --> 00:00:02,500.");
     }
     var off = Number(offsetSec) || 0;
-    return text.replace(SRT_TS, function (m, h, mi, s, ms) {
-      var sec = (+h) * 3600 + (+mi) * 60 + (+s) + (+ms) / 1000 + off;
-      return srtTime(Math.max(0, sec));
+    var blocks = text.replace(/\r\n/g, "\n").split(/\n\s*\n/), out = [], dropped = 0, clamped = 0;
+    blocks.forEach(function (block) {
+      var lines = block.split("\n").filter(function (l) { return l.trim() !== "" || true; });
+      var ti = -1, i;
+      for (i = 0; i < lines.length; i++) { if (lines[i].indexOf("-->") !== -1) { ti = i; break; } }
+      if (ti === -1) { if (block.trim()) out.push(block.trim()); return; }
+      var times = lines[ti].match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})/g);
+      if (!times || times.length < 2) { out.push(block.trim()); return; }
+      function toSec(ts) { var m = ts.match(/(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})/); return (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+m[4]) / 1000; }
+      var start = toSec(times[0]) + off, end = toSec(times[1]) + off;
+      if (end <= 0) { dropped++; return; }
+      if (start < 0) { start = 0; clamped++; }
+      var head = lines.slice(0, ti).filter(function (l) { return !/^\d+$/.test(l.trim()); });
+      var body = lines.slice(ti + 1).join("\n").trim();
+      out.push(head.concat([srtTime(start) + " --> " + srtTime(end), body]).join("\n"));
     });
+    var renumbered = out.map(function (b, i) { return (i + 1) + "\n" + b.replace(/^\d+\n/, ""); });
+    return { text: renumbered.join("\n\n") + "\n", dropped: dropped, clamped: clamped, kept: out.length };
   }
+  function shiftSrt(srt, offsetSec) { return shiftSrtDetailed(srt, offsetSec).text; }
   shiftSrt.shiftSrt = shiftSrt;
   shiftSrt.srtTime = srtTime;
+  shiftSrt.detailed = shiftSrtDetailed;
 
   TK.register("subtitle-timing-shifter", function (root) {
     var wrap = TK.el(
@@ -229,8 +296,11 @@
     inEl.value = "1\n00:00:01,000 --> 00:00:02,500\nWelcome to our project.\n\n2\n00:00:03,000 --> 00:00:05,000\nLet us begin.\n";
     function run() {
       try {
-        outEl.value = shiftSrt(inEl.value, parseFloat(offEl.value));
-        note.textContent = "";
+        var r = shiftSrtDetailed(inEl.value, parseFloat(offEl.value));
+        outEl.value = r.text;
+        note.textContent = (r.dropped || r.clamped)
+          ? r.kept + " cue(s) kept · " + r.dropped + " dropped (ended before 0 after the shift) · " + r.clamped + " clamped to start at 0."
+          : "";
       } catch (e) {
         outEl.value = "";
         note.textContent = "⚠ " + e.message;
@@ -405,6 +475,7 @@
       chapters.push({ sec: sec, title: m[2].trim(), stamp: stampFor(sec) });
     });
     if (!chapters.length) throw new Error("Add at least one chapter line, starting with \"0:00\" and its title.");
+    if (chapters.length < 3) throw new Error("YouTube needs at least 3 chapters — this list has " + chapters.length + ", and YouTube will reject it. Add more chapter lines.");
     if (chapters[0].sec !== 0) throw new Error("The first chapter must start at 0:00 — YouTube will not accept a chapter list that starts later.");
     for (var i = 1; i < chapters.length; i++) {
       if (chapters[i].sec <= chapters[i - 1].sec) {
@@ -412,8 +483,15 @@
           ") is not after \"" + chapters[i - 1].title + "\" (" + chapters[i - 1].stamp + ").");
       }
     }
+    var warnings = [];
+    chapters.forEach(function (c, i) {
+      var next = chapters[i + 1];
+      var dur = next ? next.sec - c.sec : Infinity;
+      if (dur < 10) warnings.push("\"" + c.title + "\" is only " + dur + "s long — YouTube expects each chapter to be at least 10 seconds.");
+    });
     return {
       chapters: chapters,
+      warnings: warnings,
       text: chapters.map(function (c) { return c.stamp + " " + c.title; }).join("\n")
     };
   }
@@ -431,7 +509,7 @@
         label: "Make the chapter list",
         run: function (text) {
           var r = makeChapters(text);
-          return { out: r.text, note: r.chapters.length + " chapters, ready to paste into your YouTube description." };
+          return { out: r.text, note: r.chapters.length + " chapters, ready to paste into your YouTube description." + (r.warnings && r.warnings.length ? " ⚠ " + r.warnings.join(" ") : "") };
         }
       }]
     });

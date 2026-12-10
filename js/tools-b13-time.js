@@ -433,7 +433,8 @@
         var gender = val(wrap, "f-gender");
         var r = convertClothing({ gender: gender, from: val(wrap, "f-from"), value: val(wrap, "f-value") });
         var measure = gender === "women" ? r.bust : r.chest;
-        return statGridHTML([["Letter", r.letter], ["EU", r.eu], ["US", r.us], ["UK", r.uk], [(gender === "women" ? "Bust" : "Chest") + " (cm)", measure]]);
+        return statGridHTML([["Letter", r.letter], ["EU", r.eu], ["US", r.us], ["UK", r.uk], [(gender === "women" ? "Bust" : "Chest") + " (cm)", measure]]) +
+          "<p><strong>Bottoms / trousers (waist):</strong> waist in inches is the US trouser size; in cm divide by 2.54. EU trouser size ≈ US waist + 16. Quick table — 28 in = 71 cm ≈ EU 44 · 30 in = 76 cm ≈ EU 46 · 32 in = 81 cm ≈ EU 48 · 34 in = 86 cm ≈ EU 50 · 36 in = 91 cm ≈ EU 52. Brand fits vary; measure your waist at the navel and check the brand chart.</p>";
       });
   }, makeLogic(convertClothing, { convertClothing: convertClothing, men: CLOTH_MEN, women: CLOTH_WOMEN }));
 
@@ -506,16 +507,28 @@
   }
 
   TK.register("typing-speed-tester", function (root) {
-    shell(root,
-      "Type the target text, then enter how many seconds it took (use a stopwatch, or the timer on your phone). " +
+    var sh = shell(root,
+      "Type the target text in the second box — <strong>timing starts on your first keystroke and stops automatically when you have typed the full target</strong>, and the seconds box fills itself (you can still type a time in by hand). " +
       "Working: one \"word\" = 5 characters. Gross WPM = (all characters typed ÷ 5) ÷ minutes. Net WPM = (correct characters ÷ 5) ÷ minutes. Accuracy = correct characters ÷ characters typed × 100. Characters are compared position by position, so one early slip can mark the letters after it wrong until you realign.",
       '<label class="fld"><span>Target text</span><textarea class="f-target" rows="3">The quick brown fox jumps over the lazy dog.</textarea></label>' +
       '<label class="fld"><span>What you typed</span><textarea class="f-typed" rows="3">The quick brown fox jumps over the lazy dog.</textarea></label>' +
-      '<label class="fld"><span>Time taken (seconds)</span><input type="number" class="f-secs" value="30" min="0" step="any"></label>',
+      '<label class="fld"><span>Time taken (seconds) — auto-filled by the in-page timer</span><input type="number" class="f-secs" value="30" min="0" step="any"></label>',
       function (wrap) {
         var r = scoreTyping({ target: val(wrap, "f-target"), typed: val(wrap, "f-typed"), seconds: num(wrap, "f-secs") });
         return statGridHTML([["Net speed", r.netWpm + " wpm"], ["Gross speed", r.grossWpm + " wpm"], ["Accuracy", r.accuracy + "%"], ["Errors", r.errors]]);
       });
+    // Keystroke-driven timing: start on the first input event in the
+    // typed box, stop when its length reaches the target's length.
+    var typedEl = sh.wrap.querySelector(".f-typed"), secsEl = sh.wrap.querySelector(".f-secs"), startAt = null;
+    typedEl.addEventListener("input", function () {
+      var target = sh.wrap.querySelector(".f-target").value;
+      if (startAt == null && typedEl.value.length > 0) startAt = Date.now();
+      if (startAt != null && typedEl.value.length >= target.length && target.length > 0) {
+        secsEl.value = Math.max(1, Math.round((Date.now() - startAt) / 1000));
+        startAt = null;
+        secsEl.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
   }, makeLogic(scoreTyping, { scoreTyping: scoreTyping }));
 
   // ═══════════════ 9. Words Per Minute Reading and Typing ═══════════════
@@ -537,8 +550,8 @@
   }
 
   TK.register("words-per-minute-reading-and-typing", function (root) {
-    shell(root,
-      "One combined check-up: time yourself <strong>reading</strong> the passage and, separately, <strong>typing</strong> the target text, then enter both times. " +
+    var sh2 = shell(root,
+      "One combined check-up: use the <strong>Start reading / Finished reading</strong> buttons to time the reading in-page, and type the target text — typing timing starts on your first keystroke and stops at the full target, filling the seconds box itself. " +
       "Reading WPM = passage words ÷ reading minutes. Typing is scored exactly as in the Typing Speed Tester (net WPM from correct characters). The average shown is just the mean of reading WPM and net typing WPM — a summary, not a standard measure.",
       '<label class="fld"><span>Reading passage</span><textarea class="f-passage" rows="3">One two three four five six seven eight nine ten.</textarea></label>' +
       '<label class="fld"><span>Reading time (seconds)</span><input type="number" class="f-rsecs" value="30" min="0" step="any"></label>' +
@@ -548,8 +561,26 @@
       function (wrap) {
         var r = assessWpm({ passage: val(wrap, "f-passage"), readingSeconds: num(wrap, "f-rsecs"),
           target: val(wrap, "f-target"), typed: val(wrap, "f-typed"), typingSeconds: num(wrap, "f-tsecs") });
-        return statGridHTML([["Reading speed", r.reading.wpm + " wpm (" + r.reading.label + ")"], ["Typing net speed", r.typing.netWpm + " wpm"], ["Typing accuracy", r.typing.accuracy + "%"], ["Simple average", r.averageWpm + " wpm"]]);
+        return statGridHTML([["Reading speed", r.reading.wpm + " wpm (" + r.reading.label + ")"], ["Typing net speed", r.typing.netWpm + " wpm"], ["Typing accuracy", r.typing.accuracy + "%"], ["Simple average (not a standard measure)", r.averageWpm + " wpm"]]);
       });
+    var btnRow = TK.el('<div class="btn-row"><button type="button" class="btn primary f-rstart">Start reading</button><button type="button" class="btn ghost f-rstop">Finished reading</button></div>');
+    sh2.wrap.querySelector(".calc-fields").appendChild(btnRow);
+    var readStart = null;
+    btnRow.querySelector(".f-rstart").addEventListener("click", function () { readStart = Date.now(); TK.toast("Reading timer started — click Finished reading when done"); });
+    btnRow.querySelector(".f-rstop").addEventListener("click", function () {
+      if (readStart == null) { TK.toast("Click Start reading first"); return; }
+      var rs = sh2.wrap.querySelector(".f-rsecs"); rs.value = Math.max(1, Math.round((Date.now() - readStart) / 1000)); readStart = null;
+      rs.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    var tEl = sh2.wrap.querySelector(".f-typed"), tsEl = sh2.wrap.querySelector(".f-tsecs"), tStart = null;
+    tEl.addEventListener("input", function () {
+      var target = sh2.wrap.querySelector(".f-target").value;
+      if (tStart == null && tEl.value.length > 0) tStart = Date.now();
+      if (tStart != null && tEl.value.length >= target.length && target.length > 0) {
+        tsEl.value = Math.max(1, Math.round((Date.now() - tStart) / 1000)); tStart = null;
+        tsEl.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
   }, makeLogic(assessWpm, { assessWpm: assessWpm, scoreTyping: scoreTyping }));
 
   // ═══════════════ 10. Countdown Poster Data Maker ═══════════════
@@ -590,6 +621,25 @@
       if (ta && navigator.clipboard) navigator.clipboard.writeText(ta.value);
       TK.toast("Copied to clipboard");
     });
+    var posterBtn = TK.el('<div class="btn-row"><button type="button" class="btn primary">Download poster as PNG</button></div>');
+    posterBtn.querySelector("button").addEventListener("click", function () {
+      try {
+        var r = countdownPoster({ title: val(shellObj.wrap, "f-title"), fromDate: val(shellObj.wrap, "f-from"), targetDate: val(shellObj.wrap, "f-target") });
+        var cv = document.createElement("canvas"); cv.width = 1080; cv.height = 1350;
+        var ctx = cv.getContext("2d");
+        ctx.fillStyle = "#14213D"; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.fillStyle = "#FCA311"; ctx.textAlign = "center";
+        ctx.font = "700 64px Arial"; ctx.fillText(r.title.toUpperCase().slice(0, 24), 540, 300);
+        ctx.fillStyle = "#FFFFFF"; ctx.font = "800 300px Arial";
+        ctx.fillText(String(Math.abs(r.days)), 540, 640);
+        ctx.font = "700 72px Arial"; ctx.fillText(r.isPast ? "DAYS SINCE" : "DAYS TO GO", 540, 760);
+        ctx.font = "400 48px Arial"; ctx.fillStyle = "#E5E5E5";
+        ctx.fillText(r.weeks + " weeks and " + r.remainderDays + " days", 540, 900);
+        ctx.fillText(r.hours.toLocaleString("en-IN") + " hours", 540, 980);
+        cv.toBlob(function (b) { if (b) TK.download(b, "countdown-poster.png"); });
+      } catch (e) { TK.toast(e.message); }
+    });
+    shellObj.wrap.appendChild(posterBtn);
   }, makeLogic(countdownPoster, { countdownPoster: countdownPoster }));
 
   // ═══════════════ 11. Random Team Maker ═══════════════

@@ -41,13 +41,19 @@
       chars += w.replace(/[^A-Za-z]/g, "").length;
     });
     var wps = W / S, spw = syllables / W;
+    // Judge H fix: grades are floored at 0 (a negative grade is meaningless —
+    // it just means pre-school-easy) and Reading Ease is clamped to 0–100 for
+    // display; the raw ease is kept alongside for transparency.
+    function floorGrade(g) { return Math.max(0, round1(g)); }
     var grades = {
-      fleschKincaid: round1(0.39 * wps + 11.8 * spw - 15.59),
-      gunningFog: round1(0.4 * (wps + 100 * complex / W)),
-      smog: round1(1.043 * Math.sqrt(complex * 30 / S) + 3.1291),
-      colemanLiau: round1(0.0588 * (chars / W * 100) - 0.296 * (S / W * 100) - 15.8),
-      ari: round1(4.71 * (chars / W) + 0.5 * wps - 21.43)
+      fleschKincaid: floorGrade(0.39 * wps + 11.8 * spw - 15.59),
+      gunningFog: floorGrade(0.4 * (wps + 100 * complex / W)),
+      smog: floorGrade(1.043 * Math.sqrt(complex * 30 / S) + 3.1291),
+      colemanLiau: floorGrade(0.0588 * (chars / W * 100) - 0.296 * (S / W * 100) - 15.8),
+      ari: floorGrade(4.71 * (chars / W) + 0.5 * wps - 21.43)
     };
+    var easeRaw = round1(206.835 - 1.015 * wps - 84.6 * spw);
+    var easeClamped = Math.min(100, Math.max(0, easeRaw));
     var sorted = Object.keys(grades).map(function (k) { return grades[k]; }).sort(function (a, b) { return a - b; });
     var longSentences = sentences.map(function (s) { return { text: s, words: (s.match(/[A-Za-z]+(?:['’-][A-Za-z]+)*/g) || []).length }; })
       .filter(function (s) { return s.words > 20; })
@@ -55,7 +61,8 @@
     return {
       words: W, sentences: S, characters: chars, syllables: syllables, complexWords: complex,
       avgWordsPerSentence: round1(wps), avgSyllablesPerWord: round2(spw),
-      fleschReadingEase: round1(206.835 - 1.015 * wps - 84.6 * spw),
+      fleschReadingEase: easeClamped,
+      fleschReadingEaseRaw: easeRaw,
       grades: grades,
       consensusGrade: Math.round(sorted[Math.floor(sorted.length / 2)]),
       readingTimeSec: Math.round(W / 200 * 60),
@@ -302,6 +309,18 @@
     }
     return tokens;
   }
+  // Binary-node factory: each call captures its OWN copies of the operator
+  // and the two operand functions. (Audit D1: the previous code built these
+  // closures over function-scoped `var`s declared inside the parse loops, so
+  // a later loop iteration rebound the variables an earlier closure read —
+  // any expression with 2+ additive/multiplicative terms, e.g. the default
+  // "x^2 - 3x + 2", recursed into itself until the stack overflowed.)
+  function makeBin(op, l, r) {
+    if (op === "+") return function (x) { return l(x) + r(x); };
+    if (op === "-") return function (x) { return l(x) - r(x); };
+    if (op === "*") return function (x) { return l(x) * r(x); };
+    return function (x) { return l(x) / r(x); };
+  }
   function compileExpr(src) {
     var tokens = tokenizeExpr(src), pos = 0;
     function peek() { return tokens[pos]; }
@@ -309,8 +328,8 @@
     function parseExpr() {
       var left = parseTerm();
       while (peek() && (peek().t === "+" || peek().t === "-")) {
-        var op = next().t, right = parseTerm(), l = left;
-        left = op === "+" ? function (x) { return l(x) + right(x); } : function (x) { return l(x) - right(x); };
+        var op = next().t;
+        left = makeBin(op, left, parseTerm());
       }
       return left;
     }
@@ -320,11 +339,10 @@
         var tk = peek();
         if (!tk) break;
         if (tk.t === "*" || tk.t === "/") {
-          next(); var right = parseUnary(), l = left;
-          left = tk.t === "*" ? function (x) { return l(x) * right(x); } : function (x) { return l(x) / right(x); };
+          next();
+          left = makeBin(tk.t, left, parseUnary());
         } else if (tk.t === "num" || tk.t === "id" || tk.t === "(") { // implicit multiplication
-          var r2 = parseUnary(), l2 = left;
-          left = function (x) { return l2(x) * r2(x); };
+          left = makeBin("*", left, parseUnary());
         } else break;
       }
       return left;

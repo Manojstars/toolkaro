@@ -328,7 +328,8 @@
       { id: "swim", label: "Swimming planned?", type: "select", def: "no", options: [{ v: "no", t: "No" }, { v: "yes", t: "Yes" }] }
     ], function (v) {
       var r = packingList({ days: v.days, laundry: yes(v.laundry), cold: yes(v.cold), rain: yes(v.rain), swim: yes(v.swim), formalEvents: v.formalEvents });
-      return '<p class="big"><strong>' + r.totalItems + " items</strong> to pack</p><pre>" + TK.esc(r.text) + "</pre>" +
+      return '<p class="big"><strong>' + r.totalItems + " items</strong> to pack — tick each one off as it goes in the bag, then print this page if you want a paper copy</p>" +
+        r.items.map(function (x) { return '<label style="display:block;margin:4px 0"><input type="checkbox"> ' + TK.esc(x.item) + " × " + x.qty + "</label>"; }).join("") +
         formula(["Quantity rules: tops = trip days (capped at 4 if you have laundry), bottoms = half the tops rounded up, underwear = days + 1 (capped at 5 with laundry), socks = one pair per bottom, sleepwear = 1 set up to 3 days, then 2. Weather and event extras are 1 each. Adjust for your own habits — this is a starting sheet, not a rulebook."]);
     });
   }, makeLogic(packingList, { packingList: packingList }));
@@ -343,6 +344,20 @@
     if (["dry", "rain", "snow"].indexOf(condition) < 0) throw new Error("Condition must be dry, rain or snow — pick the forecast condition.");
     var wind = input.windKmh == null ? 0 : Number(input.windKmh);
     if (!isFinite(wind) || wind < 0 || wind > 300) throw new Error("Wind speed must be between 0 and 300 km/h.");
+    var humidity = input.humidityPct == null ? 60 : Number(input.humidityPct);
+    if (!isFinite(humidity) || humidity < 0 || humidity > 100) throw new Error("Humidity must be between 0 and 100%.");
+    // Feels-like temperature: wind chill (Environment Canada formula)
+    // in the cold, Rothfusz heat index in the heat. The clothing band
+    // is chosen from the feels-like value, not the raw thermometer.
+    var feels = temp;
+    if (temp <= 10 && wind > 4.8) { var vp = Math.pow(wind, 0.16); feels = 13.12 + 0.6215 * temp - 11.37 * vp + 0.3965 * temp * vp; }
+    else if (temp >= 27) {
+      var T = temp * 9 / 5 + 32, R = humidity;
+      var hiF = -42.379 + 2.04901523 * T + 10.14333127 * R - 0.22475541 * T * R - 0.00683783 * T * T - 0.05481717 * R * R + 0.00122874 * T * T * R + 0.00085282 * T * R * R - 0.00000199 * T * T * R * R;
+      feels = (hiF - 32) * 5 / 9;
+    }
+    feels = Math.round(feels * 10) / 10;
+    temp = feels;
     var band, layers;
     if (temp >= 35) { band = "Very hot"; layers = ["Cotton or linen top", "Breathable, loose bottoms", "Sun cap or hat"]; }
     else if (temp >= 30) { band = "Hot"; layers = ["Light cotton top", "Light bottoms or shorts", "Sun cap or hat"]; }
@@ -356,19 +371,20 @@
     if (condition === "snow") extras.push("Waterproof boots", "Extra warm socks");
     if (wind >= 30) extras.push("Windcheater (strong wind at " + fmtNum(wind) + " km/h)");
     else if (wind >= 15) extras.push("Light wind layer (breezy at " + fmtNum(wind) + " km/h)");
-    return { band: band, layers: layers, extras: extras, text: band + ": wear " + layers.join(", ") + (extras.length ? ". Also carry: " + extras.join(", ") + "." : ".") };
+    return { band: band, layers: layers, extras: extras, feelsLikeC: feels, text: band + " (feels like " + fmtNum(feels) + " °C): wear " + layers.join(", ") + (extras.length ? ". Also carry: " + extras.join(", ") + "." : ".") };
   }
   TK.register("weather-clothing-guide-maker", function (root) {
     TK.calcTool(root, [
       { id: "tempC", label: "Forecast temperature (°C) — type it from your weather app", def: 8, step: "any" },
       { id: "condition", label: "Forecast condition", type: "select", def: "rain", options: [{ v: "dry", t: "Dry" }, { v: "rain", t: "Rain" }, { v: "snow", t: "Snow" }] },
-      { id: "windKmh", label: "Forecast wind speed (km/h)", def: 35, min: 0, step: "any" }
+      { id: "windKmh", label: "Forecast wind speed (km/h)", def: 35, min: 0, step: "any" },
+      { id: "humidityPct", label: "Forecast humidity % (for the heat index)", def: 60, min: 0, step: "any" }
     ], function (v) {
       var r = clothingGuide(v);
-      return '<p class="big">' + TK.esc(r.band) + " — wear: <strong>" + TK.esc(r.layers.join(", ")) + "</strong></p>" +
+      return '<p class="big">' + TK.esc(r.band) + " — feels like " + r.feelsLikeC + " °C (wind chill / heat index applied). What to wear for the temperature: <strong>" + TK.esc(r.layers.join(", ")) + "</strong></p>" +
         (r.extras.length ? "<p>Also carry: " + TK.esc(r.extras.join(", ")) + "</p>" : "") +
         formula(["Rule thresholds used: 35 °C and above = Very hot, 30–34 = Hot, 20–29 = Mild, 10–19 = Cool (add a light jacket), 0–9 = Cold (sweater + warm jacket), below 0 = Freezing (thermals + heavy coat). Rain always adds rain jacket, umbrella and waterproof footwear; snow adds waterproof boots; wind at 15 km/h adds a light wind layer and at 30 km/h a windcheater.",
-          "This guide uses only the temperature and condition YOU entered — it does not fetch live weather or know your location."]);
+          "This guide uses only the temperature, wind, humidity and condition YOU entered — it does not fetch live weather or know your location. Bands are picked from the feels-like temperature: wind chill at or below 10 °C, the Rothfusz heat index at or above 27 °C."]);
     });
   }, makeLogic(clothingGuide, { clothingGuide: clothingGuide }));
 
@@ -493,14 +509,14 @@
   }
   TK.register("semester-break-countdown-maker", function (root) {
     TK.calcTool(root, [
-      { id: "currentDate", label: "Current date (type today's date — nothing is read automatically)", type: "date", def: "2026-12-01" },
+      { id: "currentDate", label: "Current date (defaults to today — change it if you are planning ahead)", type: "date", def: new Date().toISOString().slice(0, 10) },
       { id: "semesterEndDate", label: "Last day of semester / classes end", type: "date", def: "2026-12-20" },
       { id: "returnDate", label: "Return / college reopens", type: "date", def: "2027-01-05" }
     ], function (v) {
       var r = semesterBreak(v);
       return '<p class="big"><strong>' + r.daysUntilBreak + " days</strong> until your break</p>" +
         statGrid([["Whole weeks to go", r.wholeWeeksUntil], ["Extra days", r.extraDaysUntil], ["Break length (days)", r.breakDays], ["Break length (weeks + days)", r.breakWholeWeeks + "w " + r.breakExtraDays + "d"], ["Halfway through the break", prettyDate(r.halfwayDate)], ["Return date", prettyDate(r.returnDate)]]) +
-        formula(["Formula: days until break = semester end date − current date; break length = return date − semester end date. All three dates are the ones you typed — this tool never reads today's date by itself, and unlike the Countdown Timer nothing ticks live. Unlike the Exam Countdown Calculator, this plans a break (its length and halfway point), not study days before an exam."]);
+        formula(["Formula: days until break = semester end date − current date; break length = return date − semester end date. The current date defaults to today and stays editable; unlike the Countdown Timer nothing ticks live. Unlike the Exam Countdown Calculator, this plans a break (its length and halfway point), not study days before an exam."]);
     });
   }, makeLogic(semesterBreak, { semesterBreak: semesterBreak }));
 
