@@ -251,6 +251,15 @@
       lines(text).forEach(function (raw) {
         var idx = raw.indexOf("::"), topic = "Untagged", doubt = raw;
         if (idx !== -1) { topic = raw.slice(0, idx).trim() || "Untagged"; doubt = raw.slice(idx + 2).trim(); }
+        else {
+          // Also accept a single colon — "Algebra: why does x move?" —
+          // when what precedes it looks like a topic (1–4 words, no
+          // question mark). Plain questions stay untagged.
+          var m = raw.match(/^([^:]{1,40}):\s+(\S[\s\S]*)$/);
+          if (m && m[1].trim().split(/\s+/).length <= 4 && m[1].indexOf("?") === -1) {
+            topic = m[1].trim() || "Untagged"; doubt = m[2].trim();
+          }
+        }
         if (!doubt) return;
         if (!groups[topic]) { groups[topic] = []; order.push(topic); }
         groups[topic].push(doubt); total++;
@@ -309,7 +318,14 @@
     // teacher-feedback-form-maker
     feedbackForm: function (f) {
       f = f || {};
+      // Criteria are editable: pass f.criteria as an array or a
+      // newline/comma-separated string to replace the defaults.
       var criteria = ["Clarity", "Pace", "Examples", "Doubt-solving", "Materials"];
+      if (f.criteria) {
+        var custom = (Array.isArray(f.criteria) ? f.criteria : String(f.criteria).split(/[\n,]+/))
+          .map(function (c) { return String(c).trim(); }).filter(Boolean);
+        if (custom.length) criteria = custom.slice(0, 12);
+      }
       var out = [
         "TEACHER FEEDBACK FORM",
         "=====================",
@@ -650,7 +666,7 @@
 
   TK.register("doubt-list-organiser", function (root) {
     var wrap = TK.el('<div>' +
-      '<label class="fld"><span>Your doubts — one per line, optionally "Topic :: doubt"</span><textarea class="db" rows="6">Maths :: Why do we flip the fraction when dividing?\nScience :: Where does the water in a dew drop come from?\nWhy is the sky blue?\nMaths :: How is a percentage different from a fraction?</textarea></label>' +
+      '<label class="fld"><span>Your doubts — one per line, optionally "Topic :: doubt" or "Topic: doubt"</span><textarea class="db" rows="6">Maths :: Why do we flip the fraction when dividing?\nScience :: Where does the water in a dew drop come from?\nWhy is the sky blue?\nMaths :: How is a percentage different from a fraction?</textarea></label>' +
       '<div class="btn-row"><button type="button" class="btn primary go">Organise my doubts</button>' +
       '<button type="button" class="btn ghost dl">Download "to ask" checklist</button></div>' +
       '<div class="tool-out"></div></div>');
@@ -737,13 +753,14 @@
       '<label class="fld"><span>Teacher name</span><input type="text" class="f-teacher" value="Mrs Rao"></label>' +
       '<label class="fld"><span>Subject</span><input type="text" class="f-subject" value="Science"></label>' +
       '<label class="fld"><span>Class</span><input type="text" class="f-class" value="Class 8"></label>' +
+      '<label class="fld"><span>Criteria — one per line (edit these to fit your class)</span><textarea class="f-criteria" rows="5">Clarity\nPace\nExamples\nDoubt-solving\nMaterials</textarea></label>' +
       '<div class="btn-row"><button type="button" class="btn primary print">🖨 Print the form</button>' +
       '<button type="button" class="btn ghost dl">Download .txt</button></div>' +
       '<div class="tool-out"><pre class="prev"></pre></div></div>');
     root.appendChild(wrap);
     var prev = wrap.querySelector(".prev");
     function fields() {
-      return { teacher: wrap.querySelector(".f-teacher").value, subject: wrap.querySelector(".f-subject").value, className: wrap.querySelector(".f-class").value };
+      return { teacher: wrap.querySelector(".f-teacher").value, subject: wrap.querySelector(".f-subject").value, className: wrap.querySelector(".f-class").value, criteria: wrap.querySelector(".f-criteria").value };
     }
     function run() { prev.textContent = F.feedbackForm(fields()); }
     wrap.querySelectorAll("input").forEach(function (i) { i.addEventListener("input", run); });

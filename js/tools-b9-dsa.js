@@ -91,9 +91,9 @@
 
   /* ================= 13. Sorting Algorithm Visualiser ================= */
   function sortTrace(algo, arr) {
-    if (["bubble", "selection", "insertion"].indexOf(algo) === -1) throw new Error("Choose an algorithm: bubble, selection or insertion.");
+    if (["bubble", "selection", "insertion", "merge", "quick"].indexOf(algo) === -1) throw new Error("Choose an algorithm: bubble, selection, insertion, merge or quick.");
     if (!Array.isArray(arr) || arr.length === 0) throw new Error("Enter at least one number to sort.");
-    if (arr.length > 12) throw new Error("Keep the array to at most 12 values so the steps stay readable.");
+    if (arr.length > 20) throw new Error("Keep the array to at most 20 values so the steps stay readable.");
     arr.forEach(function (v) { if (typeof v !== "number" || !isFinite(v)) throw new Error("Every value in the array must be a number."); });
     var a = arr.slice(), steps = [], comparisons = 0, swaps = 0, n = a.length, i, j;
     function snap(comparing, swapped, note) {
@@ -144,6 +144,34 @@
         if (j + 1 !== i) snap([j + 1], true, "Insert " + key + " into the gap.");
       }
     }
+    if (algo === "merge") {
+      (function mergeSort(lo, hi) {
+        if (hi - lo < 1) return;
+        var mid = Math.floor((lo + hi) / 2);
+        mergeSort(lo, mid); mergeSort(mid + 1, hi);
+        var left = a.slice(lo, mid + 1), right = a.slice(mid + 1, hi + 1), x = 0, y = 0, k = lo;
+        while (x < left.length && y < right.length) {
+          comparisons++;
+          if (left[x] <= right[y]) { a[k] = left[x]; x++; } else { a[k] = right[y]; y++; }
+          snap([k], true, "Merge the two sorted halves: place " + a[k] + " next."); k++;
+        }
+        while (x < left.length) { a[k] = left[x]; x++; snap([k], true, "Copy the remaining " + a[k] + " from the left half."); k++; }
+        while (y < right.length) { a[k] = right[y]; y++; snap([k], true, "Copy the remaining " + a[k] + " from the right half."); k++; }
+      })(0, n - 1);
+    } else if (algo === "quick") {
+      (function quickSort(lo, hi) {
+        if (lo >= hi) return;
+        var pivot = a[hi], store = lo;
+        for (var q = lo; q < hi; q++) {
+          comparisons++;
+          if (a[q] < pivot) { var tq = a[store]; a[store] = a[q]; a[q] = tq; if (store !== q) swaps++; snap([store, q], true, a[store] + " is smaller than pivot " + pivot + " — move it to the left partition."); store++; }
+          else snap([q, hi], false, a[q] + " is not smaller than pivot " + pivot + " — leave it on the right.");
+        }
+        var tp = a[store]; a[store] = a[hi]; a[hi] = tp; swaps++;
+        snap([store, hi], true, "Place pivot " + pivot + " in its final position.");
+        quickSort(lo, store - 1); quickSort(store + 1, hi);
+      })(0, n - 1);
+    }
     if (steps.length === 0) snap(null, false, "The array is already sorted.");
     return { steps: steps, comparisons: comparisons, swaps: swaps };
   }
@@ -151,7 +179,7 @@
   TK.register("sorting-algorithm-visualiser", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Numbers (comma-separated)</span><input type="text" class="f-arr" value="5, 2, 4, 1, 3"></label>' +
-      '<label class="fld"><span>Algorithm</span><select class="f-algo"><option value="bubble" selected>Bubble sort</option><option value="selection">Selection sort</option><option value="insertion">Insertion sort</option></select></label>' +
+      '<label class="fld"><span>Algorithm</span><select class="f-algo"><option value="bubble" selected>Bubble sort</option><option value="selection">Selection sort</option><option value="insertion">Insertion sort</option><option value="merge">Merge sort</option><option value="quick">Quick sort</option></select></label>' +
       '<p class="note">Step through the sort one comparison at a time. Blue bars are being compared; orange bars have just been swapped or shifted. Keep to at most 12 values so the steps stay readable.</p>' +
       '<div class="tool-out out"></div><div class="step-zone"></div></div>');
     root.appendChild(wrap);

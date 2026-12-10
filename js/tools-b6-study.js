@@ -73,7 +73,19 @@
        One subject per day, rotating evenly, from the start date up to
        (but not including) the exam date. -> [{date, subject, hours}, ...] */
     buildSchedule: function (subjects, startISO, examISO, hoursPerDay) {
-      var list = (subjects || []).map(function (s) { return String(s).trim(); }).filter(Boolean);
+      // Subjects may carry a difficulty/weight: "Maths :: 3", "Maths (3)",
+      // or {name, weight|difficulty}. Higher weight = more days, via a
+      // smooth weighted round-robin (each day goes to the subject furthest
+      // behind its weighted share; equal weights = plain rotation).
+      var list = (subjects || []).map(function (s) {
+        if (s && typeof s === "object") {
+          var w = Number(s.weight != null ? s.weight : s.difficulty);
+          return { name: String(s.name || s.subject || "").trim(), weight: isFinite(w) && w > 0 ? w : 1 };
+        }
+        var str = String(s).trim(), m = str.match(/^(.*?)\s*(?:::|\()\s*(\d+(?:\.\d+)?)\)?\s*$/);
+        if (m && m[1]) return { name: m[1].trim(), weight: Math.max(0.1, Number(m[2])) };
+        return { name: str, weight: 1 };
+      }).filter(function (s) { return s.name; });
       if (!list.length) throw new Error("Add at least one subject.");
       if (!parseISO(startISO)) throw new Error("Enter a valid start date.");
       if (!parseISO(examISO)) throw new Error("Enter a valid exam date.");
@@ -81,9 +93,17 @@
       if (!isFinite(hours) || hours <= 0) throw new Error("Hours per day must be more than 0.");
       var days = diffDays(startISO, examISO);
       if (days <= 0) throw new Error("The exam date must be after the start date.");
+      var totalW = list.reduce(function (a, s) { return a + s.weight; }, 0);
+      var given = list.map(function () { return 0; });
       var out = [];
       for (var i = 0; i < days; i++) {
-        out.push({ date: addDaysISO(startISO, i), subject: list[i % list.length], hours: hours });
+        var best = 0, bestDeficit = -Infinity;
+        list.forEach(function (s, idx) {
+          var deficit = s.weight / totalW * (i + 1) - given[idx];
+          if (deficit > bestDeficit + 1e-9) { bestDeficit = deficit; best = idx; }
+        });
+        given[best]++;
+        out.push({ date: addDaysISO(startISO, i), subject: list[best].name, hours: hours, weight: list[best].weight });
       }
       return out;
     },
@@ -187,11 +207,15 @@
       if (!list.length) throw new Error("Add at least one subject or topic.");
       var per = Math.max(1, Math.floor(Number(sessions) || 1));
       var dateLabel = dateStr ? (parseISO(String(dateStr).trim()) ? prettyDate(String(dateStr).trim()) : String(dateStr).trim()) : "";
+      var TASKS = ["Recall from memory — close the book and write what you remember",
+        "Solve practice questions on this topic",
+        "Review your mistakes and class notes on this topic",
+        "Teach it aloud — explain this topic as if to a friend, then self-test"];
       var out = ["Daily Revision Checklist" + (dateLabel ? " — " + dateLabel : ""), ""];
-      list.forEach(function (topic) {
+      list.forEach(function (topic, ti) {
         out.push(topic);
         for (var i = 1; i <= per; i++) {
-          out.push("☐ " + topic + (per > 1 ? " — Session " + i : ""));
+          out.push("☐ " + topic + (per > 1 ? " — " + TASKS[(ti + i - 1) % TASKS.length] : " — " + TASKS[ti % TASKS.length]));
         }
         out.push("");
       });
@@ -290,7 +314,7 @@
     var t = todayISO(), exam = addDaysISO(t, 14);
     var wrap = TK.el(
       '<div>' +
-      '<label class="fld"><span>Subjects (one per line)</span><textarea class="f-subjects" rows="5">Maths\nPhysics\nChemistry\nBiology</textarea></label>' +
+      '<label class="fld"><span>Subjects (one per line — add :: weight for harder subjects, e.g. Maths :: 3 gets about 3× the days of a weight-1 subject)</span><textarea class="f-subjects" rows="5">Maths :: 2\nPhysics\nChemistry\nBiology</textarea></label>' +
       '<label class="fld"><span>Start date</span><input type="date" class="f-start" value="' + t + '"></label>' +
       '<label class="fld"><span>Exam date</span><input type="date" class="f-exam" value="' + exam + '"></label>' +
       '<label class="fld"><span>Hours per day</span><input type="number" class="f-hours" value="3" min="0.5" step="0.5"></label>' +
@@ -305,7 +329,7 @@
         var total = sched.reduce(function (s, r) { return s + r.hours; }, 0);
         out.innerHTML = statGrid([["Study days", sched.length], ["Total hours", total], ["Subjects", subjects.filter(function (s) { return s.trim(); }).length]]) +
           sched.map(function (r) { return "<p><strong>" + TK.esc(prettyDate(r.date)) + "</strong> · " + TK.esc(r.subject) + " — " + r.hours + " hrs</p>"; }).join("") +
-          '<p class="note">Subjects rotate one per day so every subject gets an even share. The exam day itself is left free.</p>';
+          '<p class="note">Days are shared out by weight: a subject with :: 2 gets about twice as many days as a weight-1 subject, spread evenly through the plan (no weights = plain rotation). The exam day itself is left free.</p>';
       } catch (e) { out.innerHTML = errHtml(e); }
     }
     wrap.querySelectorAll("input,textarea").forEach(function (el) { el.addEventListener("input", update); el.addEventListener("change", update); });
@@ -490,7 +514,8 @@
         var ranked = F.rank(lines, todayISO());
         out.innerHTML = '<p class="big">Study these first</p>' + ranked.map(function (r, i) {
           return "<p><strong>" + (i + 1) + ". " + TK.esc(r.subject) + "</strong> — score " + r.score +
-            ' <span class="muted">(exam ' + TK.esc(prettyDate(r.examDate)) + ", " + r.days + " days away, " + r.remaining + "% left, weight " + r.weight + ")</span></p>";
+            ' <span class="muted">(score = urgency ' + r.urgency + " × " + r.remaining + "% left × weight " + r.weight +
+            "; exam " + TK.esc(prettyDate(r.examDate)) + ", " + r.days + " days away; urgency = 100 ÷ (days + 1))</span></p>";
         }).join("");
       } catch (e) { out.innerHTML = errHtml(e); }
     }

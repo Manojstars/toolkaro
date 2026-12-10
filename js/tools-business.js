@@ -7,10 +7,17 @@
     var wrap = TK.el('<div class="invoice-tool">' +
       '<div class="calc-fields">' +
       '<label class="fld"><span>Your business name</span><input class="f-biz" value="My Business"></label>' +
+      '<label class="fld"><span>Your GSTIN</span><input class="f-gstin" value=""></label>' +
+      '<label class="fld"><span>Your business address</span><input class="f-bizaddr" value=""></label>' +
       '<label class="fld"><span>Invoice number</span><input class="f-num" value="INV-001"></label>' +
       '<label class="fld"><span>Bill to (client)</span><input class="f-client" value="Client name"></label>' +
+      '<label class="fld"><span>Client address</span><input class="f-clientaddr" value=""></label>' +
+      '<label class="fld"><span>Client GSTIN</span><input class="f-clientgstin" value=""></label>' +
       '<label class="fld"><span>Invoice date</span><input type="date" class="f-date"></label>' +
-      '<label class="fld"><span>Tax rate % (e.g. GST)</span><input type="number" class="f-tax" value="18" min="0" step="0.5"></label>' +
+      '<label class="fld"><span>Due date</span><input type="date" class="f-due"></label>' +
+      '<label class="fld"><span>Tax rate % (GST, applied per item)</span><input type="number" class="f-tax" value="18" min="0" step="0.5"></label>' +
+      '<label class="fld"><span>Tax split</span><select class="f-taxmode"><option value="cgst">Intra-state — CGST + SGST</option><option value="igst">Inter-state — IGST</option></select></label>' +
+      '<label class="fld"><span>Bank / payment details</span><input class="f-bank" value=""></label>' +
       '<label class="fld"><span>Currency symbol</span><input class="f-cur" value="₹"></label></div>' +
       '<div class="items"></div>' +
       '<div class="btn-row"><button type="button" class="btn add">+ Add item</button></div>' +
@@ -21,6 +28,7 @@
     var itemsWrap = wrap.querySelector(".items"), prev = wrap.querySelector(".invoice-preview");
     function addItem(desc, qty, rate) {
       var row = TK.el('<div class="btn-row item-row"><input class="i-desc grow" placeholder="Description" value="' + TK.esc(desc || "") + '">' +
+        '<input class="i-hsn" placeholder="HSN/SAC" value="" aria-label="HSN or SAC code" style="max-width:110px">' +
         '<input class="i-qty" type="number" value="' + (qty || 1) + '" min="0" step="any" aria-label="Quantity">' +
         '<input class="i-rate" type="number" value="' + (rate || 0) + '" min="0" step="any" aria-label="Rate">' +
         '<button type="button" class="btn ghost i-del" aria-label="Remove item">✕</button></div>');
@@ -32,21 +40,31 @@
     function render() {
       var rows = [], subtotal = 0;
       itemsWrap.querySelectorAll(".item-row").forEach(function (r) {
-        var d = r.querySelector(".i-desc").value, q = parseFloat(r.querySelector(".i-qty").value) || 0, rate = parseFloat(r.querySelector(".i-rate").value) || 0;
+        var d = r.querySelector(".i-desc").value, hsn = r.querySelector(".i-hsn").value, q = parseFloat(r.querySelector(".i-qty").value) || 0, rate = parseFloat(r.querySelector(".i-rate").value) || 0;
         var amt = q * rate; subtotal += amt;
-        rows.push({ d: d, q: q, rate: rate, amt: amt });
+        rows.push({ d: d, hsn: hsn, q: q, rate: rate, amt: amt });
       });
       var taxRate = parseFloat(wrap.querySelector(".f-tax").value) || 0;
       var tax = subtotal * taxRate / 100, total = subtotal + tax;
+      var igstMode = wrap.querySelector(".f-taxmode").value === "igst";
+      var words = "";
+      try { if (window.TKB2 && TKB2.C && TKB2.C.numberWords) words = TKB2.C.numberWords(Math.round(total)); } catch (e) { words = ""; }
+      var val = function (cls) { var e = wrap.querySelector(cls); return e ? e.value : ""; };
       prev.innerHTML = '<div class="invoice-doc" id="invoiceDoc">' +
-        '<div class="inv-head"><h2>' + TK.esc(wrap.querySelector(".f-biz").value || "Invoice") + "</h2><div><strong>Invoice</strong> " + TK.esc(wrap.querySelector(".f-num").value) + "<br>" + TK.esc(wrap.querySelector(".f-date").value) + "</div></div>" +
-        "<p><strong>Bill to:</strong> " + TK.esc(wrap.querySelector(".f-client").value) + "</p>" +
-        '<table class="inv-table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
-        rows.map(function (r) { return "<tr><td>" + TK.esc(r.d || "—") + "</td><td>" + r.q + "</td><td>" + money(r.rate) + "</td><td>" + money(r.amt) + "</td></tr>"; }).join("") +
-        '</tbody></table><div class="inv-totals"><p>Subtotal: ' + money(subtotal) + "</p><p>Tax (" + taxRate + "%): " + money(tax) + "</p><p class='inv-total'>Total: " + money(total) + "</p></div></div>";
+        '<div class="inv-head"><h2>' + TK.esc(wrap.querySelector(".f-biz").value || "Invoice") + "</h2><div><strong>Tax Invoice</strong> " + TK.esc(wrap.querySelector(".f-num").value) + "<br>" + TK.esc(wrap.querySelector(".f-date").value) + (val(".f-due") ? "<br>Due: " + TK.esc(val(".f-due")) : "") + "</div></div>" +
+        (val(".f-bizaddr") ? "<p>" + TK.esc(val(".f-bizaddr")) + "</p>" : "") +
+        (val(".f-gstin") ? "<p><strong>Seller GSTIN:</strong> " + TK.esc(val(".f-gstin")) + "</p>" : "") +
+        "<p><strong>Bill to:</strong> " + TK.esc(wrap.querySelector(".f-client").value) + (val(".f-clientaddr") ? "<br>" + TK.esc(val(".f-clientaddr")) : "") + (val(".f-clientgstin") ? "<br><strong>Buyer GSTIN:</strong> " + TK.esc(val(".f-clientgstin")) : "") + "</p>" +
+        '<table class="inv-table"><thead><tr><th>Description</th><th>HSN/SAC</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
+        rows.map(function (r) { return "<tr><td>" + TK.esc(r.d || "—") + "</td><td>" + TK.esc(r.hsn || "—") + "</td><td>" + r.q + "</td><td>" + money(r.rate) + "</td><td>" + money(r.amt) + "</td></tr>"; }).join("") +
+        '</tbody></table><div class="inv-totals"><p>Subtotal: ' + money(subtotal) + "</p>" +
+        (igstMode ? "<p>IGST (" + taxRate + "%): " + money(tax) + "</p>" : "<p>CGST (" + (taxRate / 2) + "%): " + money(tax / 2) + "</p><p>SGST (" + (taxRate / 2) + "%): " + money(tax / 2) + "</p>") +
+        "<p class='inv-total'>Total: " + money(total) + "</p></div>" +
+        (words ? "<p>Amount in words: " + TK.esc(words) + " only.</p>" : "") +
+        (val(".f-bank") ? "<p><strong>Payment details:</strong> " + TK.esc(val(".f-bank")) + "</p>" : "") + "</div>";
     }
     wrap.querySelector(".add").addEventListener("click", function () { addItem("", 1, 0); render(); });
-    wrap.querySelectorAll(".f-biz,.f-num,.f-client,.f-date,.f-tax,.f-cur").forEach(function (i) { i.addEventListener("input", render); });
+    wrap.querySelectorAll(".f-biz,.f-gstin,.f-bizaddr,.f-num,.f-client,.f-clientaddr,.f-clientgstin,.f-date,.f-due,.f-tax,.f-taxmode,.f-bank,.f-cur").forEach(function (i) { i.addEventListener("input", render); i.addEventListener("change", render); });
     wrap.querySelector(".print").addEventListener("click", function () {
       document.body.classList.add("printing-invoice");
       window.print();
@@ -105,7 +123,7 @@
     return t;
   }
   TK.register("barcode-generator", function (root) {
-    var wrap = TK.el('<div><label class="fld"><span>Barcode content (A–Z, 0–9)</span><input class="data" value="TOOLKARO-2026"></label>' +
+    var wrap = TK.el('<div><label class="fld"><span>Code 39 barcode content (A–Z, 0–9, - . and space)</span><input class="data" value="TOOLKARO-2026"></label>' +
       '<div class="btn-row"><button type="button" class="btn primary gen">Generate barcode</button></div><div class="bc-out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".bc-out");

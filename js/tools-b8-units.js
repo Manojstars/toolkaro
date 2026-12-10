@@ -289,13 +289,20 @@
     if (!Object.prototype.hasOwnProperty.call(ENERGY_FACTORS, to)) throw new Error("Unknown target unit \"" + to + "\" — use J, kJ, cal, kcal, kWh or eV.");
     var joules = value * ENERGY_FACTORS[from];
     var raw = joules / ENERGY_FACTORS[to];
+    // Audit D10: intermediates must go through the same rounding as every
+    // other tool — raw JS stringification leaked "418.40000000000003 J".
     // fmt() rounds to 6 decimal places, which would turn 1 eV in joules
-    // (1.602176634e-19) into 0. So tiny results are returned as the raw
-    // number; only results of 1e-6 or more go through fmt.
-    var result = (raw === 0 || Math.abs(raw) >= 1e-6) ? fmt(raw) : raw;
+    // (1.602176634e-19) into 0, so tiny values use 6 significant figures
+    // instead; everything else goes through fmt().
+    function fmtVal(n) {
+      if (n === 0) return 0;
+      if (Math.abs(n) >= 1e-6) return fmt(n);
+      return parseFloat(n.toPrecision(6));
+    }
+    var result = fmtVal(raw);
     var steps = [
-      "Convert to joules first: 1 " + from + " = " + ENERGY_FACTORS[from] + " J, so " + fmt(value) + " " + from + " = " + fmt(value) + " × " + ENERGY_FACTORS[from] + " = " + joules + " J.",
-      "Then convert joules to " + ENERGY_NAMES[to] + ": 1 " + to + " = " + ENERGY_FACTORS[to] + " J, so divide: " + joules + " ÷ " + ENERGY_FACTORS[to] + " = " + result + " " + to + "."
+      "Convert to joules first: 1 " + from + " = " + ENERGY_FACTORS[from] + " J, so " + fmt(value) + " " + from + " = " + fmt(value) + " × " + ENERGY_FACTORS[from] + " = " + fmtVal(joules) + " J.",
+      "Then convert joules to " + ENERGY_NAMES[to] + ": 1 " + to + " = " + ENERGY_FACTORS[to] + " J, so divide: " + fmtVal(joules) + " ÷ " + ENERGY_FACTORS[to] + " = " + result + " " + to + "."
     ];
     return { result: result, steps: steps };
   }

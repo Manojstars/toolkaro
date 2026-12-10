@@ -124,10 +124,19 @@
       return { result: result, steps: steps };
     },
 
-    /* 3 — determinant(A) -> {det, steps} — 2×2 and 3×3 only */
+    /* 3 — determinant(A) -> {det, steps} — any square size 1×1 to 5×5;
+       2×2/3×3 keep their narrated fast paths, other sizes use cofactor
+       expansion along the first row (audit D14). */
     determinant: function (A) {
       A = checkMatrix(A, "A");
       if (A.length !== A[0].length) throw new Error("The determinant is only defined for a square matrix — this one is " + shapeStr(A) + ".");
+      if (A.length > 5) throw new Error("This tool covers square matrices up to 5×5 — this matrix is " + shapeStr(A) + ".");
+      if (A.length === 1) {
+        return { det: fmt(A[0][0]), steps: [
+          "The determinant of a 1×1 matrix is its single entry.",
+          "det = " + fmtStr(A[0][0])
+        ] };
+      }
       if (A.length === 2) {
         var a = A[0][0], b = A[0][1], c = A[1][0], d = A[1][1];
         var det = fmt(a * d - b * c);
@@ -152,14 +161,46 @@
           "det = " + fmtStr(det3)
         ] };
       }
-      throw new Error("This tool covers 2×2 and 3×3 matrices only (the school and college sizes) — this matrix is " + shapeStr(A) + ".");
+      // Generic path (4×4, 5×5): cofactor expansion along the first row.
+      var nG = A.length;
+      function minor(M, row, col) {
+        return M.filter(function (_, i) { return i !== row; }).map(function (r) {
+          return r.filter(function (_, j) { return j !== col; });
+        });
+      }
+      function detRec(M) {
+        if (M.length === 1) return M[0][0];
+        if (M.length === 2) return M[0][0] * M[1][1] - M[0][1] * M[1][0];
+        var total = 0;
+        for (var j = 0; j < M.length; j++) {
+          total += (j % 2 === 0 ? 1 : -1) * M[0][j] * detRec(minor(M, 0, j));
+        }
+        return total;
+      }
+      var termsG = [];
+      for (var gj = 0; gj < nG; gj++) {
+        termsG.push(((gj % 2 === 0 ? "+" : "−") + " " + fmtStr(A[0][gj]) + "×det(minor) = " + fmtStr((gj % 2 === 0 ? 1 : -1) * A[0][gj] * detRec(minor(A, 0, gj)))));
+      }
+      var detG = fmt(detRec(A));
+      return { det: detG, steps: [
+        "For a " + nG + "×" + nG + " matrix, expand along the first row (cofactor expansion): det = Σ (−1)^j · a₁ⱼ · det(minor₁ⱼ), working each minor down the same way until 2×2 blocks remain.",
+        "Terms: " + termsG.join("; ") + ".",
+        "det = " + fmtStr(detG)
+      ] };
     },
 
-    /* 4 — inverse(A) -> {inverse, determinant, steps} — 2×2 / 3×3, Gauss–Jordan */
+    /* 4 — inverse(A) -> {inverse, determinant, steps} — 1×1 to 5×5, Gauss–Jordan */
     inverse: function (A) {
       A = checkMatrix(A, "A");
       if (A.length !== A[0].length) throw new Error("Only a square matrix can have an inverse — this one is " + shapeStr(A) + ".");
-      if (A.length !== 2 && A.length !== 3) throw new Error("This tool covers 2×2 and 3×3 matrices only (the school and college sizes) — this matrix is " + shapeStr(A) + ".");
+      if (A.length > 5) throw new Error("This tool covers square matrices up to 5×5 — this matrix is " + shapeStr(A) + ".");
+      if (A.length === 1) {
+        if (A[0][0] === 0) throw new Error("This matrix has no inverse (its determinant is 0).");
+        return { inverse: [[fmt(1 / A[0][0])]], determinant: fmt(A[0][0]), steps: [
+          "The inverse of a 1×1 matrix [[a]] is [[1/a]].",
+          "det = " + fmtStr(A[0][0]) + ", so A⁻¹ = [[1 ÷ " + fmtStr(A[0][0]) + "]] = [[" + fmtStr(1 / A[0][0]) + "]]."
+        ] };
+      }
       var detRes = F.determinant(A);
       var det = detRes.det;
       if (det === 0) throw new Error("This matrix has no inverse (its determinant is 0).");
@@ -209,7 +250,16 @@
       if (v.length !== 2 && v.length !== 3) throw new Error("Enter 2 or 3 components for the vector.");
       var sumSq = v.reduce(function (s, x) { return s + x * x; }, 0);
       var mag = fmt(Math.sqrt(sumSq));
-      if (mag === 0) throw new Error("The zero vector has no direction, so it has no unit vector.");
+      if (mag === 0) {
+        // Audit D3: |0| = 0 is a legitimate answer — only the unit vector
+        // is undefined for the zero vector, not the magnitude.
+        return { magnitude: 0, unitVector: null, steps: [
+          "Magnitude |v| = √(x² + y²" + (v.length === 3 ? " + z²" : "") + ").",
+          "|v| = √(" + v.map(function (x) { return fmtStr(x) + "²"; }).join(" + ") + ") = √0",
+          "|v| = 0",
+          "Magnitude = 0. A zero vector has no direction, so there is no unit vector."
+        ] };
+      }
       var unit = v.map(function (x) { return fmt(x / Math.sqrt(sumSq)); });
       return { magnitude: mag, unitVector: unit, steps: [
         "Magnitude |v| = √(x² + y²" + (v.length === 3 ? " + z²" : "") + ").",
@@ -387,7 +437,7 @@
   TK.register("matrix-determinant-calculator", function (root) {
     oneMatrixTool(root, {
       defA: "1 2\n3 4", logic: F.determinant,
-      note: "This tool covers 2×2 and 3×3 square matrices (the school and college sizes).",
+      note: "This tool covers square matrices from 1×1 up to 5×5.",
       renderResult: function (r) { return statGrid([["Determinant", r.det]]); }
     });
   }, F.determinant);
@@ -396,7 +446,7 @@
   TK.register("matrix-inverse-calculator", function (root) {
     oneMatrixTool(root, {
       defA: "1 2\n3 4", logic: F.inverse,
-      note: "This tool covers 2×2 and 3×3 square matrices. Check: A × A⁻¹ = I (the identity matrix).",
+      note: "This tool covers square matrices from 1×1 up to 5×5. Check: A × A⁻¹ = I (the identity matrix).",
       renderResult: function (r) { return statGrid([["Determinant", r.determinant]]) + '<p class="big">Inverse A⁻¹</p>' + matrixHtml(r.inverse); }
     });
   }, F.inverse);
@@ -412,7 +462,7 @@
     function update() {
       try {
         var r = F.magnitude(parseVector(wrap.querySelector(".f-v").value));
-        out.innerHTML = statGrid([["Magnitude", r.magnitude], ["Unit vector", "[" + r.unitVector.join(", ") + "]"]]) + stepsHtml(r.steps);
+        out.innerHTML = statGrid([["Magnitude", r.magnitude], ["Unit vector", r.unitVector ? "[" + r.unitVector.join(", ") + "]" : "none — the zero vector has no direction"]]) + stepsHtml(r.steps);
       } catch (e) { out.innerHTML = errHtml(e); }
     }
     wrap.querySelector(".f-v").addEventListener("input", update);

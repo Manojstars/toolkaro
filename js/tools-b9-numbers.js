@@ -314,6 +314,9 @@
     var valid = ["AND", "OR", "XOR", "NAND", "NOR", "XNOR", "NOT"];
     if (valid.indexOf(opName) === -1) throw new Error("Choose an operation: AND, OR, XOR, NAND, NOR, XNOR or NOT.");
     var va = checkInt(a, "the first number");
+    var lo = -Math.pow(2, bits - 1), hi = Math.pow(2, bits) - 1;
+    if (va < lo || va > hi) throw new Error(va + " does not fit in " + bits + " bits (range " + lo + " to " + hi + " as an unsigned pattern, " + lo + " to " + (Math.pow(2, bits - 1) - 1) + " signed) — choose a wider bit width instead of silently truncating it.");
+    if (opName !== "NOT") { var vb0 = checkInt(b, "the second number"); if (vb0 < lo || vb0 > hi) throw new Error(vb0 + " does not fit in " + bits + " bits — choose a wider bit width instead of silently truncating it."); }
     var pa = toPattern(va, bits);
     var pb = opName === "NOT" ? 0 : toPattern(checkInt(b, "the second number"), bits);
     var mask = Math.pow(2, bits) - 1, res;
@@ -342,7 +345,7 @@
     var beforeBits = padBin(pattern, bits);
     var mask = Math.pow(2, bits) - 1, after, note;
     if (modeName === "left") {
-      after = p >= bits ? 0 : (pattern << p) & mask;
+      after = p >= bits ? 0 : (pattern * Math.pow(2, p)) % (mask + 1); // arithmetic, not JS << — << is signed 32-bit and leaks a "-" into the bit string
       note = "Left shift moves every bit towards the top; bits that fall off the left end are lost and zeros fill in on the right. In decimal this multiplies by 2 for each place, until bits are lost.";
     } else if (modeName === "right-arithmetic" || modeName === "arithmetic" || modeName === "right") {
       var signBit = pattern >= Math.pow(2, bits - 1) ? 1 : 0;
@@ -371,6 +374,8 @@
       if (ch === "&") { tokens.push({ type: "AND", pos: i }); i += s.charAt(i + 1) === "&" ? 2 : 1; continue; }
       if (ch === "|") { tokens.push({ type: "OR", pos: i }); i += s.charAt(i + 1) === "|" ? 2 : 1; continue; }
       if (ch === "^") { tokens.push({ type: "XOR", pos: i }); i++; continue; }
+      if (s.substr(i, 3) === "<->") { tokens.push({ type: "IFF", pos: i }); i += 3; continue; }
+      if (s.substr(i, 2) === "->") { tokens.push({ type: "IMPLIES", pos: i }); i += 2; continue; }
       if (/[A-Za-z]/.test(ch)) {
         var j = i;
         while (j < s.length && /[A-Za-z]/.test(s.charAt(j))) j++;
@@ -390,6 +395,16 @@
     values = values || {};
     var idx = 0, steps = [];
     function peek() { return tokens[idx] || null; }
+    function parseIff() {
+      var left = parseImplies();
+      while (peek() && peek().type === "IFF") { idx++; var r = parseImplies(); var out = left === r ? 1 : 0; steps.push(left + " <-> " + r + " = " + out + "."); left = out; }
+      return left;
+    }
+    function parseImplies() {
+      var left = parseOr();
+      if (peek() && peek().type === "IMPLIES") { idx++; var r = parseImplies(); var out = (left === 1 && r === 0) ? 0 : 1; steps.push(left + " -> " + r + " = " + out + "."); return out; }
+      return left;
+    }
     function parseOr() {
       var left = parseXor();
       while (peek() && peek().type === "OR") { idx++; var r = parseXor(); var out = (left || r) ? 1 : 0; steps.push(left + " OR " + r + " = " + out + "."); left = out; }
@@ -422,7 +437,7 @@
       }
       if (t.type === "(") {
         idx++;
-        var inner = parseOr();
+        var inner = parseIff();
         var close = peek();
         if (!close || close.type !== ")") throw new Error("Bad syntax at position " + (t.pos + 1) + ": this opening bracket is never closed.");
         idx++;
@@ -430,7 +445,7 @@
       }
       throw new Error("Bad syntax at position " + (t.pos + 1) + ": expected a variable, NOT or an opening bracket.");
     }
-    var result = parseOr();
+    var result = parseIff();
     if (idx < tokens.length) throw new Error("Bad syntax at position " + (tokens[idx].pos + 1) + ": something extra follows the end of the expression.");
     if (!steps.length) steps.push("The expression is just the value " + result + ".");
     steps.push("Final result: " + result + ".");

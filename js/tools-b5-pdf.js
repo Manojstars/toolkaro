@@ -32,24 +32,47 @@
       var totalPages = items.reduce(function (a, i) { return a + i.pages; }, 0);
       var totalSize = items.reduce(function (a, i) { return a + i.file.size; }, 0);
       var rows = items.map(function (it, idx) {
-        return "<tr><td>" + TK.esc(it.file.name) + "</td><td>" + it.pages + "</td><td>" + Math.round(it.w) + "×" + Math.round(it.h) + " pt</td><td>" + TK.fmtBytes(it.file.size) + "</td>" +
+        return "<tr><td>" + TK.esc(it.file.name) + "</td><td>" + it.pages + "</td><td>" + Math.round(it.w) + "×" + Math.round(it.h) + " pt (first page)</td><td>" + TK.fmtBytes(it.file.size) + "</td>" +
+          '<td><input class="rng" data-i="' + idx + '" placeholder="all" style="width:6em" title="Page range to include, e.g. 1-3,5"></td>' +
           '<td><button type="button" class="btn ghost up" data-i="' + idx + '">↑</button> <button type="button" class="btn ghost down" data-i="' + idx + '">↓</button> <button type="button" class="btn ghost rm" data-i="' + idx + '">✕</button></td></tr>';
       }).join("");
-      out.innerHTML = '<table class="tbl"><thead><tr><th>File</th><th>Pages</th><th>Page size</th><th>Size</th><th>Order</th></tr></thead><tbody>' + rows + "</tbody></table>" +
+      out.innerHTML = '<table class="tbl"><thead><tr><th>File</th><th>Pages</th><th>Page size</th><th>Size</th><th>Pages to include</th><th>Order</th></tr></thead><tbody>' + rows + "</tbody></table>" +
         "<p><strong>" + items.length + " files · " + totalPages + " pages · " + TK.fmtBytes(totalSize) + '</strong></p>' +
-        '<div class="btn-row"><button type="button" class="btn primary merge">Merge all in this order</button></div>';
+        '<div class="btn-row"><button type="button" class="btn primary merge">Merge all in this order</button><span class="note mstat"></span></div>';
       out.querySelectorAll(".up").forEach(function (b) { b.addEventListener("click", function () { var i = +b.dataset.i; if (i > 0) { var t = items[i - 1]; items[i - 1] = items[i]; items[i] = t; renderList(); } }); });
       out.querySelectorAll(".down").forEach(function (b) { b.addEventListener("click", function () { var i = +b.dataset.i; if (i < items.length - 1) { var t = items[i + 1]; items[i + 1] = items[i]; items[i] = t; renderList(); } }); });
       out.querySelectorAll(".rm").forEach(function (b) { b.addEventListener("click", function () { items.splice(+b.dataset.i, 1); renderList(); }); });
+      out.querySelectorAll(".rng").forEach(function (inp) {
+        inp.addEventListener("change", function () { items[+inp.dataset.i].range = inp.value.trim(); });
+      });
       out.querySelector(".merge").addEventListener("click", async function () {
-        var merged = await PDFLib.PDFDocument.create();
-        for (var i = 0; i < items.length; i++) {
-          var src = await PDFLib.PDFDocument.load(await items[i].file.arrayBuffer(), { ignoreEncryption: true });
-          var pages = await merged.copyPages(src, src.getPageIndices());
-          pages.forEach(function (p) { merged.addPage(p); });
-        }
-        var bytes = await merged.save();
-        TK.download(new Blob([bytes], { type: "application/pdf" }), "pdf-studio-merged.pdf");
+        var btn = this, stat = out.querySelector(".mstat");
+        btn.disabled = true;
+        try {
+          var merged = await PDFLib.PDFDocument.create();
+          for (var i = 0; i < items.length; i++) {
+            stat.textContent = "Merging " + (i + 1) + " of " + items.length + ": " + items[i].file.name + "…";
+            var src = await PDFLib.PDFDocument.load(await items[i].file.arrayBuffer(), { ignoreEncryption: true });
+            var idxs = src.getPageIndices();
+            if (items[i].range) {
+              idxs = [];
+              items[i].range.split(",").forEach(function (part) {
+                part = part.trim(); if (!part) return;
+                var m = part.match(/^(\d+)\s*-\s*(\d+)$/);
+                if (m) { for (var q = +m[1]; q <= +m[2]; q++) if (q >= 1 && q <= src.getPageCount() && idxs.indexOf(q - 1) < 0) idxs.push(q - 1); }
+                else if (/^\d+$/.test(part)) { var n = +part; if (n >= 1 && n <= src.getPageCount() && idxs.indexOf(n - 1) < 0) idxs.push(n - 1); }
+                else throw new Error("Bad page range \"" + part + "\" for " + items[i].file.name);
+              });
+              if (!idxs.length) throw new Error("The range for " + items[i].file.name + " selects no pages.");
+            }
+            var pages = await merged.copyPages(src, idxs);
+            pages.forEach(function (p) { merged.addPage(p); });
+          }
+          var bytes = await merged.save();
+          TK.download(new Blob([bytes], { type: "application/pdf" }), "pdf-studio-merged.pdf");
+          stat.textContent = "✓ Merged into pdf-studio-merged.pdf (" + merged.getPageCount() + " pages).";
+        } catch (e) { stat.textContent = "⚠ " + e.message; }
+        btn.disabled = false;
       });
     }
     renderList();
@@ -69,7 +92,7 @@
   TK.register("pdf-editor", function (root) {
     var wrap = TK.el('<div><div class="dz"></div>' +
       '<div class="btn-row"><button type="button" class="btn ghost prev">← Prev</button><span class="pg note">No file</span><button type="button" class="btn ghost next">Next →</button>' +
-      '<label class="fld inline"><span>Tool</span><select class="tool"><option value="text">Add text (click to place)</option><option value="highlight">Highlight (drag)</option><option value="cover">Cover / redact box (drag)</option><option value="image">Image stamp (click to place)</option></select></label></div>' +
+      '<label class="fld inline"><span>Tool</span><select class="tool"><option value="text">Add text (click to place)</option><option value="highlight">Highlight (drag)</option><option value="cover">Cover box — visual only, NOT redaction (drag)</option><option value="image">Image stamp (click to place)</option></select></label></div>' +
       '<div class="btn-row"><label class="fld inline"><span>Text</span><input class="txt" value="Approved"></label>' +
       '<label class="fld inline"><span>Size</span><input type="number" class="size" value="18" min="6" max="72"></label>' +
       '<label class="fld inline"><span>Colour</span><input type="color" class="color" value="#D43A1F"></label>' +
@@ -79,14 +102,16 @@
       '<button type="button" class="btn ghost del">Delete this page</button>' +
       '<button type="button" class="btn ghost undo">Undo last edit</button>' +
       '<button type="button" class="btn primary export">Export edited PDF</button><span class="note stat"></span></div>' +
-      '<p class="note">Edits are drawn onto the pages and flattened into the exported PDF (the same honest approach as the Annotator and Sign tools). Deleted pages and rotations apply on export.</p></div>');
+      '<p class="note">Edits are drawn onto the pages and flattened into the exported PDF (the same honest approach as the Annotator and Sign tools). Deleted pages and rotations apply on export.</p>' +
+      '<p class="note" style="color:#b3261e"><strong>Warning:</strong> a Cover box only paints over the page — the text underneath stays in the file and can still be selected, copied and extracted. For real redaction that destroys the underlying text, use the <a href="../redact-pdf/">Redact PDF</a> tool instead.</p></div>');
     root.appendChild(wrap);
     var state = { file: null, jsDoc: null, cur: 1, scale: 1.4, marks: {}, deleted: {}, rotations: {}, stamp: null, canvas: null, drag: null, history: [] };
     var stage = wrap.querySelector(".stage"), pgLabel = wrap.querySelector(".pg"), stat = wrap.querySelector(".stat");
 
     wrap.querySelector(".stamp").addEventListener("change", function () {
       var f = this.files && this.files[0]; if (!f) return;
-      f.arrayBuffer().then(function (ab) { state.stamp = { bytes: new Uint8Array(ab), type: f.type }; TK.toast("Stamp image ready — pick the Image stamp tool and click a page"); });
+      f.arrayBuffer().then(function (ab) { state.stamp = { bytes: new Uint8Array(ab), type: f.type, w: 0, h: 0 }; TK.toast("Stamp image ready — pick the Image stamp tool and click a page"); });
+      TK.loadImage(f).then(function (loaded) { if (state.stamp) { state.stamp.w = loaded.img.naturalWidth; state.stamp.h = loaded.img.naturalHeight; } URL.revokeObjectURL(loaded.url); }).catch(function () { /* dims unknown: fall back to a square box */ });
     });
     wrap.querySelector(".dz").appendChild(TK.dropzone({ accept: ".pdf,application/pdf", label: "Drop one PDF to edit", onFiles: function (fs) {
       state.file = fs[0];
@@ -100,7 +125,7 @@
     async function draw() {
       if (!state.jsDoc) return;
       var page = await state.jsDoc.getPage(state.cur);
-      var vp = page.getViewport({ scale: state.scale });
+      var vp = page.getViewport({ scale: state.scale, rotation: state.rotations[state.cur] || 0 });
       var c = document.createElement("canvas");
       c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
       c.style.maxWidth = "100%";
@@ -108,7 +133,7 @@
       state.canvas = c;
       stage.innerHTML = ""; stage.appendChild(c);
       pgLabel.textContent = "Page " + state.cur + " of " + state.jsDoc.numPages +
-        (state.deleted[state.cur] ? " (marked for deletion)" : "") + (state.rotations[state.cur] ? " (rotates +" + state.rotations[state.cur] + "° on export)" : "");
+        (state.deleted[state.cur] ? " (marked for deletion)" : "") + (state.rotations[state.cur] ? " (preview rotated +" + state.rotations[state.cur] + "° — applied on export)" : "");
       paint();
     }
     function paint() {
@@ -136,7 +161,10 @@
         push({ type: "text", x: p.x, y: p.y, text: text, size: +wrap.querySelector(".size").value || 18, colorCss: wrap.querySelector(".color").value });
       } else if (tool === "image") {
         if (!state.stamp) { TK.toast("Choose a stamp image first"); return; }
-        push({ type: "image", x: p.x, y: p.y, w: 120, h: 80 });
+        // Fit inside a 120x120 box preserving the image's aspect ratio.
+        var iw = state.stamp.w || 120, ih = state.stamp.h || 120;
+        var sc = Math.min(120 / iw, 120 / ih);
+        push({ type: "image", x: p.x, y: p.y, w: Math.round(iw * sc), h: Math.round(ih * sc) });
       } else state.drag = p;
     });
     stage.addEventListener("pointerup", function (e) {

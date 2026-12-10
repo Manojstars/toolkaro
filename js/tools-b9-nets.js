@@ -397,24 +397,26 @@
   };
 
   /* ================= 40. HTTP Status Practice Quiz ================= */
+  // Bank = the full 61-code IANA set, identical to the one Builder D put
+  // in http-status-reference (js/tools-b9-codeutils.js), so the quiz and
+  // the reference can never disagree.
   var STATUS_QUIZ = [
-    { code: 200, meaning: "OK" },
-    { code: 201, meaning: "Created" },
-    { code: 204, meaning: "No Content" },
-    { code: 301, meaning: "Moved Permanently" },
-    { code: 302, meaning: "Found (temporary redirect)" },
-    { code: 304, meaning: "Not Modified" },
-    { code: 400, meaning: "Bad Request" },
-    { code: 401, meaning: "Unauthorized" },
-    { code: 403, meaning: "Forbidden" },
-    { code: 404, meaning: "Not Found" },
-    { code: 405, meaning: "Method Not Allowed" },
-    { code: 409, meaning: "Conflict" },
-    { code: 422, meaning: "Unprocessable Entity" },
-    { code: 429, meaning: "Too Many Requests" },
-    { code: 500, meaning: "Internal Server Error" },
-    { code: 502, meaning: "Bad Gateway" },
-    { code: 503, meaning: "Service Unavailable" }
+    { code: 100, meaning: "Continue" }, { code: 101, meaning: "Switching Protocols" }, { code: 102, meaning: "Processing" }, { code: 103, meaning: "Early Hints" },
+    { code: 200, meaning: "OK" }, { code: 201, meaning: "Created" }, { code: 202, meaning: "Accepted" }, { code: 203, meaning: "Non-Authoritative Information" },
+    { code: 204, meaning: "No Content" }, { code: 205, meaning: "Reset Content" }, { code: 206, meaning: "Partial Content" }, { code: 207, meaning: "Multi-Status" },
+    { code: 208, meaning: "Already Reported" }, { code: 226, meaning: "IM Used" }, { code: 300, meaning: "Multiple Choices" }, { code: 301, meaning: "Moved Permanently" },
+    { code: 302, meaning: "Found" }, { code: 303, meaning: "See Other" }, { code: 304, meaning: "Not Modified" }, { code: 307, meaning: "Temporary Redirect" },
+    { code: 308, meaning: "Permanent Redirect" }, { code: 400, meaning: "Bad Request" }, { code: 401, meaning: "Unauthorized" }, { code: 402, meaning: "Payment Required" },
+    { code: 403, meaning: "Forbidden" }, { code: 404, meaning: "Not Found" }, { code: 405, meaning: "Method Not Allowed" }, { code: 406, meaning: "Not Acceptable" },
+    { code: 407, meaning: "Proxy Authentication Required" }, { code: 408, meaning: "Request Timeout" }, { code: 409, meaning: "Conflict" }, { code: 410, meaning: "Gone" },
+    { code: 411, meaning: "Length Required" }, { code: 412, meaning: "Precondition Failed" }, { code: 413, meaning: "Content Too Large" }, { code: 414, meaning: "URI Too Long" },
+    { code: 415, meaning: "Unsupported Media Type" }, { code: 416, meaning: "Range Not Satisfiable" }, { code: 417, meaning: "Expectation Failed" }, { code: 418, meaning: "I'm a Teapot" },
+    { code: 421, meaning: "Misdirected Request" }, { code: 422, meaning: "Unprocessable Content" }, { code: 423, meaning: "Locked" }, { code: 424, meaning: "Failed Dependency" },
+    { code: 425, meaning: "Too Early" }, { code: 426, meaning: "Upgrade Required" }, { code: 428, meaning: "Precondition Required" }, { code: 429, meaning: "Too Many Requests" },
+    { code: 431, meaning: "Request Header Fields Too Large" }, { code: 451, meaning: "Unavailable For Legal Reasons" }, { code: 500, meaning: "Internal Server Error" }, { code: 501, meaning: "Not Implemented" },
+    { code: 502, meaning: "Bad Gateway" }, { code: 503, meaning: "Service Unavailable" }, { code: 504, meaning: "Gateway Timeout" }, { code: 505, meaning: "HTTP Version Not Supported" },
+    { code: 506, meaning: "Variant Also Negotiates" }, { code: 507, meaning: "Insufficient Storage" }, { code: 508, meaning: "Loop Detected" }, { code: 510, meaning: "Not Extended" },
+    { code: 511, meaning: "Network Authentication Required" }
   ];
   function seededShuffle(arr, rng) {
     var a = arr.slice();
@@ -643,7 +645,7 @@
   TK.register("http-status-practice-quiz", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Seed (same seed = same quiz)</span><input type="number" class="f-seed" value="3" step="1"></label>' +
-      '<label class="fld"><span>Questions</span><input type="number" class="f-count" value="5" step="1" min="1" max="17"></label>' +
+      '<label class="fld"><span>Questions</span><input type="number" class="f-count" value="5" step="1" min="1" max="61"></label>' +
       '<p class="note">For each status code, pick the meaning you think is right from the four options, then check the answer key at the bottom. 2xx = success, 3xx = redirection, 4xx = the client\'s mistake, 5xx = the server\'s mistake.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);

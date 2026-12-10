@@ -91,8 +91,18 @@
       var steps = ["Equations: " + fmt(a1) + "x + " + fmt(b1) + "y = " + fmt(c1) + " and " + fmt(a2) + "x + " + fmt(b2) + "y = " + fmt(c2) + ".",
         "Determinant D = a1·b2 − a2·b1 = " + fmt(a1) + " × " + fmt(b2) + " − " + fmt(a2) + " × " + fmt(b1) + " = " + det + "."];
       if (det === 0) {
-        steps.push("D = 0, so the two lines are parallel or the same line — there is no unique solution.");
-        return { x: null, y: null, determinant: det, note: "no unique solution", steps: steps };
+        // Audit D11: D = 0 covers two different cases — tell them apart by
+        // checking whether the constants are in the same proportion as the
+        // coefficients (same line → infinitely many) or not (parallel).
+        var dx = fmt(c1 * b2 - c2 * b1), dy = fmt(a1 * c2 - a2 * c1);
+        if (dx === 0 && dy === 0) {
+          steps.push("D = 0, and Dx = Dy = 0 too, so the second equation is just a multiple of the first — both equations describe the SAME line.");
+          steps.push("Every point on that line satisfies both equations, so there are infinitely many solutions.");
+          return { x: null, y: null, determinant: det, note: "infinitely many solutions", steps: steps };
+        }
+        steps.push("D = 0 but Dx = " + dx + " and Dy = " + dy + " are not both 0, so the lines are parallel and distinct — they never meet.");
+        steps.push("There is no solution: no pair (x, y) can satisfy both equations at once.");
+        return { x: null, y: null, determinant: det, note: "no solution", steps: steps };
       }
       var x = fmt((c1 * b2 - c2 * b1) / det), y = fmt((a1 * c2 - a2 * c1) / det);
       steps.push("By Cramer's rule, x = (c1·b2 − c2·b1) ÷ D = " + fmt(c1 * b2 - c2 * b1) + " ÷ " + det + " = " + x + ".");
@@ -130,8 +140,17 @@
         "Dy (replace the y column with the constants) = " + Dy + ".",
         "Dz (replace the z column with the constants) = " + Dz + "."];
       if (D === 0) {
-        steps.push("D = 0, so there is no unique solution for x, y and z.");
-        return { x: null, y: null, z: null, determinant: D, note: "no unique solution", steps: steps };
+        // Audit D11: distinguish a dependent system (all of Dx, Dy, Dz are
+        // also 0 → the planes share a line/plane of solutions) from an
+        // inconsistent one (no solution at all).
+        if (Dx === 0 && Dy === 0 && Dz === 0) {
+          steps.push("D = 0 and Dx = Dy = Dz = 0 as well, so the equations are dependent — they do not pin down a single point.");
+          steps.push("There are infinitely many solutions: the three planes share a whole line (or are the same plane), so x, y and z cannot be fixed uniquely.");
+          return { x: null, y: null, z: null, determinant: D, note: "infinitely many solutions", steps: steps };
+        }
+        steps.push("D = 0 but at least one of Dx, Dy, Dz is not 0, so the system is inconsistent — the planes have no point in common.");
+        steps.push("There is no solution: no triple (x, y, z) satisfies all three equations at once.");
+        return { x: null, y: null, z: null, determinant: D, note: "no solution", steps: steps };
       }
       var x = fmt(Dx / D), y = fmt(Dy / D), z = fmt(Dz / D);
       steps.push("x = Dx ÷ D = " + Dx + " ÷ " + D + " = " + x + ".");

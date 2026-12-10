@@ -422,22 +422,52 @@
     return { coefficients: coefficients, species: speciesNames, balancedEquation: balancedEquation, steps: steps };
   }
 
+  /* ---------- balance check (audit D9) ----------
+     Stoichiometry and limiting-reagent steps used to assert "from the
+     balanced equation" without ever checking. Now the given coefficients
+     are verified element by element; if the equation is not balanced it
+     is balanced first with the proven balancer above and the working
+     says so, or — if it cannot balance at all — the tool stops with the
+     mismatched element counts. Returns {eq, note}. */
+  function checkedEquation(equation) {
+    var eq = parseEquation(equation);
+    var totals = {};
+    eq.all.forEach(function (sp) {
+      Object.keys(sp.counts).forEach(function (el) {
+        if (!totals[el]) totals[el] = { left: 0, right: 0 };
+        totals[el][sp.product ? "right" : "left"] += sp.counts[el] * sp.coefficient;
+      });
+    });
+    var bad = Object.keys(totals).filter(function (el) { return totals[el].left !== totals[el].right; });
+    if (!bad.length) return { eq: eq, note: null };
+    var detail = bad.map(function (el) { return el + ": " + totals[el].left + " left, " + totals[el].right + " right"; }).join("; ");
+    var bal;
+    try { bal = balance(equation); } catch (e) { bal = null; }
+    if (!bal) {
+      throw new Error("This equation is not balanced — " + detail + ". Balance it first (try the Chemical Equation Balancer).");
+    }
+    eq.all.forEach(function (sp, i) { sp.coefficient = bal.coefficients[i]; });
+    return { eq: eq, note: "The equation as written was not balanced (" + detail + "), so it was balanced first: " + bal.balancedEquation + "." };
+  }
+
   /* ================= 4. Stoichiometry ================= */
   var stoichiometry = {
     moles: function (equation, fromSpecies, fromMoles, toSpecies) {
-      var eq = parseEquation(equation);
+      var checked = checkedEquation(equation);
+      var eq = checked.eq;
       var from = findSpecies(eq, fromSpecies), to = findSpecies(eq, toSpecies);
       fromMoles = num(fromMoles, "the amount you are converting from");
       if (fromMoles <= 0) throw new Error("The amount must be more than 0 mol.");
       var toMoles = fmt(fromMoles * to.coefficient / from.coefficient);
-      var steps = [
-        "From the balanced equation, the mole ratio is " + from.formula + " : " + to.formula + " = " + from.coefficient + " : " + to.coefficient + ".",
-        "Moles of " + to.formula + " = moles of " + from.formula + " × (coefficient of " + to.formula + " ÷ coefficient of " + from.formula + ") = " + fmt(fromMoles) + " × (" + to.coefficient + " ÷ " + from.coefficient + ") = " + toMoles + " mol."
-      ];
+      var steps = [];
+      if (checked.note) steps.push(checked.note);
+      steps.push("From the balanced equation, the mole ratio is " + from.formula + " : " + to.formula + " = " + from.coefficient + " : " + to.coefficient + ".");
+      steps.push("Moles of " + to.formula + " = moles of " + from.formula + " × (coefficient of " + to.formula + " ÷ coefficient of " + from.formula + ") = " + fmt(fromMoles) + " × (" + to.coefficient + " ÷ " + from.coefficient + ") = " + toMoles + " mol.");
       return { toMoles: toMoles, ratioFrom: from.coefficient, ratioTo: to.coefficient, steps: steps };
     },
     mass: function (equation, fromSpecies, fromGrams, toSpecies) {
-      var eq = parseEquation(equation);
+      var checkedM = checkedEquation(equation);
+      var eq = checkedM.eq;
       var from = findSpecies(eq, fromSpecies), to = findSpecies(eq, toSpecies);
       fromGrams = num(fromGrams, "the mass you are converting from");
       if (fromGrams <= 0) throw new Error("The mass must be more than 0 g.");
@@ -445,18 +475,21 @@
       var fromMolesRaw = fromGrams / mmFrom;
       var toMolesRaw = fromMolesRaw * to.coefficient / from.coefficient;
       var toGrams = fmt(toMolesRaw * mmTo);
-      var steps = [
+      var steps = [];
+      if (checkedM.note) steps.push(checkedM.note);
+      steps.push(
         "Molar mass of " + from.formula + " = " + fmt(mmFrom) + " g/mol, so moles of " + from.formula + " = " + fmt(fromGrams) + " g ÷ " + fmt(mmFrom) + " g/mol = " + fmt(fromMolesRaw) + " mol.",
         "Mole ratio " + from.formula + " : " + to.formula + " = " + from.coefficient + " : " + to.coefficient + ", so moles of " + to.formula + " = " + fmt(fromMolesRaw) + " × (" + to.coefficient + " ÷ " + from.coefficient + ") = " + fmt(toMolesRaw) + " mol.",
         "Molar mass of " + to.formula + " = " + fmt(mmTo) + " g/mol, so mass of " + to.formula + " = " + fmt(toMolesRaw) + " mol × " + fmt(mmTo) + " g/mol = " + toGrams + " g."
-      ];
+      );
       return { fromMoles: fmt(fromMolesRaw), toMoles: fmt(toMolesRaw), toGrams: toGrams, steps: steps };
     }
   };
 
   /* ================= 5. Limiting reagent ================= */
   function limiting(equation, molesMap) {
-    var eq = parseEquation(equation);
+    var checkedL = checkedEquation(equation);
+    var eq = checkedL.eq;
     if (!molesMap || typeof molesMap !== "object") throw new Error("Give the moles of each reactant, for example {H2: 3, O2: 2}.");
     var extentRaw = Infinity, limitingName = null;
     eq.reactants.forEach(function (sp) {
@@ -466,7 +499,9 @@
       var e = m / sp.coefficient;
       if (e < extentRaw) { extentRaw = e; limitingName = sp.formula; }
     });
-    var steps = ["For each reactant, work out how much reaction it can support: moles ÷ coefficient in the balanced equation."];
+    var steps = [];
+    if (checkedL.note) steps.push(checkedL.note);
+    steps.push("For each reactant, work out how much reaction it can support: moles ÷ coefficient in the balanced equation.");
     eq.reactants.forEach(function (sp) {
       steps.push(sp.formula + ": " + fmt(molesMap[sp.formula]) + " mol ÷ " + sp.coefficient + " = " + fmt(molesMap[sp.formula] / sp.coefficient) + ".");
     });
@@ -693,7 +728,7 @@
       '<label class="fld"><span>From species (as written in the equation)</span><input type="text" class="f-from" value="H2"></label>' +
       '<label class="fld"><span>Amount of the from species (mol in moles mode, grams in mass mode)</span><input type="number" class="f-amt" value="4" step="any"></label>' +
       '<label class="fld"><span>To species (as written in the equation)</span><input type="text" class="f-to" value="H2O"></label>' +
-      '<p class="note">The equation must already be balanced — the coefficients in it set the mole ratio. Mass mode uses standard atomic weights (IUPAC abridged).</p>' +
+      '<p class="note">The coefficients set the mole ratio. If the equation you type is not balanced, it is balanced first and the working says so. Mass mode uses standard atomic weights (IUPAC abridged).</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -717,7 +752,7 @@
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Balanced equation (with coefficients)</span><input type="text" class="f-eq" value="2H2 + O2 -> 2H2O"></label>' +
       '<label class="fld"><span>Moles of each reactant, like: H2 3, O2 2</span><input type="text" class="f-amounts" value="H2 3, O2 2"></label>' +
-      '<p class="note">The equation must already be balanced. Give an amount for every reactant in the equation.</p>' +
+      '<p class="note">If the equation you type is not balanced, it is balanced first and the working says so. Give an amount for every reactant in the equation.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");

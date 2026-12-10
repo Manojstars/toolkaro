@@ -18,6 +18,8 @@
   }
   function buildRequest(cfg) {
     var headers = parseHeaders(cfg.headers || "");
+    if (cfg.bearer) headers["Authorization"] = "Bearer " + String(cfg.bearer).trim();
+    else if (cfg.basicUser != null && String(cfg.basicUser) !== "") headers["Authorization"] = "Basic " + btoa(String(cfg.basicUser) + ":" + String(cfg.basicPass || ""));
     var opts = { method: (cfg.method || "GET").toUpperCase(), headers: headers };
     if (opts.method !== "GET" && opts.method !== "HEAD" && cfg.body) {
       opts.body = cfg.body;
@@ -34,6 +36,7 @@
       '<button type="button" class="btn primary send">Send request</button></div>' +
       '<label class="fld"><span>Headers (one per line, Name: value)</span><textarea class="headers" rows="3" placeholder="Accept: application/json"></textarea></label>' +
       '<label class="fld"><span>Body</span><textarea class="body" rows="4" placeholder=\'{"hello":"world"}\'></textarea></label>' +
+      '<div class="btn-row"><label class="fld grow"><span>Bearer token (optional)</span><input class="bearer" type="password" autocomplete="off"></label><label class="fld"><span>Basic auth user (optional)</span><input class="buser"></label><label class="fld"><span>Basic auth password</span><input class="bpass" type="password" autocomplete="off"></label></div>' +
       '<label class="fld inline"><span>Body content type</span><select class="ct"><option value="application/json">application/json</option><option value="text/plain">text/plain</option><option value="application/x-www-form-urlencoded">application/x-www-form-urlencoded</option></select></label>' +
       '<div class="tool-out"></div>' +
       '<p class="note">Requests are sent by your browser with fetch. APIs that send CORS headers (most public APIs) work fully. If a target does not allow browser calls, the request is blocked by the browser itself — the result panel will say so plainly instead of pretending.</p></div>');
@@ -41,7 +44,7 @@
     var out = wrap.querySelector(".tool-out");
     wrap.querySelector(".send").addEventListener("click", async function () {
       var cfg = { method: wrap.querySelector(".method").value, url: wrap.querySelector(".url").value.trim(),
-        headers: wrap.querySelector(".headers").value, body: wrap.querySelector(".body").value, contentType: wrap.querySelector(".ct").value };
+        headers: wrap.querySelector(".headers").value, body: wrap.querySelector(".body").value, contentType: wrap.querySelector(".ct").value, bearer: wrap.querySelector(".bearer").value, basicUser: wrap.querySelector(".buser").value, basicPass: wrap.querySelector(".bpass").value };
       var req;
       try { req = buildRequest(cfg); } catch (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; return; }
       if (!/^https?:\/\//i.test(req.url)) { out.innerHTML = '<p class="err">⚠ Enter a full http(s) URL.</p>'; return; }

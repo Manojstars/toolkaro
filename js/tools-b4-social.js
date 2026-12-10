@@ -38,16 +38,15 @@
       g.fillStyle = "rgba(10,8,30,0.45)";
       g.fillRect(0, 0, o.w, o.h);
     }
-    if (o.safeZone) {
+    if (o.safeZone && o.safeRect) {
       g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = Math.max(2, o.w * 0.003);
       g.setLineDash([18, 12]);
-      var sw = o.w * 0.42, sh = o.h * 0.36;
-      g.strokeRect((o.w - sw) / 2, (o.h - sh) / 2, sw, sh);
+      g.strokeRect(o.safeRect.x, o.safeRect.y, o.safeRect.w, o.safeRect.h);
       g.setLineDash([]);
       g.fillStyle = "rgba(255,255,255,0.9)";
       g.font = "600 " + Math.round(o.h * 0.045) + "px sans-serif";
       g.textAlign = "center";
-      g.fillText("SAFE AREA — keep text & logo here", o.w / 2, (o.h - sh) / 2 - 14);
+      g.fillText("SAFE AREA — keep text & logo here", o.w / 2, o.safeRect.y - 14);
     }
     if (o.accentBar !== false) {
       g.fillStyle = o.accent;
@@ -55,15 +54,30 @@
     }
     var pad = o.w * 0.07;
     var size = o.fontSize || Math.round(o.h * 0.11);
+    var areaX = pad, areaW = o.w - pad * 2, startY = o.h * 0.38;
+    if (o.safeRect) { // lay text out INSIDE the safe area (e.g. YouTube banner)
+      areaX = o.safeRect.x + o.safeRect.w * 0.05; areaW = o.safeRect.w * 0.9;
+      startY = o.safeRect.y + o.safeRect.h * 0.42;
+      size = Math.min(size, Math.round(o.safeRect.h * 0.34));
+    }
     g.fillStyle = o.fg;
     g.textAlign = "left";
-    g.font = "800 " + size + "px 'Arial Black', Arial, sans-serif";
-    var lines = wrapLines(g, o.headline || "", o.w - pad * 2);
-    var y = o.h * 0.38;
-    lines.slice(0, 4).forEach(function (line) { g.fillText(line, pad, y); y += size * 1.18; });
+    // Shrink-to-fit: reduce the font until the headline fits the width and a
+    // sane line count, instead of silently cutting it at 4 lines.
+    var lines;
+    for (;;) {
+      g.font = "800 " + size + "px 'Arial Black', Arial, sans-serif";
+      lines = wrapLines(g, o.headline || "", areaW);
+      var widest = lines.reduce(function (a, l) { return Math.max(a, g.measureText(l).width); }, 0);
+      if ((lines.length <= 5 && widest <= areaW) || size <= 18) break;
+      size = Math.round(size * 0.9);
+    }
+    if (o.img) { g.lineWidth = Math.max(2, size * 0.08); g.strokeStyle = "rgba(0,0,0,0.55)"; }
+    var y = startY;
+    lines.forEach(function (line) { if (o.img) g.strokeText(line, areaX, y); g.fillText(line, areaX, y); y += size * 1.18; });
     if (o.sub) {
       g.font = "400 " + Math.round(size * 0.42) + "px Arial, sans-serif";
-      wrapLines(g, o.sub, o.w - pad * 2).slice(0, 3).forEach(function (line) { g.fillText(line, pad, y + size * 0.3); y += size * 0.55; });
+      wrapLines(g, o.sub, areaW).slice(0, 3).forEach(function (line) { if (o.img) g.strokeText(line, areaX, y + size * 0.3); g.fillText(line, areaX, y + size * 0.3); y += size * 0.55; });
     }
     return canvas;
   }
@@ -87,7 +101,7 @@
       return { w: cfg.size[0], h: cfg.size[1], img: img,
         headline: wrap.querySelector(".headline").value, sub: wrap.querySelector(".sub").value,
         bg: wrap.querySelector(".bg").value, fg: wrap.querySelector(".fg").value, accent: wrap.querySelector(".accent").value,
-        safeZone: cfg.safeZone, fontSize: cfg.fontSize };
+        safeZone: cfg.safeZone, safeRect: cfg.safeRect, fontSize: cfg.fontSize };
     }
     function render() {
       canvas = document.createElement("canvas");
@@ -96,11 +110,16 @@
       canvas.style.maxWidth = "100%"; canvas.style.borderRadius = "10px"; canvas.style.display = "block";
       var stage = wrap.querySelector(".stage");
       stage.innerHTML = "";
-      if (cfg.safeZone) {
+      if (cfg.guide) {
         var holder = TK.el('<div style="position:relative"></div>');
         holder.appendChild(canvas);
-        var guide = TK.el('<div style="position:absolute;left:29%;top:32%;width:42%;height:36%;border:3px dashed rgba(255,255,255,0.9);border-radius:8px;pointer-events:none"></div>');
+        var gd = cfg.guide;
+        var guide = TK.el('<div style="position:absolute;left:' + gd.left + "%;top:" + gd.top + "%;width:" + gd.width + "%;height:" + gd.height + "%;border:3px dashed rgba(255,60,60,0.95);border-radius:" + (gd.circle ? "50%" : "8px") + ';pointer-events:none"></div>');
         holder.appendChild(guide);
+        var gl = TK.el('<div style="position:absolute;color:#ff3c3c;font:600 12px sans-serif;pointer-events:none"></div>');
+        gl.style.left = gd.left + "%"; gl.style.top = "calc(" + gd.top + "% - 22px)";
+        gl.textContent = gd.label || "";
+        holder.appendChild(gl);
         stage.appendChild(holder);
       } else stage.appendChild(canvas);
     }
@@ -127,7 +146,8 @@
       var key = wrap.querySelector(".plat").value;
       var holder = TK.el("<div></div>");
       inner.appendChild(holder);
-      makerTool(holder, { size: SIZES[key], filename: "social-" + key, safeZone: key === "youtube-banner" });
+      var G = GUIDES[key] || {};
+      makerTool(holder, { size: SIZES[key], filename: "social-" + key, guide: G.overlay, safeRect: G.safeRect });
     }
     wrap.querySelector(".plat").addEventListener("change", build);
     build();
@@ -164,6 +184,15 @@
     });
   }, { sizes: SIZES, fit: fitRect });
 
+  // Preview-only guides (never baked into downloads). YouTube's TV safe area
+  // is 1235×338 px centred on the 2560×1440 canvas (≈48% × 23%).
+  var GUIDES = {
+    "youtube-banner": { safeRect: { x: (2560 - 1235) / 2, y: (1440 - 338) / 2, w: 1235, h: 338 }, overlay: { left: (2560 - 1235) / 2 / 2560 * 100, top: (1440 - 338) / 2 / 1440 * 100, width: 1235 / 2560 * 100, height: 338 / 1440 * 100, label: "TV safe area 1235×338" } },
+    "x-header": { overlay: { left: 2, top: 55, width: 11, height: 66, circle: true, label: "profile photo sits here" } },
+    "linkedin-banner": { overlay: { left: 6, top: 30, width: 10, height: 80, circle: true, label: "profile photo sits here" } },
+    "youtube-thumb": { overlay: { left: 84, top: 78, width: 14, height: 16, label: "duration badge corner — keep clear" } },
+    "instagram-story": { overlay: { left: 0, top: 0, width: 100, height: 14, label: "top UI zone — keep text below" } }
+  };
   var PLATFORM_TOOLS = [
     ["instagram-post-maker", "instagram-post", "instagram-post", "New post, fresh look", "Swipe for the full story →"],
     ["instagram-story-maker", "instagram-story", "instagram-story", "Story time", "Tap to read more"],
@@ -177,16 +206,15 @@
   ];
   PLATFORM_TOOLS.forEach(function (cfg) {
     TK.register(cfg[0], function (root) {
-      makerTool(root, { size: SIZES[cfg[1]], filename: cfg[2], defHeadline: cfg[3], defSub: cfg[4], safeZone: cfg[5] && cfg[1] !== "x-header" && cfg[1] !== "linkedin-banner",
-        note: "Rendered at exactly " + SIZES[cfg[1]][0] + "×" + SIZES[cfg[1]][1] + " px on a local canvas." +
-          (cfg[5] && cfg[1] === "youtube-banner" ? " The dashed rectangle on the preview is the TV/mobile safe area — it appears on the preview only, not in the download." : ""),
-        fontSize: cfg[1] === "youtube-thumb" ? 120 : undefined });
-      if (cfg[5]) {
-        // Draw the platform's cover-zone guide onto the live preview only.
-        var note = TK.el('<p class="note">Tip: keep faces and text away from the left-bottom corner — the profile picture sits there on ' + (cfg[1] === "x-header" ? "X" : "LinkedIn") + ".</p>");
-        root.appendChild(note);
-      }
-    }, { size: SIZES[cfg[1]], fit: fitRect });
+      var G = GUIDES[cfg[1]] || {};
+      makerTool(root, { size: SIZES[cfg[1]], filename: cfg[2], defHeadline: cfg[3], defSub: cfg[4],
+        guide: G.overlay, safeRect: G.safeRect,
+        note: "Rendered at exactly " + SIZES[cfg[1]][0] + "×" + SIZES[cfg[1]][1] + " px on a local canvas. Long headlines are shrunk to fit rather than cut off." +
+          (cfg[1] === "youtube-banner" ? " The dashed rectangle on the preview is YouTube's real TV safe area (1235×338, centred) and the headline is laid out inside it — the guide appears on the preview only, not in the download." : "") +
+          (cfg[1] === "instagram-story" ? " Keep headlines and stickers out of the top ~14% and bottom ~20% of the frame — Instagram's own UI (profile row, reply box) covers those zones." : "") +
+          ((cfg[1] === "x-header" || cfg[1] === "linkedin-banner") ? " The dashed circle on the preview marks where your profile photo overlaps the banner — keep faces and text clear of it." : ""),
+        fontSize: undefined });
+    }, { size: SIZES[cfg[1]], fit: fitRect, draw: drawDesign });
   });
 
   TK.register("profile-picture-maker", function (root) {
@@ -228,7 +256,13 @@
       stage.innerHTML = ""; stage.appendChild(canvas);
     }
     wrap.addEventListener("input", render); wrap.addEventListener("change", render);
-    wrap.querySelector(".dl").addEventListener("click", function () {
+    var dlBtn = wrap.querySelector(".dl");
+    dlBtn.disabled = true; dlBtn.title = "Add a photo first";
+    wrap.querySelector(".dz").addEventListener("click", function () { /* dropzone loads set img via closure below */ });
+    var _render = render;
+    render = function () { _render(); dlBtn.disabled = !img; dlBtn.title = img ? "" : "Add a photo first"; };
+    dlBtn.addEventListener("click", function () {
+      if (!img) { TK.toast("Add a photo first — downloading the placeholder helps no one"); return; }
       TK.canvasToBlob(canvas, "image/png").then(function (b) { TK.download(b, "profile-picture.png"); });
     });
     render();

@@ -102,8 +102,9 @@
       out.push("CHAPTER SUMMARY WORKSHEET");
       out.push("Chapter: " + title);
       out.push("============================================================");
-      out.push("KEY IDEAS — write one key idea on each line");
-      for (var i = 1; i <= n; i++) out.push(i + ". " + line);
+      out.push("KEY IDEAS — answer one prompt from '" + title + "' on each line");
+      var PROMPTS = ["What happens / is explained first?", "What is the most important point?", "Which example does the chapter give?", "What surprised you or was new?", "How does the chapter end or conclude?", "What would you tell a friend about it?"];
+      for (var i = 1; i <= n; i++) out.push(i + ". " + line + "  (" + PROMPTS[(i - 1) % PROMPTS.length] + ")");
       out.push("");
       out.push("IMPORTANT WORDS — write the word and what it means");
       out.push("1) Word: " + line.slice(0, 22) + " Means: " + line.slice(0, 22));
@@ -146,19 +147,46 @@
       counts = counts || {};
       function num(v) { var x = parseInt(v, 10); return isNaN(x) || x < 0 ? 0 : Math.min(x, 100); }
       var nShort = num(counts.short), nLong = num(counts.long), nMcq = num(counts.mcq);
+      // If the teacher pastes their own questions, those ARE the bank —
+      // they are printed first, verbatim, before any generated stems.
+      var own = (counts.questions || []).map(function (s) { return trim(s); }).filter(Boolean);
       var line = "__________________________________________________";
       var out = [], q = 0;
       out.push("QUESTION BANK — " + topic);
       out.push("Name: " + line.slice(0, 30) + "  Date: ____________");
       out.push("============================================================");
-      function addSection(title, count, marks, spaceLines, isMcq) {
+      var SHORT_STEMS = [
+        "Define the most important term in " + topic + ", in your own words.",
+        "Explain one key idea from " + topic + " with the help of an example.",
+        "State any two facts about " + topic + ".",
+        "Why is " + topic + " important? Give one clear reason.",
+        "Write a short note on " + topic + ".",
+        "Give one example from daily life that shows " + topic + " at work.",
+        "List, in order, the steps involved in " + topic + ".",
+        "What is the difference between the two main parts of " + topic + "?"
+      ];
+      var LONG_STEMS = [
+        "Explain " + topic + " in detail, with one labelled example.",
+        "Describe " + topic + ". Support your answer with two examples.",
+        "Discuss the main ideas of " + topic + ". Why do they matter?",
+        "Write a detailed note on " + topic + ", covering its meaning, its parts and one use.",
+        "Explain " + topic + " step by step, as if you were teaching a younger student."
+      ];
+      var MCQ_STEMS = [
+        "Which of the following is correct about " + topic + "?",
+        "Which one of these is an example of " + topic + "?",
+        "Which statement about " + topic + " is NOT correct?",
+        "The best definition of " + topic + " is:"
+      ];
+      function addSection(title, count, marks, spaceLines, stems) {
         if (!count) return;
         out.push("");
         out.push(title + " (" + marks + " marks each)");
         for (var i = 0; i < count; i++) {
           q++;
-          out.push(q + ". " + line + line.slice(0, 10));
-          if (isMcq) {
+          out.push(q + ". " + stems[i % stems.length]);
+          if (!stems) { /* unreachable */ }
+          if (title.indexOf("MULTIPLE") === 0) {
             out.push("   A. " + line.slice(0, 20) + "   B. " + line.slice(0, 20));
             out.push("   C. " + line.slice(0, 20) + "   D. " + line.slice(0, 20));
           } else {
@@ -166,9 +194,14 @@
           }
         }
       }
-      addSection("SHORT ANSWER QUESTIONS", nShort, 3, 2, false);
-      addSection("LONG ANSWER QUESTIONS", nLong, 8, 5, false);
-      addSection("MULTIPLE CHOICE QUESTIONS", nMcq, 1, 0, true);
+      if (own.length) {
+        out.push("");
+        out.push("YOUR QUESTIONS");
+        own.forEach(function (text) { q++; out.push(q + ". " + text); out.push("   " + line); out.push("   " + line); });
+      }
+      addSection("SHORT ANSWER QUESTIONS", nShort, 3, 2, SHORT_STEMS);
+      addSection("LONG ANSWER QUESTIONS", nLong, 8, 5, LONG_STEMS);
+      addSection("MULTIPLE CHOICE QUESTIONS", nMcq, 1, 0, MCQ_STEMS);
       if (!q) out.push("Add at least one question above to build your bank.");
       return out.join("\n");
     },
@@ -203,17 +236,22 @@
     },
 
     // Statement rules: one statement per line. A leading "T " means the
-    // statement is true, a leading "F " means it is false. A line with no
-    // marker is taken as a true statement, exactly as written. Questions
-    // keep the input order (this is a worksheet maker, not a shuffler).
+    // statement is true, a leading "F " means it is false. A line with NO
+    // marker is an ERROR (audit fix — it used to be silently keyed TRUE,
+    // so a teacher pasting plain statements got a key claiming every
+    // statement was true). Questions keep the input order.
     tfQuiz: function (lines) {
       var arr = Array.isArray(lines) ? lines : String(lines || "").split("\n");
       var key = [], out = [], q = 0;
-      arr.forEach(function (l) {
+      arr.forEach(function (l, idx) {
         var s = trim(l);
         if (!s) return;
-        var truth = true, m = s.match(/^([TF])\s+(.*)$/i);
-        if (m) { truth = m[1].toUpperCase() === "T"; s = trim(m[2]); }
+        var m = s.match(/^([TF])\s+(.*)$/i);
+        if (!m) {
+          throw new Error("Line " + (idx + 1) + " has no T/F marker: \"" + s + "\". Start every line with 'T ' (true) or 'F ' (false) so the answer key is the one you intend.");
+        }
+        var truth = m[1].toUpperCase() === "T";
+        s = trim(m[2]);
         if (!s) return;
         q++;
         key.push(truth);
@@ -273,10 +311,18 @@
     //  - examples: the markers "e.g.", "for example" or "for instance".
     highlightPlan: function (text) {
       var t = String(text || "");
+      // A "definition" must look like one (audit fix — the old pattern
+      // counted ANY words ending in a colon, e.g. "Note:"): a short term
+      // (1–4 words, no sentence punctuation) followed by ": " and then
+      // actual defining text on the same line.
+      var defMatches = t.match(/(?:^|[.!?]\s+)([A-Z][A-Za-z-]+(?:\s+[A-Za-z][A-Za-z-]+){0,3}):\s+\S/g) || [];
+      var caps = t.match(/\b[A-Z]{2,}[A-Z0-9]*\b/g) || [];
+      var ex = t.match(/(e\.g\.|for example|for instance)/gi) || [];
       return {
-        capsTerms: (t.match(/\b[A-Z]{2,}[A-Z0-9]*\b/g) || []).length,
-        definitions: (t.match(/[A-Za-z][A-Za-z ]{1,40}:/g) || []).length,
-        examples: (t.match(/(e\.g\.|for example|for instance)/gi) || []).length
+        capsTerms: caps.length,
+        definitions: defMatches.length,
+        examples: ex.length,
+        capsList: caps, definitionList: defMatches, exampleList: ex
       };
     }
   };
@@ -382,12 +428,14 @@
     var sF = field("Short answer questions (3 marks each)", '<input type="number" class="qb-s" value="5" min="0" max="100">');
     var lF = field("Long answer questions (8 marks each)", '<input type="number" class="qb-l" value="3" min="0" max="100">');
     var mF = field("MCQs (1 mark each)", '<input type="number" class="qb-m" value="5" min="0" max="100">');
-    [topicF, sF, lF, mF].forEach(function (f) { root.appendChild(f); });
+    var ownF = field("Your own questions (optional — one per line; these are printed first, word for word)", '<textarea class="qb-own" rows="3" placeholder="Solve 2x + 3 = 11.&#10;Factorise x² − 9."></textarea>');
+    [topicF, sF, lF, mF, ownF].forEach(function (f) { root.appendChild(f); });
     var box = outBox(root, "Question bank");
     function make() {
       try {
         box.out.value = F.questionBank(topicF.querySelector(".qb-topic").value, {
-          short: sF.querySelector(".qb-s").value, long: lF.querySelector(".qb-l").value, mcq: mF.querySelector(".qb-m").value
+          short: sF.querySelector(".qb-s").value, long: lF.querySelector(".qb-l").value, mcq: mF.querySelector(".qb-m").value,
+          questions: ownF.querySelector(".qb-own").value.split("\n")
         });
         box.note.textContent = "";
       } catch (e) { box.note.textContent = "⚠ " + e.message; }
@@ -427,9 +475,9 @@
 
   // ---------- 7. True or False Quiz Maker ----------
   TK.register("true-or-false-quiz-maker", function (root) {
-    var help = TK.el('<p class="note">Write one statement per line. Start a line with <strong>T&nbsp;</strong> if the statement is true, or <strong>F&nbsp;</strong> if it is false. Lines with no letter are treated as true statements, exactly as written. The answer key is added at the end, clearly separated.</p>');
+    var help = TK.el('<p class="note">Write one statement per line. Start EVERY line with <strong>T&nbsp;</strong> if the statement is true, or <strong>F&nbsp;</strong> if it is false — a line with no marker is rejected, never silently keyed as true. The answer key is added at the end, clearly separated.</p>');
     root.appendChild(help);
-    var example = "T The capital of France is Paris.\nF The Sun rises in the west.\nT Water is made of hydrogen and oxygen.\nF There are 30 days in February.\nThe Earth orbits the Sun.";
+    var example = "T The capital of France is Paris.\nF The Sun rises in the west.\nT Water is made of hydrogen and oxygen.\nF There are 30 days in February.\nT The Earth orbits the Sun.";
     var api = TK.textTool(root, {
       inLabel: "Statements", outLabel: "Quiz (answer key at the end)", rows: 8,
       actions: [{ label: "Make the quiz", run: function (t) {

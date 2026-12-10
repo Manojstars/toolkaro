@@ -105,8 +105,12 @@
       n = intVal(n, "Enter a whole number to test.");
       d = intVal(d, "Enter a whole number as the divisor.");
       if (d === 0) throw new Error("You cannot divide by 0 — enter a divisor other than 0.");
-      var quotient = Math.trunc(n / d);
-      var remainder = n - d * quotient;
+      // Audit D12: school convention — the remainder always satisfies
+      // 0 ≤ r < |divisor|, so use floor division, not truncated division
+      // (truncation gave −100 = 7 × −14 + −2; floor gives −100 = 7 × −15 + 5).
+      var ad = Math.abs(d);
+      var remainder = ((n % ad) + ad) % ad;
+      var quotient = (n - remainder) / d;
       var divisible = remainder === 0;
       var rule = L.divisibilityRule(n, d);
       var steps = [
@@ -305,6 +309,58 @@
     }
   };
 
+  /* Audit D13: the catalogue name promises more than a single a mod m, so
+     the modular tool gains the two cheap modes its name implies —
+     a^k mod m (repeated squaring) and the modular inverse (extended
+     Euclid, the same algorithm the HCF tool narrates). */
+  L.modular.power = function (a, k, m) {
+    a = intVal(a, "Enter a whole number for the base.");
+    k = intVal(k, "Enter a whole number 0 or bigger for the power.");
+    m = intVal(m, "Enter a positive whole number for the modulus.");
+    if (k < 0) throw new Error("The power must be 0 or bigger — for negative powers, work out the modular inverse first.");
+    if (m <= 0) throw new Error("The modulus must be a positive whole number (1 or bigger).");
+    var base = ((BigInt(a) % BigInt(m)) + BigInt(m)) % BigInt(m);
+    var result = 1n % BigInt(m), exp = BigInt(k), b = base, steps = [
+      "Work out " + a + "^" + k + " mod " + m + " by repeated squaring — square the base, halve the power, and keep everything mod " + m + " so the numbers stay small.",
+      "First reduce the base: " + a + " ≡ " + base.toString() + " (mod " + m + ")."
+    ];
+    var bits = [];
+    var e2 = exp, bit = 0;
+    while (e2 > 0n) { if (e2 & 1n) bits.push(bit); e2 >>= 1n; bit++; }
+    var powers = [b];
+    for (var i = 1; i <= (bits.length ? bits[bits.length - 1] : 0); i++) {
+      powers.push((powers[i - 1] * powers[i - 1]) % BigInt(m));
+      steps.push(a + "^" + Math.pow(2, i) + " ≡ " + powers[i - 1].toString() + "² ≡ " + powers[i].toString() + " (mod " + m + ").");
+    }
+    bits.forEach(function (bi) { result = (result * powers[bi]) % BigInt(m); });
+    steps.push(k === 0
+      ? "The power is 0, and anything to the power 0 is 1, so the result is " + result.toString() + "."
+      : "Multiply together the powers for the 1-bits of " + k + " (" + bits.map(function (bi) { return "2^" + bi; }).join(", ") + "), reducing mod " + m + " as you go: the result is " + result.toString() + ".");
+    steps.push(a + "^" + k + " ≡ " + result.toString() + " (mod " + m + ").");
+    return { result: Number(result), steps: steps };
+  };
+  L.modular.inverse = function (a, m) {
+    a = intVal(a, "Enter a whole number for the value.");
+    m = intVal(m, "Enter a positive whole number for the modulus.");
+    if (m <= 1) throw new Error("The modulus must be more than 1 for an inverse to make sense.");
+    var steps = ["Use the extended Euclidean algorithm to find x with " + a + "x ≡ 1 (mod " + m + ")."];
+    var oldR = BigInt(a), r = BigInt(m), oldS = 1n, s = 0n;
+    while (r !== 0n) {
+      var q = oldR / r;
+      steps.push(oldR.toString() + " = " + r.toString() + " × " + q.toString() + " + " + (oldR - q * r).toString() + ".");
+      var tR = oldR - q * r; oldR = r; r = tR;
+      var tS = oldS - q * s; oldS = s; s = tS;
+    }
+    if (oldR !== 1n && oldR !== -1n) {
+      throw new Error("No inverse exists: gcd(" + a + ", " + m + ") = " + oldR.toString() + ", not 1 — a and m must be coprime for an inverse mod m.");
+    }
+    var inv = ((oldS % BigInt(m)) + BigInt(m)) % BigInt(m);
+    if (oldR === -1n) inv = (BigInt(m) - inv) % BigInt(m);
+    steps.push("Back-substituting gives the coefficient of " + a + " as " + oldS.toString() + ", and " + oldS.toString() + " mod " + m + " = " + inv.toString() + ".");
+    steps.push("Check: " + a + " × " + inv.toString() + " = " + (BigInt(a) * inv).toString() + " ≡ 1 (mod " + m + "). ✓");
+    return { inverse: Number(inv), steps: steps };
+  };
+
   function statGrid(pairs) {
     return '<div class="stat-grid">' + pairs.map(function (p) {
       return '<div class="stat"><strong>' + TK.esc(p[1]) + "</strong><span>" + TK.esc(p[0]) + "</span></div>";
@@ -443,7 +499,11 @@
   /* ================= 7. Remainder Theorem and Modular Arithmetic Tool ================= */
   TK.register("modular-arithmetic-tool", function (root) {
     var wrap = TK.el(
-      "<div>" + numField("Number (a)", "f-a", -7, ' step="1"') + numField("Modulus (m)", "f-m", 3, ' min="1" step="1"') +
+      '<div><label class="fld"><span>Mode</span><select class="f-mode">' +
+      '<option value="mod" selected>a mod m — the remainder</option>' +
+      '<option value="power">a^k mod m — a power, by repeated squaring</option>' +
+      '<option value="inverse">Modular inverse — the x with a·x ≡ 1 (mod m)</option></select></label>' +
+      numField("Number (a)", "f-a", -7, ' step="1"') + numField("Power (k, power mode only)", "f-k", 5, ' min="0" step="1"') + numField("Modulus (m)", "f-m", 3, ' min="1" step="1"') +
       '<p class="note">This is the same remainder idea as the Remainder Theorem: when something is divided, what matters is what is left over. Here a number a is divided by m, and the answer is written as a ≡ r (mod m) — the standard "mod" shorthand used in number theory, clocks and computer science. The remainder is always given as a positive value from 0 to m − 1, even when a is negative.</p>' +
       '<div class="tool-out out"></div></div>'
     );
@@ -452,9 +512,21 @@
     wire(wrap, function () {
       try {
         var a = wrap.querySelector(".f-a").value, m = wrap.querySelector(".f-m").value;
-        var r = L.modular(parseFloat(a), parseFloat(m));
-        out.innerHTML = '<p class="big">' + TK.esc(a) + " mod " + TK.esc(m) + " = <strong>" + r.remainder + "</strong></p>" +
-          statGrid([["Remainder (mod)", r.remainder], ["Quotient", r.quotient]]) + working(r.steps);
+        var mode = wrap.querySelector(".f-mode").value;
+        if (mode === "power") {
+          var k = wrap.querySelector(".f-k").value;
+          var rp = L.modular.power(parseFloat(a), parseFloat(k), parseFloat(m));
+          out.innerHTML = '<p class="big">' + TK.esc(a) + "^" + TK.esc(k) + " mod " + TK.esc(m) + " = <strong>" + rp.result + "</strong></p>" +
+            statGrid([["Result (mod)", rp.result]]) + working(rp.steps);
+        } else if (mode === "inverse") {
+          var ri = L.modular.inverse(parseFloat(a), parseFloat(m));
+          out.innerHTML = '<p class="big">Inverse of ' + TK.esc(a) + " mod " + TK.esc(m) + " = <strong>" + ri.inverse + "</strong></p>" +
+            statGrid([["Modular inverse", ri.inverse]]) + working(ri.steps);
+        } else {
+          var r = L.modular(parseFloat(a), parseFloat(m));
+          out.innerHTML = '<p class="big">' + TK.esc(a) + " mod " + TK.esc(m) + " = <strong>" + r.remainder + "</strong></p>" +
+            statGrid([["Remainder (mod)", r.remainder], ["Quotient", r.quotient]]) + working(r.steps);
+        }
       } catch (e) { out.innerHTML = errHtml(e); }
     });
   }, L.modular);

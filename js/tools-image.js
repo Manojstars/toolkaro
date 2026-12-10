@@ -45,31 +45,77 @@
     return row;
   }
 
+  // Binary search for the highest quality whose encoded size fits targetBytes.
+  // encode(q) -> Promise<number of bytes>; monotonic in q for JPEG/WebP.
+  async function searchQuality(encode, targetBytes, lo, hi) {
+    lo = lo == null ? 5 : lo; hi = hi == null ? 100 : hi;
+    var best = null, first = await encode(lo);
+    if (first > targetBytes) return { quality: lo, bytes: first, reached: false };
+    best = { quality: lo, bytes: first, reached: true };
+    var a = lo, b = hi;
+    while (a <= b) {
+      var mid = Math.floor((a + b) / 2);
+      var sz = await encode(mid);
+      if (sz <= targetBytes) { best = { quality: mid, bytes: sz, reached: true }; a = mid + 1; } else b = mid - 1;
+    }
+    return best;
+  }
+  function signedPct(orig, out) { return Math.round((1 - out / orig) * 100); }
+  function squareCrop(w, h) { var side = Math.min(w, h); return { x: Math.round((w - side) / 2), y: Math.round((h - side) / 2), w: side, h: side }; }
+  function cropFromPercents(iw, ih, pct) {
+    function g(k) { return Math.min(49, Math.max(0, +pct[k] || 0)) / 100; }
+    var x = iw * g("left"), y = ih * g("top");
+    return { x: Math.round(x), y: Math.round(y), w: Math.max(1, Math.round(iw * (1 - g("left") - g("right")))), h: Math.max(1, Math.round(ih * (1 - g("top") - g("bottom")))) };
+  }
+  function computeResize(ow, oh, wVal, hVal, lock, pct) {
+    if (pct) { var f = pct / 100; return { w: Math.max(1, Math.round(ow * f)), h: Math.max(1, Math.round(oh * f)) }; }
+    var w = Math.max(1, Math.round(+wVal || ow)), h = Math.max(1, Math.round(+hVal || oh));
+    if (lock) { if (+wVal) h = Math.max(1, Math.round(w * oh / ow)); else w = Math.max(1, Math.round(h * ow / oh)); }
+    return { w: w, h: h };
+  }
+  var EXT_FOR = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/avif": "avif" };
+
   TK.register("compress-image", function (root) {
     var w = workspace(root);
-    w.controls.innerHTML = '<label class="fld inline"><span>Quality <b class="qv">70</b>%</span><input type="range" class="q" min="5" max="100" value="70"></label>' +
+    w.controls.innerHTML = '<label class="fld inline"><span>Mode</span><select class="mode"><option value="quality">Quality</option><option value="target">Target size (KB)</option></select></label>' +
+      '<label class="fld inline"><span>Quality <b class="qv">70</b>%</span><input type="range" class="q" min="5" max="100" value="70"></label>' +
+      '<label class="fld inline"><span>Target (KB)</span><input type="number" class="tkb" value="200" min="5" max="20000"></label>' +
       '<label class="fld inline"><span>Format</span><select class="fmt"><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option><option value="image/png">PNG (lossless)</option></select></label>' +
-      '<button type="button" class="btn primary go">Compress</button>';
+      '<button type="button" class="btn primary go">Compress</button><p class="muted qnote"></p>';
     var q = w.controls.querySelector(".q");
-    q.addEventListener("input", function () { w.controls.querySelector(".qv").textContent = q.value; });
-    w.controls.querySelector(".go").addEventListener("click", async function () {
+    function noteQ() { var t = w.controls.querySelector(".fmt").value; w.controls.querySelector(".qnote").textContent = t === "image/png" ? "PNG is lossless — the quality slider has no effect on PNG output." : ""; }
+    w.controls.querySelector(".fmt").addEventListener("change", noteQ);
+    var liveTimer = null;
+    q.addEventListener("input", function () { w.controls.querySelector(".qv").textContent = q.value; clearTimeout(liveTimer); liveTimer = setTimeout(function () { if (w.img) run(); }, 250); });
+    async function run() {
       if (!w.require()) return;
       var type = w.controls.querySelector(".fmt").value;
-      var blob = await TK.canvasToBlob(w.draw(), type, q.value / 100);
-      var ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+      var canvas = w.draw(), blob, usedQ = +q.value;
+      if (w.controls.querySelector(".mode").value === "target" && type !== "image/png") {
+        var target = Math.max(5, parseFloat(w.controls.querySelector(".tkb").value) || 200) * 1024;
+        var res = await searchQuality(async function (qq) { var b = await TK.canvasToBlob(canvas, type, qq / 100); return b ? b.size : Infinity; }, target);
+        usedQ = res.quality;
+        blob = await TK.canvasToBlob(canvas, type, usedQ / 100);
+        if (!res.reached) TK.toast("Even the lowest quality is larger than the target — try a smaller target format or resize the image.");
+      } else blob = await TK.canvasToBlob(canvas, type, usedQ / 100);
+      var ext = EXT_FOR[type] || "jpg";
       w.out.innerHTML = "";
-      var row = TK.el('<p>Original: <strong>' + TK.fmtBytes(w.file.size) + "</strong> → Compressed: <strong>" + TK.fmtBytes(blob.size) + "</strong> (" +
-        Math.max(0, Math.round((1 - blob.size / w.file.size) * 100)) + '% smaller)</p><div class="btn-row"><button type="button" class="btn primary">Download compressed.' + ext + "</button></div>");
+      var pct = signedPct(w.file.size, blob.size);
+      var row = TK.el('<p>Original: <strong>' + TK.fmtBytes(w.file.size) + "</strong> → Compressed: <strong>" + TK.fmtBytes(blob.size) + "</strong> (" + (pct >= 0 ? pct + "% smaller" : Math.abs(pct) + "% LARGER — this setting made the file bigger") + ", quality " + usedQ + ')</p><div class="btn-row"><button type="button" class="btn primary">Download compressed.' + ext + "</button></div>");
       row.querySelector(".btn").addEventListener("click", function () { TK.download(blob, "compressed." + ext); });
       w.out.appendChild(row);
-    });
-  }, null);
+    }
+    w.controls.querySelector(".go").addEventListener("click", run);
+  }, Object.assign(function (encode, target) { return searchQuality(encode, target); }, { searchQuality: searchQuality, signedPct: signedPct }));
 
   TK.register("resize-image", function (root) {
     var w = workspace(root);
     w.controls.innerHTML = '<label class="fld inline"><span>Width (px)</span><input type="number" class="wd" min="1"></label>' +
       '<label class="fld inline"><span>Height (px)</span><input type="number" class="ht" min="1"></label>' +
+      '<label class="fld inline"><span>Scale %</span><input type="number" class="pct" min="1" max="400" placeholder="e.g. 50"></label>' +
       '<label class="chk"><input type="checkbox" class="lock" checked> Keep aspect ratio</label>' +
+      '<label class="fld inline"><span>Format</span><select class="fmt"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label>' +
+      '<label class="fld inline"><span>Quality %</span><input type="number" class="rq" value="92" min="5" max="100"></label>' +
       '<button type="button" class="btn primary go">Resize</button>';
     var wd = w.controls.querySelector(".wd"), ht = w.controls.querySelector(".ht"), lock = w.controls.querySelector(".lock");
     w.onLoad = function () { wd.value = w.img.naturalWidth; ht.value = w.img.naturalHeight; };
@@ -77,51 +123,79 @@
     ht.addEventListener("input", function () { if (lock.checked && w.img && ht.value) wd.value = Math.round(ht.value * w.img.naturalWidth / w.img.naturalHeight); });
     w.controls.querySelector(".go").addEventListener("click", async function () {
       if (!w.require()) return;
+      var pct = parseFloat(w.controls.querySelector(".pct").value) || 0;
+      var dims = computeResize(w.img.naturalWidth, w.img.naturalHeight, parseInt(wd.value, 10) || 0, parseInt(ht.value, 10) || 0, lock.checked, pct || null);
       var c = document.createElement("canvas");
-      c.width = Math.max(1, parseInt(wd.value, 10) || w.img.naturalWidth);
-      c.height = Math.max(1, parseInt(ht.value, 10) || w.img.naturalHeight);
-      c.getContext("2d").drawImage(w.img, 0, 0, c.width, c.height);
-      w.out.innerHTML = ""; w.out.appendChild(saveRow(w, c, "resized.png"));
+      c.width = dims.w; c.height = dims.h;
+      var type = w.controls.querySelector(".fmt").value;
+      var ctx = c.getContext("2d");
+      if (type === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height); }
+      ctx.drawImage(w.img, 0, 0, c.width, c.height);
+      w.out.innerHTML = "";
+      var blob = await TK.canvasToBlob(c, type, (parseFloat(w.controls.querySelector(".rq").value) || 92) / 100);
+      var b = TK.el('<button type="button" class="btn primary">Download resized.' + (EXT_FOR[type] || "png") + " (" + TK.fmtBytes(blob.size) + ")</button>");
+      b.addEventListener("click", function () { TK.download(blob, "resized." + (EXT_FOR[type] || "png")); });
+      w.out.appendChild(b);
     });
-  }, null);
+  }, computeResize);
 
   TK.register("convert-image", function (root) {
     var w = workspace(root);
-    w.controls.innerHTML = '<label class="fld inline"><span>Convert to</span><select class="fmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>' +
+    w.controls.innerHTML = '<label class="fld inline"><span>Convert to</span><select class="fmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option><option value="image/avif">AVIF (if browser supports)</option></select></label>' +
+      '<label class="fld inline"><span>Quality <b class="qv">92</b>%</span><input type="range" class="q" min="5" max="100" value="92"></label>' +
+      '<label class="fld inline"><span>Background (for JPG)</span><input type="color" class="bgc" value="#ffffff"></label>' +
       '<button type="button" class="btn primary go">Convert</button>';
+    var q2 = w.controls.querySelector(".q");
+    q2.addEventListener("input", function () { w.controls.querySelector(".qv").textContent = q2.value; });
     w.controls.querySelector(".go").addEventListener("click", async function () {
       if (!w.require()) return;
       var type = w.controls.querySelector(".fmt").value;
-      var ext = type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg";
+      var ext = EXT_FOR[type] || "jpg";
       var c = w.draw();
-      if (type === "image/jpeg") { // JPEG has no transparency — paint white behind.
+      if (type === "image/jpeg") { // JPEG has no transparency — paint the chosen background behind.
         var bg = document.createElement("canvas"); bg.width = c.width; bg.height = c.height;
-        var bx = bg.getContext("2d"); bx.fillStyle = "#ffffff"; bx.fillRect(0, 0, bg.width, bg.height); bx.drawImage(c, 0, 0); c = bg;
+        var bx = bg.getContext("2d"); bx.fillStyle = w.controls.querySelector(".bgc").value; bx.fillRect(0, 0, bg.width, bg.height); bx.drawImage(c, 0, 0); c = bg;
       }
-      var blob = await TK.canvasToBlob(c, type, 0.92);
+      var blob = await TK.canvasToBlob(c, type, type === "image/png" ? undefined : (+q2.value) / 100);
+      if (!blob) { TK.toast("This browser could not encode " + ext.toUpperCase()); return; }
       w.out.innerHTML = '<p>Converted: <strong>' + TK.fmtBytes(blob.size) + '</strong></p>';
       var b = TK.el('<button type="button" class="btn primary">Download .' + ext + "</button>");
       b.addEventListener("click", function () { TK.download(blob, "converted." + ext); });
       w.out.appendChild(b);
     });
-  }, null);
+  }, function (type) { return EXT_FOR[type] || null; });
 
   TK.register("crop-image", function (root) {
     var w = workspace(root);
     w.controls.innerHTML = ["top", "right", "bottom", "left"].map(function (side) {
       return '<label class="fld inline"><span>Crop ' + side + ' %</span><input type="number" class="cr-' + side + '" value="0" min="0" max="49"></label>';
-    }).join("") + '<button type="button" class="btn primary go">Crop image</button>';
+    }).join("") + '<label class="fld inline"><span>Aspect preset (centred)</span><select class="preset"><option value="">None</option><option value="1:1">1:1</option><option value="4:5">4:5</option><option value="16:9">16:9</option><option value="3:2">3:2</option></select></label>' +
+      '<button type="button" class="btn primary go">Crop image</button><p class="muted readout"></p>';
+    function readout() {
+      if (!w.img) return;
+      var pct = {}; ["top", "right", "bottom", "left"].forEach(function (sd) { pct[sd] = parseFloat(w.controls.querySelector(".cr-" + sd).value) || 0; });
+      var r = cropFromPercents(w.img.naturalWidth, w.img.naturalHeight, pct);
+      w.controls.querySelector(".readout").textContent = "Result: " + r.w + " × " + r.h + " px, starting at (" + r.x + ", " + r.y + ").";
+    }
+    ["top", "right", "bottom", "left"].forEach(function (sd) { w.controls.querySelector(".cr-" + sd).addEventListener("input", readout); });
+    w.onLoad = readout;
+    w.controls.querySelector(".preset").addEventListener("change", function () {
+      var v = this.value; if (!v || !w.img) return;
+      var parts = v.split(":"), target = (+parts[0]) / (+parts[1]), cur = w.img.naturalWidth / w.img.naturalHeight;
+      ["top", "right", "bottom", "left"].forEach(function (sd) { w.controls.querySelector(".cr-" + sd).value = 0; });
+      if (cur > target) { var cut = (1 - target / cur) * 50; w.controls.querySelector(".cr-left").value = cut.toFixed(1); w.controls.querySelector(".cr-right").value = cut.toFixed(1); }
+      else { var cut2 = (1 - cur / target) * 50; w.controls.querySelector(".cr-top").value = cut2.toFixed(1); w.controls.querySelector(".cr-bottom").value = cut2.toFixed(1); }
+      readout();
+    });
     w.controls.querySelector(".go").addEventListener("click", async function () {
       if (!w.require()) return;
-      var g = function (s) { return Math.min(49, Math.max(0, parseFloat(w.controls.querySelector(".cr-" + s).value) || 0)) / 100; };
-      var iw = w.img.naturalWidth, ih = w.img.naturalHeight;
-      var x = iw * g("left"), y = ih * g("top");
-      var cw = iw * (1 - g("left") - g("right")), ch = ih * (1 - g("top") - g("bottom"));
-      var c = document.createElement("canvas"); c.width = Math.round(cw); c.height = Math.round(ch);
-      c.getContext("2d").drawImage(w.img, x, y, cw, ch, 0, 0, c.width, c.height);
+      var pct = {}; ["top", "right", "bottom", "left"].forEach(function (sd) { pct[sd] = parseFloat(w.controls.querySelector(".cr-" + sd).value) || 0; });
+      var r = cropFromPercents(w.img.naturalWidth, w.img.naturalHeight, pct);
+      var c = document.createElement("canvas"); c.width = r.w; c.height = r.h;
+      c.getContext("2d").drawImage(w.img, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
       w.out.innerHTML = ""; w.out.appendChild(saveRow(w, c, "cropped.png"));
     });
-  }, null);
+  }, cropFromPercents);
 
   TK.register("rotate-image", function (root) {
     var w = workspace(root);
@@ -147,9 +221,12 @@
     w.controls.querySelector(".rr").addEventListener("click", function () { state.deg = (state.deg + 90) % 360; render(); });
     w.controls.querySelector(".fh").addEventListener("click", function () { state.flipH = !state.flipH; render(); });
     w.controls.querySelector(".fv").addEventListener("click", function () { state.flipV = !state.flipV; render(); });
+    var fmtRow = TK.el('<label class="fld inline"><span>Download format</span><select class="rfmt"><option value="image/png">PNG</option><option value="image/jpeg">JPG</option><option value="image/webp">WebP</option></select></label>');
+    w.controls.appendChild(fmtRow);
     w.controls.querySelector(".save").addEventListener("click", async function () {
       if (!w.require()) return;
-      TK.download(await TK.canvasToBlob(canvas, "image/png"), "rotated.png");
+      var type = w.controls.querySelector(".rfmt").value;
+      TK.download(await TK.canvasToBlob(canvas, type, 0.92), "rotated." + (EXT_FOR[type] || "png"));
     });
   }, null);
 
@@ -195,10 +272,12 @@
       var zip = new JSZip();
       var sizes = [16, 32, 48, 64, 128, 180, 192, 512];
       var pngBuffers = {};
+      var sq = squareCrop(w.img.naturalWidth, w.img.naturalHeight);
+      if (w.img.naturalWidth !== w.img.naturalHeight) TK.toast("Non-square image centre-cropped to square for the favicon set.");
       for (var i = 0; i < sizes.length; i++) {
         var s = sizes[i];
         var c = document.createElement("canvas"); c.width = s; c.height = s;
-        c.getContext("2d").drawImage(w.img, 0, 0, s, s);
+        c.getContext("2d").drawImage(w.img, sq.x, sq.y, sq.w, sq.h, 0, 0, s, s);
         var blob = await TK.canvasToBlob(c, "image/png");
         var buf = await blob.arrayBuffer();
         pngBuffers[s] = new Uint8Array(buf);
@@ -225,7 +304,7 @@
       TK.download(await zip.generateAsync({ type: "blob" }), "favicon-set.zip");
       w.out.innerHTML = "<p>✓ favicon-set.zip is downloading — it contains favicon.ico plus PNGs from 16×16 to 512×512.</p>";
     });
-  }, null);
+  }, squareCrop);
 
   TK.register("image-to-base64", function (root) {
     var w = workspace(root);

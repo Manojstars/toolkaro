@@ -319,16 +319,104 @@
     });
   }, null);
 
+  /* ── Adaptive palette (median-cut) + Floyd–Steinberg dithering ── */
+  function medianCutPalette(pixels, maxColors) {
+    // pixels: flat array of [r,g,b]. Returns up to maxColors [r,g,b].
+    maxColors = maxColors || 256;
+    if (!pixels.length) return [[0, 0, 0]];
+    function rangeOf(box, ch) { var mn = 255, mx = 0; box.forEach(function (px) { if (px[ch] < mn) mn = px[ch]; if (px[ch] > mx) mx = px[ch]; }); return mx - mn; }
+    var boxes = [pixels.slice()];
+    while (boxes.length < maxColors) {
+      var bi = -1, bch = 0, brange = 0;
+      boxes.forEach(function (box, i) {
+        if (box.length < 2) return;
+        for (var ch = 0; ch < 3; ch++) { var r = rangeOf(box, ch); if (r > brange) { brange = r; bi = i; bch = ch; } }
+      });
+      if (bi < 0 || !brange) break;
+      var box = boxes.splice(bi, 1)[0];
+      box.sort(function (a, b) { return a[bch] - b[bch]; });
+      var mid = Math.floor(box.length / 2);
+      boxes.push(box.slice(0, mid), box.slice(mid));
+    }
+    return boxes.map(function (box) {
+      var r = 0, g = 0, b = 0;
+      box.forEach(function (px) { r += px[0]; g += px[1]; b += px[2]; });
+      var n = Math.max(1, box.length);
+      return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+    });
+  }
+  function nearestColour(palette, r, g, b) {
+    var best = 0, bd = Infinity;
+    for (var i = 0; i < palette.length; i++) {
+      var dr = r - palette[i][0], dg = g - palette[i][1], db = b - palette[i][2], d = dr * dr + dg * dg + db * db;
+      if (d < bd) { bd = d; best = i; }
+    }
+    return best;
+  }
+  function ditherToPalette(data, w, h, palette) {
+    var buf = new Float32Array(w * h * 3);
+    for (var i = 0; i < w * h; i++) { buf[i * 3] = data[i * 4]; buf[i * 3 + 1] = data[i * 4 + 1]; buf[i * 3 + 2] = data[i * 4 + 2]; }
+    var out = new Uint8Array(w * h);
+    function spread(x, y, er, eg, eb, f) {
+      if (x < 0 || x >= w || y >= h) return;
+      var j = (y * w + x) * 3;
+      buf[j] += er * f; buf[j + 1] += eg * f; buf[j + 2] += eb * f;
+    }
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var k = (y * w + x) * 3;
+      var r = Math.max(0, Math.min(255, buf[k])), g = Math.max(0, Math.min(255, buf[k + 1])), b = Math.max(0, Math.min(255, buf[k + 2]));
+      var idx = nearestColour(palette, r, g, b);
+      out[y * w + x] = idx;
+      var pc = palette[idx], er = r - pc[0], eg = g - pc[1], eb = b - pc[2];
+      spread(x + 1, y, er, eg, eb, 7 / 16); spread(x - 1, y + 1, er, eg, eb, 3 / 16);
+      spread(x, y + 1, er, eg, eb, 5 / 16); spread(x + 1, y + 1, er, eg, eb, 1 / 16);
+    }
+    return out;
+  }
+  function encodeGIFWithPalette(width, height, frames, delayCs, palette) {
+    var out = [];
+    function ps(str) { for (var j = 0; j < str.length; j++) out.push(str.charCodeAt(j)); }
+    function p16(v) { out.push(v & 255, (v >> 8) & 255); }
+    ps("GIF89a"); p16(width); p16(height);
+    out.push(0xF7, 0, 0);
+    for (var i = 0; i < 256; i++) {
+      var c = palette[Math.min(i, palette.length - 1)] || [0, 0, 0];
+      out.push(c[0], c[1], c[2]);
+    }
+    ps("!\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00");
+    frames.forEach(function (frame) {
+      out.push(0x21, 0xF9, 4, 0); p16(delayCs); out.push(0, 0);
+      out.push(0x2C); p16(0); p16(0); p16(width); p16(height); out.push(0);
+      out.push(8);
+      var data = lzwEncode(frame, 8);
+      for (var d = 0; d < data.length; d += 255) {
+        var chunk = data.slice(d, d + 255);
+        out.push(chunk.length);
+        for (var q = 0; q < chunk.length; q++) out.push(chunk[q]);
+      }
+      out.push(0);
+    });
+    out.push(0x3B);
+    return new Uint8Array(out);
+  }
+
   /* ── GIF tools ──────────────────────────────────────────────── */
   function canvasFramesToGIF(frames, delayCs) {
     var w = frames[0].width, h = frames[0].height;
+    // Build one adaptive palette for the whole clip: sample every 16th
+    // pixel of every frame, median-cut to 256 colours, then map each
+    // frame with Floyd–Steinberg dithering.
+    var sample = [];
+    frames.forEach(function (c) {
+      var data = c.getContext("2d").getImageData(0, 0, w, h).data;
+      for (var i = 0; i < w * h; i += 16) sample.push([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
+    });
+    var palette = medianCutPalette(sample, 256);
     var planes = frames.map(function (c) {
       var data = c.getContext("2d").getImageData(0, 0, w, h).data;
-      var plane = new Uint8Array(w * h);
-      for (var i = 0; i < w * h; i++) plane[i] = quantize(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
-      return plane;
+      return ditherToPalette(data, w, h, palette);
     });
-    return encodeGIF(w, h, planes, delayCs);
+    return encodeGIFWithPalette(w, h, planes, delayCs, palette);
   }
   TK.register("video-to-gif", function (root) {
     var t = videoTool(root, {
@@ -357,16 +445,35 @@
       }
     });
     t.wrap.querySelector(".go").textContent = "Build GIF";
-  }, { encode: encodeGIF, quantize: quantize });
+  }, { encode: encodeGIF, quantize: quantize, palette: medianCutPalette, dither: ditherToPalette, encodeWithPalette: encodeGIFWithPalette, framesToGIF: canvasFramesToGIF });
 
+  function fitRect(srcW, srcH, dstW, dstH, mode) {
+    if (mode === "stretch") return { x: 0, y: 0, w: dstW, h: dstH };
+    var scale = mode === "cover" ? Math.max(dstW / srcW, dstH / srcH) : Math.min(dstW / srcW, dstH / srcH);
+    var w = Math.round(srcW * scale), h = Math.round(srcH * scale);
+    return { x: Math.round((dstW - w) / 2), y: Math.round((dstH - h) / 2), w: w, h: h };
+  }
   TK.register("images-to-gif", function (root) {
     var files = [];
     var wrap = TK.el('<div><div class="dz"></div><div class="btn-row"><label class="fld inline"><span>Frame delay (ms)</span><input type="number" class="delay" value="300" min="20" step="10"></label><label class="fld inline"><span>Max width</span><select class="w"><option>320</option><option selected>480</option><option>720</option></select></label>' +
-      '<button type="button" class="btn primary go">Build GIF</button><span class="note stat"></span></div><div class="tool-out"></div></div>');
+      '<label class="fld inline"><span>Fit</span><select class="fit"><option value="contain" selected>Letterbox (keep whole image)</option><option value="cover">Cover (fill frame, crop edges)</option><option value="stretch">Stretch to frame</option></select></label>' +
+      '<button type="button" class="btn primary go">Build GIF</button><span class="note stat"></span></div><div class="queue"></div><div class="tool-out"></div></div>');
     root.appendChild(wrap);
+    var queueEl = wrap.querySelector(".queue");
+    function renderQueue() {
+      queueEl.innerHTML = files.map(function (f, i) {
+        return '<span class="qitem" style="display:inline-block;margin:3px;padding:6px 8px;border:1px solid #ccc;border-radius:8px;font-size:12px">' + (i + 1) + ". " + TK.esc(f.name) +
+          ' <button type="button" class="btn ghost qup" data-i="' + i + '" title="Move earlier">↑</button>' +
+          ' <button type="button" class="btn ghost qdown" data-i="' + i + '" title="Move later">↓</button>' +
+          ' <button type="button" class="btn ghost qrm" data-i="' + i + '" title="Remove">✕</button></span>';
+      }).join("");
+      queueEl.querySelectorAll(".qrm").forEach(function (b) { b.addEventListener("click", function () { files.splice(+b.dataset.i, 1); renderQueue(); stat(); }); });
+      queueEl.querySelectorAll(".qup").forEach(function (b) { b.addEventListener("click", function () { var i = +b.dataset.i; if (i > 0) { var t = files[i - 1]; files[i - 1] = files[i]; files[i] = t; renderQueue(); } }); });
+      queueEl.querySelectorAll(".qdown").forEach(function (b) { b.addEventListener("click", function () { var i = +b.dataset.i; if (i < files.length - 1) { var t = files[i + 1]; files[i + 1] = files[i]; files[i] = t; renderQueue(); } }); });
+    }
+    function stat() { wrap.querySelector(".stat").textContent = files.length + " image(s) queued."; }
     wrap.querySelector(".dz").appendChild(TK.dropzone({ accept: "image/*", multiple: true, label: "Drop the images for your GIF, in order", onFiles: function (fs) {
-      files = files.concat(fs);
-      wrap.querySelector(".stat").textContent = files.length + " image(s) queued.";
+      files = files.concat(fs); renderQueue(); stat();
     } }));
     wrap.querySelector(".go").addEventListener("click", async function () {
       if (files.length < 2) { TK.toast("Add at least two images"); return; }
@@ -375,18 +482,22 @@
       var first = loaded[0].img;
       var scale = Math.min(1, targetW / first.naturalWidth);
       var w = Math.max(2, Math.round(first.naturalWidth * scale)), h = Math.max(2, Math.round(first.naturalHeight * scale));
+      var fit = wrap.querySelector(".fit").value;
       var frames = loaded.map(function (L) {
         var c = document.createElement("canvas"); c.width = w; c.height = h;
-        c.getContext("2d").drawImage(L.img, 0, 0, w, h);
+        var g = c.getContext("2d");
+        g.fillStyle = "#000000"; g.fillRect(0, 0, w, h);
+        var r = fitRect(L.img.naturalWidth, L.img.naturalHeight, w, h, fit);
+        g.drawImage(L.img, r.x, r.y, r.w, r.h);
         return c;
       });
       var bytes = canvasFramesToGIF(frames, Math.round((+wrap.querySelector(".delay").value) / 10));
       var blob = new Blob([bytes], { type: "image/gif" });
       TK.download(blob, "animated.gif");
       var url = URL.createObjectURL(blob);
-      wrap.querySelector(".tool-out").innerHTML = '<img src="' + url + '" alt="Your animated GIF" style="max-width:100%"><p>' + w + "×" + h + ", " + frames.length + " frames, " + TK.fmtBytes(blob.size) + "</p>";
+      wrap.querySelector(".tool-out").innerHTML = '<img src="' + url + '" alt="Your animated GIF" style="max-width:100%"><p>' + w + "×" + h + ", " + frames.length + " frames, " + TK.fmtBytes(blob.size) + " — fit mode: " + fit + ".</p>";
     });
-  }, { encode: encodeGIF });
+  }, { encode: encodeGIF, fitRect: fitRect });
 
   TK.register("gif-frame-extractor", function (root) {
     var wrap = TK.el('<div><div class="dz"></div><div class="tool-out"></div></div>');
@@ -435,6 +546,12 @@
   function fullDraw(c, canvas, vid) { c.drawImage(vid, 0, 0, canvas.width, canvas.height); }
   TK.register("trim-video", function (root) {
     videoTool(root, { label: "Drop a video to trim", action: "Trim & download", suffix: "-trimmed",
+      onLoad: function (wrap, state) {
+        var endIn = wrap.querySelector(".end");
+        if (endIn) { endIn.value = state.vid.duration.toFixed(1); endIn.max = state.vid.duration; }
+        var startIn = wrap.querySelector(".start");
+        if (startIn) startIn.max = state.vid.duration;
+      },
       controls: '<div class="btn-row"><label class="fld inline"><span>Start (s)</span><input type="number" class="start" value="0" min="0" step="0.1"></label><label class="fld inline"><span>End (s)</span><input type="number" class="end" value="10" min="0" step="0.1"></label></div>',
       run: function (wrap, state) {
         var start = parseFloat(wrap.querySelector(".start").value) || 0;
@@ -446,12 +563,13 @@
 
   TK.register("crop-video", function (root) {
     videoTool(root, { label: "Drop a video to crop (centre crop)", action: "Crop & download", suffix: "-cropped",
-      controls: '<div class="btn-row"><label class="fld inline"><span>Crop to</span><select class="ratio"><option value="1:1">Square 1:1</option><option value="4:5">Portrait 4:5</option><option value="9:16">Vertical 9:16</option><option value="16:9">Wide 16:9</option><option value="4:3">Classic 4:3</option></select></label></div>',
+      controls: '<div class="btn-row"><label class="fld inline"><span>Crop to</span><select class="ratio"><option value="1:1">Square 1:1</option><option value="4:5">Portrait 4:5</option><option value="9:16">Vertical 9:16</option><option value="16:9">Wide 16:9</option><option value="4:3">Classic 4:3</option></select></label><label class="fld inline"><span>Focus X % (0 = left, 100 = right)</span><input type="range" class="fx" min="0" max="100" value="50"></label><label class="fld inline"><span>Focus Y % (0 = top, 100 = bottom)</span><input type="range" class="fy" min="0" max="100" value="50"></label></div><p class="note">The crop window is centred on the focus point — slide X/Y to keep a face or subject in frame instead of a blind centre crop.</p>',
       run: function (wrap, state) {
         var parts = wrap.querySelector(".ratio").value.split(":"), rw = +parts[0], rh = +parts[1];
         var vw = state.vid.videoWidth, vh = state.vid.videoHeight, target = rw / rh, cur = vw / vh;
         var sw = cur > target ? vh * target : vw, sh = cur > target ? vh : vw / target;
-        var sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+        var fx = (+wrap.querySelector(".fx").value || 50) / 100, fy = (+wrap.querySelector(".fy").value || 50) / 100;
+        var sx = Math.max(0, Math.min(vw - sw, fx * vw - sw / 2)), sy = Math.max(0, Math.min(vh - sh, fy * vh - sh / 2));
         return processVideo(state.vid, { outW: Math.round(sw), outH: Math.round(sh), audio: true, draw: function (c, canvas, vid) {
           c.drawImage(vid, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
         } });
@@ -470,11 +588,28 @@
 
   TK.register("compress-video", function (root) {
     videoTool(root, { label: "Drop a video to compress", action: "Compress & download", suffix: "-compressed",
-      controls: '<div class="btn-row"><label class="fld inline"><span>Quality</span><select class="q"><option value="4000000">Balanced (~4 Mbps)</option><option value="2000000" selected>Small (~2 Mbps)</option><option value="800000">Tiny (~0.8 Mbps)</option></select></label><label class="fld inline"><span>Max height</span><select class="h"><option value="0">Keep original</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label></div><p class="note">Re-encoding runs in real time. WebM output is usually far smaller than the camera original.</p>',
+      onLoad: function (wrap, state) {
+        var srcBps = state.vid.duration ? state.file.size * 8 / state.vid.duration : 0;
+        var note = wrap.querySelector(".srcnote");
+        if (note) note.textContent = "Source: " + TK.fmtBytes(state.file.size) + ", about " + (srcBps / 1000000).toFixed(2) + " Mbps. Options above the source bitrate are disabled — re-encoding at a higher bitrate only makes the file bigger.";
+        var sel = wrap.querySelector(".q");
+        Array.prototype.forEach.call(sel.options, function (o) { if (+o.value >= srcBps && srcBps > 0) { o.disabled = true; o.textContent += " (above source)"; } });
+        if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) {
+          for (var i = sel.options.length - 1; i >= 0; i--) if (!sel.options[i].disabled) { sel.selectedIndex = i; break; }
+        }
+      },
+      controls: '<div class="btn-row"><label class="fld inline"><span>Quality</span><select class="q"><option value="4000000">Balanced (~4 Mbps)</option><option value="2000000" selected>Small (~2 Mbps)</option><option value="800000">Tiny (~0.8 Mbps)</option></select></label><label class="fld inline"><span>Max height</span><select class="h"><option value="0">Keep original</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option></select></label><label class="fld inline"><span>Target size (MB, 0 = use Quality)</span><input type="number" class="tmb" value="0" min="0" step="1"></label></div><p class="note srcnote"></p><p class="note">Re-encoding runs in real time. With a target size, the bitrate is derived from the clip duration (size ÷ duration, with ~15% held back for audio and container overhead). After export, the tool reports input → output size.</p>',
       run: function (wrap, state) {
         var maxH = +wrap.querySelector(".h").value;
         var scale = maxH && state.vid.videoHeight > maxH ? maxH / state.vid.videoHeight : 1;
-        return processVideo(state.vid, { outW: Math.round(state.vid.videoWidth * scale), outH: Math.round(state.vid.videoHeight * scale), audio: true, bitrate: +wrap.querySelector(".q").value, draw: fullDraw });
+        var tmb = +wrap.querySelector(".tmb").value;
+        var bitrate = +wrap.querySelector(".q").value;
+        if (tmb > 0 && state.vid.duration) bitrate = Math.max(100000, Math.round(tmb * 8 * 1000000 / state.vid.duration * 0.85));
+        return processVideo(state.vid, { outW: Math.round(state.vid.videoWidth * scale), outH: Math.round(state.vid.videoHeight * scale), audio: true, bitrate: bitrate, draw: fullDraw }).then(function (blob) {
+          var stat = wrap.querySelector(".stat");
+          if (stat) stat.textContent = "✓ Exported: " + TK.fmtBytes(state.file.size) + " → " + TK.fmtBytes(blob.size) + " (" + (state.file.size ? Math.round(100 * blob.size / state.file.size) : 0) + "% of the original).";
+          return blob;
+        });
       } });
   }, null);
 
@@ -513,11 +648,18 @@
   }, null);
 
   TK.register("video-converter", function (root) {
-    videoTool(root, { label: "Drop a video to convert", action: "Convert & download", suffix: "-converted",
-      controls: '<div class="btn-row"><label class="fld inline"><span>Format</span><select class="fmt"><option value="video/webm;codecs=vp9,opus">WebM (VP9)</option><option value="video/webm;codecs=vp8,opus">WebM (VP8)</option><option value="video/webm">WebM</option><option value="video/mp4">MP4 (if this browser can record it)</option></select></label></div><p class="note fmt-note"></p>',
+    videoTool(root, { label: "Drop a video to re-encode", action: "Re-encode & download", suffix: "-converted",
+      controls: '<div class="btn-row"><label class="fld inline"><span>Format</span><select class="fmt"><option value="video/webm;codecs=vp9,opus">WebM (VP9)</option><option value="video/webm;codecs=vp8,opus">WebM (VP8)</option><option value="video/webm">WebM</option><option value="video/mp4">MP4 (if this browser can record it)</option></select></label></div><p class="note">This is a re-encode, not an ffmpeg-style conversion: the clip plays through in real time into a recorder, so it takes as long as the clip, and quality is one generation down from the original. Formats this browser cannot record are disabled below.</p><p class="note fmt-note"></p>',
       onLoad: function (wrap) {
         var sel = wrap.querySelector(".fmt"), supported = [];
-        Array.prototype.forEach.call(sel.options, function (o) { if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(o.value)) supported.push(o.textContent); });
+        Array.prototype.forEach.call(sel.options, function (o) {
+          var ok = typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(o.value);
+          if (ok) supported.push(o.textContent);
+          else { o.disabled = true; o.textContent += " — not supported in this browser"; }
+        });
+        if (sel.selectedOptions[0] && sel.selectedOptions[0].disabled) {
+          for (var i = 0; i < sel.options.length; i++) if (!sel.options[i].disabled) { sel.selectedIndex = i; break; }
+        }
         wrap.querySelector(".fmt-note").textContent = supported.length ? "This browser can record: " + supported.join(", ") + "." : "This browser exposes no MediaRecorder video formats.";
       },
       run: function (wrap, state) {
@@ -535,42 +677,64 @@
       (cfg.extra || "") +
       '<video class="vid" autoplay muted playsinline style="width:100%" hidden></video>' +
       '<div class="btn-row"><button type="button" class="btn primary start"' + (hasApi ? "" : " disabled") + '>Start recording</button>' +
-      '<button type="button" class="btn ghost stop" hidden>Stop</button><span class="note stat"></span></div><div class="tool-out"></div></div>');
+      '<button type="button" class="btn ghost pause" hidden>Pause</button>' +
+      '<button type="button" class="btn ghost stop" hidden>Stop</button><span class="note stat"></span><span class="note timer"></span></div><div class="tool-out"></div></div>');
     root.appendChild(wrap);
-    var stream = null, rec = null, chunks = [];
+    var stream = null, rec = null, chunks = [], timerIv = null, startedAt = 0, pausedMs = 0, pauseStart = 0, takeNo = 0;
+    function fmtElapsed(ms) { var sec = Math.floor(ms / 1000); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+    function tickTimer() {
+      var el = wrap.querySelector(".timer");
+      if (el) el.textContent = "⏺ " + fmtElapsed(Date.now() - startedAt - pausedMs - (pauseStart ? Date.now() - pauseStart : 0));
+    }
     wrap.querySelector(".start").addEventListener("click", function () {
       cfg.getStream(wrap).then(function (s) {
         stream = s;
         var vid = wrap.querySelector(".vid");
-        if (cfg.showPreview && vid) { vid.srcObject = s; vid.hidden = false; }
+        if (cfg.showPreview && vid) { vid.srcObject = s; vid.hidden = false; if (cfg.mirror) vid.style.transform = "scaleX(-1)"; }
         if (cfg.onStream) cfg.onStream(wrap, s);
         chunks = [];
         rec = new MediaRecorder(s, { mimeType: pickMime() || undefined });
         rec.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
         rec.onstop = function () {
+          clearInterval(timerIv);
           var blob = new Blob(chunks, { type: rec.mimeType || "video/webm" });
           var url = URL.createObjectURL(blob);
           var out = wrap.querySelector(".tool-out");
-          out.innerHTML = (cfg.audioOnly
+          takeNo++;
+          var take = document.createElement("div");
+          take.className = "take";
+          take.innerHTML = "<p class='note'>Take " + takeNo + " — " + fmtElapsed(Date.now() - startedAt - pausedMs) + ", " + TK.fmtBytes(blob.size) + "</p>" + (cfg.audioOnly
             ? '<audio controls src="' + url + '" style="width:100%"></audio>'
             : '<video controls src="' + url + '" style="width:100%"></video>') +
-            '<div class="btn-row"><button type="button" class="btn primary dl">Download recording (' + TK.fmtBytes(blob.size) + ")</button></div>";
-          out.querySelector(".dl").addEventListener("click", function () { TK.download(blob, cfg.filename + (cfg.audioOnly ? ".webm" : ".webm")); });
+            '<div class="btn-row"><button type="button" class="btn primary dl">Download take ' + takeNo + " (" + TK.fmtBytes(blob.size) + ")</button></div>";
+          take.querySelector(".dl").addEventListener("click", function () { TK.download(blob, cfg.filename + "-take-" + takeNo + ".webm"); });
+          out.appendChild(take);
           stream.getTracks().forEach(function (t) { t.stop(); });
           wrap.querySelector(".start").hidden = false;
           wrap.querySelector(".stop").hidden = true;
-          wrap.querySelector(".stat").textContent = "Recording ready below.";
+          wrap.querySelector(".pause").hidden = true;
+          wrap.querySelector(".timer").textContent = "";
+          wrap.querySelector(".stat").textContent = "Recording ready below — earlier takes are kept, nothing is overwritten.";
           if (cfg.onStop) cfg.onStop(wrap);
         };
         rec.start(250);
+        startedAt = Date.now(); pausedMs = 0; pauseStart = 0;
+        timerIv = setInterval(tickTimer, 250); tickTimer();
         wrap.querySelector(".start").hidden = true;
         wrap.querySelector(".stop").hidden = false;
+        wrap.querySelector(".pause").hidden = false;
+        wrap.querySelector(".pause").textContent = "Pause";
         wrap.querySelector(".stat").textContent = "● Recording…";
       }).catch(function (e) {
         wrap.querySelector(".stat").textContent = "⚠ " + (e.name === "NotAllowedError" ? "Permission was denied — allow access in the browser prompt and try again." : e.message);
       });
     });
     wrap.querySelector(".stop").addEventListener("click", function () { if (rec && rec.state !== "inactive") rec.stop(); });
+    wrap.querySelector(".pause").addEventListener("click", function (e) {
+      if (!rec) return;
+      if (rec.state === "recording" && rec.pause) { rec.pause(); pauseStart = Date.now(); e.target.textContent = "Resume"; wrap.querySelector(".stat").textContent = "❚❚ Paused."; }
+      else if (rec.state === "paused" && rec.resume) { rec.resume(); if (pauseStart) { pausedMs += Date.now() - pauseStart; pauseStart = 0; } e.target.textContent = "Pause"; wrap.querySelector(".stat").textContent = "● Recording…"; }
+    });
     return wrap;
   }
   TK.register("screen-recorder", function (root) {
@@ -593,7 +757,7 @@
 
   TK.register("webcam-recorder", function (root) {
     recorderUi(root, {
-      api: "getUserMedia", showPreview: true, filename: "webcam-recording",
+      api: "getUserMedia", showPreview: true, mirror: true, filename: "webcam-recording",
       okText: "Records your webcam and microphone with the Camera API. The stream stays on this device; the WebM file is created when you stop.",
       badText: "Camera access (getUserMedia) is not available in this browser or context (it needs HTTPS or localhost).",
       getStream: function () { return navigator.mediaDevices.getUserMedia({ video: true, audio: true }); }
@@ -636,7 +800,7 @@
     var wrap = TK.el('<div>' + capNote(hasApi, "Uses your webcam locally — the photo is captured to a canvas on this device and never uploaded.", "Camera access (getUserMedia) is not available in this browser or context (it needs HTTPS or localhost).") +
       '<video class="vid" autoplay muted playsinline style="width:100%" hidden></video>' +
       '<div class="btn-row"><button type="button" class="btn primary start"' + (hasApi ? "" : " disabled") + '>Start camera</button>' +
-      '<button type="button" class="btn primary snap" hidden>Take photo</button><span class="note stat"></span></div><div class="tool-out"></div></div>');
+      '<button type="button" class="btn primary snap" hidden>Take photo</button><button type="button" class="btn ghost retake" hidden>Retake (restart camera)</button><span class="note stat"></span></div><div class="tool-out"></div></div>');
     root.appendChild(wrap);
     var stream = null;
     wrap.querySelector(".start").addEventListener("click", function () {
@@ -644,9 +808,15 @@
         stream = s;
         var vid = wrap.querySelector(".vid");
         vid.srcObject = s; vid.hidden = false;
-        wrap.querySelector(".snap").hidden = false;
+        var sb = wrap.querySelector(".snap"); sb.hidden = false; sb.disabled = false;
+        wrap.querySelector(".retake").hidden = true;
         wrap.querySelector(".start").hidden = true;
       }).catch(function (e) { wrap.querySelector(".stat").textContent = "⚠ " + e.message; });
+    });
+    wrap.querySelector(".retake").addEventListener("click", function () {
+      wrap.querySelector(".retake").hidden = true;
+      wrap.querySelector(".start").hidden = false;
+      wrap.querySelector(".stat").textContent = "Camera stopped. Start the camera to take a new photo.";
     });
     wrap.querySelector(".snap").addEventListener("click", function () {
       var vid = wrap.querySelector(".vid");
@@ -662,7 +832,10 @@
       });
       out.appendChild(btn);
       if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
-      wrap.querySelector(".stat").textContent = "Photo captured — camera stopped.";
+      var snapBtn = wrap.querySelector(".snap");
+      snapBtn.hidden = true; snapBtn.disabled = true;
+      wrap.querySelector(".retake").hidden = false;
+      wrap.querySelector(".stat").textContent = "Photo captured — camera stopped. Use Retake for a new photo (the frozen frame cannot be re-downloaded as a new shot).";
     });
   }, { supported: function () { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); } });
 })();

@@ -150,8 +150,11 @@
         return { f: v.f, lambda: v.lambda, period: period, c: C, steps: steps };
     }),
 
-    /* 7/8 — shared optics solver for lens & mirror equations */
-    opticsSolve: function (obj) {
+    /* 7/8 — shared optics solver for lens & mirror equations.
+       kind is "lens" or "mirror": the equation is the same, but the
+       plain-English geometry of where the image forms is NOT (audit D7),
+       and magnification is signed, m = −v/u (audit D8). */
+    opticsSolve: function (obj, kind) {
       if (!obj || typeof obj !== "object") throw new Error("Give the values as an object.");
       var keys = ["f", "u", "v"], labels = { f: "Focal length (f)", u: "Object distance (u)", v: "Image distance (v)" };
       var nulls = [], out = {};
@@ -185,11 +188,17 @@
         steps.push("1/u = 1/f − 1/v = 1/" + fmt(out.f) + " − 1/" + fmt(out.v) + " = " + fmt(invU) + ".");
         steps.push("So u = 1 ÷ " + fmt(invU) + " = " + out.u + ".");
       }
-      var mag = fmt(out.v / out.u);
-      steps.push("Magnification m = v ÷ u = " + fmt(out.v) + " ÷ " + fmt(out.u) + " = " + mag + ".");
-      steps.push(out.v > 0
-        ? "v is positive, so the image is real (it forms on the opposite side / on a screen)."
-        : "v is negative, so the image is virtual (it forms on the same side as the object).");
+      var mag = fmt(-out.v / out.u);
+      steps.push("Magnification m = −v ÷ u = −" + fmt(out.v) + " ÷ " + fmt(out.u) + " = " + mag + "." + (mag < 0 ? " The minus sign means the image is inverted." : " A positive m means the image is upright."));
+      if (kind === "mirror") {
+        steps.push(out.v > 0
+          ? "v is positive, so the image is real — it forms in front of the mirror, on the same side as the object, and can be caught on a screen."
+          : "v is negative, so the image is virtual — it forms behind the mirror, where the reflected rays only appear to meet.");
+      } else {
+        steps.push(out.v > 0
+          ? "v is positive, so the image is real (it forms on the opposite side of the lens from the object, and can be caught on a screen)."
+          : "v is negative, so the image is virtual (it forms on the same side of the lens as the object).");
+      }
       return { f: out.f, u: out.u, v: out.v, magnification: mag, steps: steps };
     },
 
@@ -257,11 +266,11 @@
 
   // Lens and mirror logic share the solver but present different field names.
   var lensLogic = makeSolve(function (obj) {
-    var r = F.opticsSolve(obj);
-    return { f: r.f, u: r.u, v: r.v, magnification: r.magnification, imageType: r.v > 0 ? "real" : "virtual", steps: r.steps };
+    var r = F.opticsSolve(obj, "lens");
+    return { f: r.f, u: r.u, v: r.v, magnification: r.magnification, imageType: r.v > 0 ? "real and inverted" : "virtual and upright", steps: r.steps };
   });
   var mirrorLogic = makeSolve(function (obj) {
-    var r = F.opticsSolve(obj);
+    var r = F.opticsSolve(obj, "mirror");
     return { f: r.f, u: r.u, v: r.v, magnification: r.magnification, imageNature: r.v > 0 ? "real and inverted" : "virtual and upright", steps: r.steps };
   });
 
@@ -406,7 +415,7 @@
       fld("Focal length f (cm)", "f-f", "10") +
       fld("Object distance u (cm)", "f-u", "30") +
       fld("Image distance v (cm) — leave blank to solve for it", "f-v", "") +
-      '<p class="note">Sign convention: real-is-positive — distances to real images are positive; a negative v means a virtual image on the same side as the object. Magnification m = v ÷ u.</p>' +
+      '<p class="note">Sign convention: real-is-positive — distances to real images are positive; a negative v means a virtual image on the same side as the object. Magnification m = −v ÷ u — a negative m means the image is inverted, a positive m means it is upright.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -425,7 +434,7 @@
       fld("Focal length f (cm)", "f-f", "10") +
       fld("Object distance u (cm)", "f-u", "30") +
       fld("Image distance v (cm) — leave blank to solve for it", "f-v", "") +
-      '<p class="note">Sign convention: real-is-positive. A concave mirror has a positive focal length; a convex mirror has a negative focal length (its focus is virtual, behind the mirror). Magnification m = v ÷ u.</p>' +
+      '<p class="note">Sign convention: real-is-positive. A concave mirror has a positive focal length; a convex mirror has a negative focal length (its focus is virtual, behind the mirror). Magnification m = −v ÷ u — a negative m means the image is inverted, a positive m means it is upright.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");

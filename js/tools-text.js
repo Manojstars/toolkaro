@@ -2,46 +2,107 @@
 // so the smoke tests can verify them without driving the UI.
 (function () {
   "use strict";
+  // Split into sentences without treating abbreviations ("Mr.", "Dr.", "e.g.")
+  // or decimals ("3.14") as sentence ends.
+  function splitSentences(t) {
+    var ABBR = { mr: 1, mrs: 1, ms: 1, dr: 1, st: 1, vs: 1, jr: 1, sr: 1, prof: 1, inc: 1, ltd: 1, "e.g": 1, "i.e": 1, "u.s": 1, "u.k": 1, no: 1, fig: 1, approx: 1 };
+    var out = [], start = 0, i, ch;
+    for (i = 0; i < t.length; i++) {
+      ch = t[i];
+      if (ch !== "." && ch !== "!" && ch !== "?") continue;
+      if (ch === ".") {
+        var prev = t[i - 1] || "", next = t[i + 1] || "";
+        if (/\d/.test(prev) && /\d/.test(next)) continue; // decimal point
+        var word = (t.slice(0, i).match(/[A-Za-z]+(?:\.[A-Za-z]+)?$/) || [""])[0].toLowerCase();
+        if (ABBR[word]) continue;
+        if (/[A-Z]/.test(prev) && (i < 2 || /\s/.test(t[i - 2]))) continue; // single initial "A. Smith"
+      }
+      // Consume the run of end punctuation plus any closing quote/bracket.
+      var j = i;
+      while (j + 1 < t.length && /[.!?\"')\]]/.test(t[j + 1])) j++;
+      var seg = t.slice(start, j + 1).trim();
+      if (seg) out.push(seg);
+      start = j + 1; i = j;
+    }
+    var tail = t.slice(start).trim();
+    if (tail && /[\p{L}\p{N}]/u.test(tail)) out.push(tail);
+    return out;
+  }
+  function graphemeCount(t) {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) {
+      var n = 0, seg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+      for (var _ of seg.segment(t)) n++;
+      return n;
+    }
+    return Array.from(t).length;
+  }
+  function graphemes(t) {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) {
+      return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(t), function (x) { return x.segment; });
+    }
+    return Array.from(t);
+  }
   var F = {
+    splitSentences: splitSentences,
+    graphemes: graphemes,
     stats: function (t) {
       var words = (t.match(/\S+/g) || []).length;
-      var sentences = (t.match(/[^.!?]+[.!?]+/g) || []).length;
+      var sentences = splitSentences(t).length;
       var paras = t.split(/\n\s*\n/).filter(function (p) { return p.trim(); }).length;
       return {
         words: words,
-        chars: t.length,
-        charsNoSpaces: t.replace(/\s/g, "").length,
+        chars: graphemeCount(t),
+        codePoints: Array.from(t).length,
+        utf16Units: t.length,
+        charsNoSpaces: graphemeCount(t.replace(/\s/g, "")),
         sentences: sentences,
         paragraphs: paras,
         lines: t === "" ? 0 : t.split("\n").length,
-        readingMinutes: words === 0 ? 0 : Math.max(1, Math.round(words / 200))
+        readingMinutes: words === 0 ? 0 : Math.round(words / 200 * 10) / 10
       };
     },
     convertCase: function (t, mode) {
+      // Split on case boundaries and acronym runs first, so existing
+      // identifiers survive: "helloWorld" -> ["hello","World"],
+      // "XMLHttpRequest" -> ["XML","Http","Request"].
+      function splitWords(str) {
+        return str.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+          .split(/[^A-Za-z0-9]+/).filter(Boolean);
+      }
+      function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); }
+      function isAcronym(w) { return w.length >= 2 && w === w.toUpperCase() && /[A-Z]/.test(w); }
+      var words = splitWords(t);
       switch (mode) {
         case "upper": return t.toUpperCase();
         case "lower": return t.toLowerCase();
-        case "title": return t.toLowerCase().replace(/(^|\s|[("'])(\S)/g, function (m, p, c) { return p + c.toUpperCase(); });
-        case "sentence": return t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, function (c) { return c.toUpperCase(); });
-        case "camel": return t.toLowerCase().replace(/[^a-zA-Z0-9]+(.)/g, function (m, c) { return c.toUpperCase(); }).replace(/^[A-Z]/, function (c) { return c.toLowerCase(); });
-        case "snake": return t.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
-        case "kebab": return t.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        case "title": return t.replace(/[A-Za-z][A-Za-z0-9']*/g, function (w) { return isAcronym(w) ? w : cap(w); });
+        case "sentence": return t.split(/(?<=[.!?]\s+)|^/).map(function (part) {
+          return part.replace(/[A-Za-z][A-Za-z0-9']*/g, function (w) { return isAcronym(w) ? w : w.toLowerCase(); })
+            .replace(/^(\s*)([a-z])/, function (m, sp, c) { return sp + c.toUpperCase(); });
+        }).join("");
+        case "camel": return words.map(function (w, i) { return i === 0 ? w.toLowerCase() : cap(w); }).join("");
+        case "pascal": return words.map(cap).join("");
+        case "snake": return words.map(function (w) { return w.toLowerCase(); }).join("_");
+        case "constant": return words.map(function (w) { return w.toUpperCase(); }).join("_");
+        case "kebab": return words.map(function (w) { return w.toLowerCase(); }).join("-");
+        case "dot": return words.map(function (w) { return w.toLowerCase(); }).join(".");
+        case "path": return words.map(function (w) { return w.toLowerCase(); }).join("/");
         case "invert": return t.replace(/[a-zA-Z]/g, function (c) { return c === c.toUpperCase() ? c.toLowerCase() : c.toUpperCase(); });
         default: return t;
       }
     },
     dedupeLines: function (t, caseSensitive) {
-      var seen = {}, out = [];
+      var seen = new Set(), out = [];
       t.split("\n").forEach(function (line) {
         var key = caseSensitive ? line : line.toLowerCase();
-        if (!seen[key]) { seen[key] = 1; out.push(line); }
+        if (!seen.has(key)) { seen.add(key); out.push(line); }
       });
       return out.join("\n");
     },
     sortLines: function (t, mode) {
       var lines = t.split("\n");
-      if (mode === "az") lines.sort(function (a, b) { return a.localeCompare(b); });
-      else if (mode === "za") lines.sort(function (a, b) { return b.localeCompare(a); });
+      if (mode === "az") lines.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }); });
+      else if (mode === "za") lines.sort(function (a, b) { return b.localeCompare(a, undefined, { numeric: true, sensitivity: "base" }); });
       else if (mode === "len") lines.sort(function (a, b) { return a.length - b.length; });
       else if (mode === "num") lines.sort(function (a, b) { return (parseFloat(a) || 0) - (parseFloat(b) || 0); });
       else if (mode === "shuffle") { for (var i = lines.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = lines[i]; lines[i] = lines[j]; lines[j] = x; } }
@@ -49,29 +110,34 @@
       return lines.join("\n");
     },
     slugify: function (t) {
-      return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+      var MAP = { "ß": "ss", "æ": "ae", "œ": "oe", "ø": "o", "đ": "d", "ð": "d", "þ": "th", "ł": "l", "ħ": "h", "ŋ": "n", "ı": "i" };
+      var s = t.toLowerCase().replace(/[ßæœøđðþłħŋı]/g, function (c) { return MAP[c] || c; });
+      return s.normalize("NFD").replace(/[̀-ͯ]/g, "")
         .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
     },
     lorem: function (count, unit) {
-      var words = ("lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum eu fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum").split(" ");
-      function sentence() {
-        var n = 6 + Math.floor(Math.random() * 9), s = [];
-        for (var i = 0; i < n; i++) s.push(words[Math.floor(Math.random() * words.length)]);
-        s[0] = s[0].charAt(0).toUpperCase() + s[0].slice(1);
-        return s.join(" ") + ".";
-      }
-      function paragraph() {
-        var n = 3 + Math.floor(Math.random() * 3), p = [];
-        for (var i = 0; i < n; i++) p.push(sentence());
-        return p.join(" ");
-      }
+      // Cycle the canonical Lorem ipsum text instead of random word salad:
+      // output always opens with "Lorem ipsum dolor sit amet…" and never
+      // repeats a word adjacently by construction.
+      var CANON = "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.";
+      var canonSentences = CANON.match(/[^.!?]+[.!?]+/g).map(function (x) { return x.trim(); });
+      var canonWords = CANON.replace(/,/g, "").split(/\s+/);
       if (unit === "words") {
         var out = [];
-        for (var i = 0; i < count; i++) out.push(words[i % words.length]);
+        for (var i = 0; i < count; i++) out.push(canonWords[i % canonWords.length]);
         return out.join(" ");
       }
-      if (unit === "sentences") { var ss = []; for (var j = 0; j < count; j++) ss.push(sentence()); return ss.join(" "); }
-      var pp = []; for (var k = 0; k < count; k++) pp.push(paragraph());
+      if (unit === "sentences") {
+        var ss = [];
+        for (var j = 0; j < count; j++) ss.push(canonSentences[j % canonSentences.length]);
+        return ss.join(" ");
+      }
+      var pp = [];
+      for (var k = 0; k < count; k++) {
+        var para = [];
+        for (var m = 0; m < canonSentences.length; m++) para.push(canonSentences[(k * 2 + m) % canonSentences.length]);
+        pp.push(para.join(" "));
+      }
       return pp.join("\n\n");
     },
     textToBinary: function (t) {
@@ -89,17 +155,18 @@
     reverseText: function (t, mode) {
       if (mode === "words") return t.split(/(\s+)/).reverse().join("");
       if (mode === "lines") return t.split("\n").reverse().join("\n");
-      return t.split("").reverse().join("");
+      return graphemes(t).reverse().join("");
     }
   };
 
+  F.stats.splitSentences = splitSentences; // used by sentence-counter (tools-batch2.js)
   TK.register("word-counter", function (root) {
     var wrap = TK.el('<div><label class="fld"><span>Your text</span><textarea class="wc-in" rows="9" placeholder="Type or paste your text here…"></textarea></label><div class="stat-grid wc-stats"></div></div>');
     root.appendChild(wrap);
     var input = wrap.querySelector(".wc-in"), stats = wrap.querySelector(".wc-stats");
     function update() {
       var s = F.stats(input.value);
-      stats.innerHTML = [["Words", s.words], ["Characters", s.chars], ["Characters (no spaces)", s.charsNoSpaces], ["Sentences", s.sentences], ["Paragraphs", s.paragraphs], ["Lines", s.lines], ["Reading time", s.readingMinutes + " min"]]
+      stats.innerHTML = [["Words", s.words], ["Characters", s.chars], ["Code points", s.codePoints], ["Characters (no spaces)", s.charsNoSpaces], ["Sentences", s.sentences], ["Paragraphs", s.paragraphs], ["Lines", s.lines], ["Reading time", s.words === 0 ? "0 min" : s.readingMinutes < 1 ? "<1 min" : s.readingMinutes + " min"]]
         .map(function (p) { return '<div class="stat"><strong>' + p[1] + "</strong><span>" + p[0] + "</span></div>"; }).join("");
     }
     input.addEventListener("input", update); update();
@@ -108,8 +175,8 @@
   TK.register("case-converter", function (root) {
     TK.textTool(root, {
       placeholder: "Type text, then pick a case…",
-      actions: ["upper", "lower", "title", "sentence", "camel", "snake", "kebab", "invert"].map(function (m) {
-        return { label: { upper: "UPPERCASE", lower: "lowercase", title: "Title Case", sentence: "Sentence case", camel: "camelCase", snake: "snake_case", kebab: "kebab-case", invert: "iNVERT cASE" }[m], run: function (t) { return F.convertCase(t, m); } };
+      actions: ["upper", "lower", "title", "sentence", "camel", "pascal", "snake", "constant", "kebab", "dot", "path", "invert"].map(function (m) {
+        return { label: { upper: "UPPERCASE", lower: "lowercase", title: "Title Case", sentence: "Sentence case", camel: "camelCase", pascal: "PascalCase", snake: "snake_case", constant: "CONSTANT_CASE", kebab: "kebab-case", dot: "dot.case", path: "path/case", invert: "iNVERT cASE" }[m], run: function (t) { return F.convertCase(t, m); } };
       })
     });
   }, F.convertCase);

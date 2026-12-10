@@ -5,6 +5,26 @@
   "use strict";
 
   function lines(t) { return t.split("\n"); }
+  function graphemeList(t) {
+    if (typeof Intl !== "undefined" && Intl.Segmenter) {
+      return Array.from(new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(String(t)), function (x) { return x.segment; });
+    }
+    return Array.from(String(t));
+  }
+  // X (Twitter) weighted length: URLs count 23, CJK and most emoji count 2,
+  // everything else 1 — the twitter-text weighting rules.
+  function xWeightedLength(t) {
+    var noUrls = String(t).replace(/https?:\/\/[^\s]+/g, function () { return ""; });
+    var urlCount = (String(t).match(/https?:\/\/[^\s]+/g) || []).length;
+    var total = urlCount * 23;
+    Array.from(noUrls).forEach(function (ch) {
+      var cp = ch.codePointAt(0);
+      var light = cp <= 0x10FF || (cp >= 0x2000 && cp <= 0x200D) || (cp >= 0x2010 && cp <= 0x201F) || (cp >= 0x2032 && cp <= 0x2037);
+      total += light ? 1 : 2;
+    });
+    return total;
+  }
+  window.TKB2X = { xWeightedLength: xWeightedLength, graphemes: graphemeList };
   function numList(t) {
     return (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
   }
@@ -27,43 +47,110 @@
 
   var F = {
     extract: function (t, kind) {
+      var seen = new Set(), out = [];
+      function push(m) { if (m && !seen.has(m)) { seen.add(m); out.push(m); } }
+      if (kind === "urls") {
+        var um, ure = /https?:\/\/[^\s<>"']+/g;
+        while ((um = ure.exec(t))) {
+          var u = um[0];
+          // Trim trailing sentence punctuation, but keep balanced parentheses
+          // (Wikipedia-style URLs legitimately end in ")").
+          for (;;) {
+            var last = u.charAt(u.length - 1);
+            if (".,;:!?".indexOf(last) >= 0) { u = u.slice(0, -1); continue; }
+            if (last === ")") {
+              var open = (u.match(/\(/g) || []).length, close = (u.match(/\)/g) || []).length;
+              if (close > open) { u = u.slice(0, -1); continue; }
+            }
+            break;
+          }
+          push(u);
+        }
+        return out.join("\n");
+      }
+      if (kind === "numbers") {
+        // Default mode: plain integers and decimals only. Date-shaped,
+        // IP-shaped and version-shaped runs are skipped whole, not shredded.
+        var scrubbed = t.replace(/\b\d{4}-\d{2}-\d{2}\b/g, " ").replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g, " ").replace(/(?<!\d)\d+(?:\.\d+){2,}\b/g, " ");
+        (scrubbed.match(/-?\d[\d,]*(?:\.\d+)?/g) || []).forEach(push);
+        return out.join("\n");
+      }
+      if (kind === "phones") {
+        var pm, pre = /(?:\+?\d[\d\s().-]{7,}\d)/g;
+        while ((pm = pre.exec(t))) {
+          var raw = pm[0];
+          if (/^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) continue; // a date, not a phone
+          var digits = raw.replace(/\D/g, ""), trimmed = raw.trim();
+          if (digits.length === 10) push(trimmed);
+          else if (trimmed.charAt(0) === "+" && digits.length >= 11 && digits.length <= 15) push(trimmed);
+          else if (digits.length === 12 && digits.indexOf("91") === 0) push(trimmed); // IN number with country code, no +
+          else if (digits.length === 11 && digits.charAt(0) === "0") push(trimmed); // trunk-0 STD format
+        }
+        return out.join("\n");
+      }
       var re = {
-        urls: /https?:\/\/[^\s<>"')]+/g,
         emails: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,
-        numbers: /-?\d[\d,]*(?:\.\d+)?/g,
         hashtags: /#[\p{L}\p{N}_]+/gu,
-        mentions: /@[\p{L}\p{N}_.]+/gu,
-        phones: /(?:\+?\d[\d\s().-]{7,}\d)/g
+        mentions: /(?<![\p{L}\p{N}._%+\-])@[\p{L}\p{N}_.]+/gu
       }[kind];
-      var seen = {}, out = [];
-      (t.match(re) || []).forEach(function (m) { if (!seen[m]) { seen[m] = 1; out.push(m); } });
+      (t.match(re) || []).forEach(push);
       return out.join("\n");
     },
     removeEmptyLines: function (t) { return lines(t).filter(function (l) { return l.trim() !== ""; }).join("\n"); },
     trimLines: function (t) { return lines(t).map(function (l) { return l.trim(); }).join("\n"); },
-    collapseSpaces: function (t) { return t.replace(/[ \t]+/g, " ").replace(/ +\n/g, "\n"); },
-    stripHtml: function (t) { return t.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim(); },
+    collapseSpaces: function (t) { return t.replace(/[ \t\u00A0\u2000-\u200A\u202F\u205F\u3000]+/g, " ").replace(/ +\n/g, "\n"); },
+    stripHtml: function (t) {
+      // Parse as real HTML so plain text like "a < b > c" survives, block
+      // boundaries become line breaks, and entities are decoded.
+      try {
+        var doc = new DOMParser().parseFromString(String(t), "text/html");
+        doc.querySelectorAll("script,style").forEach(function (n) { n.remove(); });
+        doc.querySelectorAll("p,div,li,tr,h1,h2,h3,h4,h5,h6,blockquote,pre,section,article,br").forEach(function (n) { n.appendChild(doc.createTextNode("\n")); });
+        var txt = (doc.body ? doc.body.textContent : "") || "";
+        return txt.replace(/[ \t\u00A0]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+      } catch (e) {
+        var ta = document.createElement("textarea");
+        ta.innerHTML = String(t).replace(/<[^>]+>/g, " ");
+        return ta.value.replace(/\s+/g, " ").trim();
+      }
+    },
     addLineNumbers: function (t) { return lines(t).map(function (l, i) { return (i + 1) + ". " + l; }).join("\n"); },
-    removeLineNumbers: function (t) { return lines(t).map(function (l) { return l.replace(/^\s*\d+\s*[.)\]:|-]\s?/, ""); }).join("\n"); },
+    removeLineNumbers: function (t) {
+      // Only strip when the numbers are the consecutive 1, 2, 3… sequence the
+      // Add button produces — a line like "2024. was a year" is real content.
+      var ls = lines(t), expect = 1, stripping = true;
+      return ls.map(function (l) {
+        if (!stripping) return l;
+        var m = l.match(/^(\d+)\. /);
+        if (m && Number(m[1]) === expect) { expect++; return l.slice(m[0].length); }
+        stripping = false; return l;
+      }).join("\n");
+    },
     repeatText: function (t, n) { var out = []; for (var i = 0; i < n; i++) out.push(t); return out.join("\n"); },
     wordFrequency: function (t) {
-      var counts = {};
-      (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).forEach(function (w) { counts[w] = (counts[w] || 0) + 1; });
-      return Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); })
-        .map(function (w) { return w + ": " + counts[w]; }).join("\n");
+      var counts = new Map();
+      (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).forEach(function (w) { counts.set(w, (counts.get(w) || 0) + 1); });
+      return Array.from(counts.keys()).sort(function (a, b) { return counts.get(b) - counts.get(a) || a.localeCompare(b); })
+        .map(function (w) { return w + ": " + counts.get(w); }).join("\n");
     },
     duplicateWords: function (t) {
-      var doubles = [], m, re = /\b(\w+)\s+\1\b/gi;
+      var doubles = [], m, re = /([\p{L}\p{N}']+)\s+\1(?![\p{L}\p{N}'])/giu;
       while ((m = re.exec(t))) doubles.push(m[0]);
-      var freq = {};
-      (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).forEach(function (w) { freq[w] = (freq[w] || 0) + 1; });
-      var over = Object.keys(freq).filter(function (w) { return freq[w] > 2; }).sort(function (a, b) { return freq[b] - freq[a]; })
-        .map(function (w) { return w + " × " + freq[w]; });
+      var freq = new Map();
+      (t.toLowerCase().match(/[\p{L}\p{N}']+/gu) || []).forEach(function (w) { freq.set(w, (freq.get(w) || 0) + 1); });
+      var over = Array.from(freq.keys()).filter(function (w) { return freq.get(w) > 2; }).sort(function (a, b) { return freq.get(b) - freq.get(a); })
+        .map(function (w) { return w + " × " + freq.get(w); });
       return "Accidental doubles (same word twice in a row):\n" + (doubles.length ? doubles.join("\n") : "(none)") +
         "\n\nMost repeated words (3+ times):\n" + (over.length ? over.join("\n") : "(none)");
     },
-    smartQuotes: function (t) { return t.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, "...").replace(/[–—]/g, "-"); },
-    whitespaceViz: function (t) { return t.replace(/ /g, "·").replace(/\t/g, "→\t").replace(/ /g, "␣"); },
+    smartQuotes: function (t, opts) {
+      opts = opts || {};
+      var s = t.replace(/[‘’‚]/g, "'").replace(/[“”„]/g, '"');
+      if (opts.dashes) s = s.replace(/[–—]/g, "-");
+      if (opts.ellipsis) s = s.replace(/…/g, "...");
+      return s;
+    },
+    whitespaceViz: function (t) { return t.replace(/\r/g, "␍").replace(/ /g, "·").replace(/\t/g, "→\t").replace(/ /g, "␣").replace(/\n/g, "¶\n"); },
     diffLines: function (a, b) {
       var A = lines(a), B = lines(b), i, j;
       var dp = []; for (i = 0; i <= A.length; i++) { dp.push(new Array(B.length + 1).fill(0)); }
@@ -91,9 +178,9 @@
       return sets[style];
     },
     fancy: function (t, style) {
-      if (style === "strike") return t.split("").map(function (c) { return c === "\n" ? c : c + "̶"; }).join("");
+      if (style === "strike") return graphemeList(t).map(function (c) { return (c === "\n" || c === " ") ? c : c + "̶"; }).join("");
       if (style === "upside") {
-        var flip = { a: "ɐ", b: "q", c: "ɔ", d: "p", e: "ǝ", f: "ɟ", g: "ƃ", h: "ɥ", i: "ᴉ", j: "ɾ", k: "ʞ", l: "l", m: "ɯ", n: "u", o: "o", p: "d", q: "b", r: "ɹ", s: "s", t: "ʇ", u: "n", v: "ʌ", w: "ʍ", x: "x", y: "ʎ", z: "z", ".": "˙", ",": "'", "?": "¿", "!": "¡", "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "&": "⅋", "_": "‾" };
+        var flip = { a: "ɐ", b: "q", c: "ɔ", d: "p", e: "ǝ", f: "ɟ", g: "ƃ", h: "ɥ", i: "ᴉ", j: "ɾ", k: "ʞ", l: "l", m: "ɯ", n: "u", o: "o", p: "d", q: "b", r: "ɹ", s: "s", t: "ʇ", u: "n", v: "ʌ", w: "ʍ", x: "x", y: "ʎ", z: "z", "2": "Ƨ", "3": "Ɛ", "5": "ϛ", "6": "9", "7": "ㄥ", "9": "6", ".": "˙", ",": "'", "?": "¿", "!": "¡", "(": ")", ")": "(", "[": "]", "]": "[", "{": "}", "}": "{", "&": "⅋", "_": "‾" };
         return t.split("").reverse().map(function (c) { return flip[c.toLowerCase()] || c; }).join("");
       }
       var set = F.fancyMap(style); if (!set) return t;
@@ -113,11 +200,33 @@
         Array.from(set[1]).forEach(function (c, i) { rev[c] = String.fromCharCode(97 + i); });
         if (set[2]) Array.from(set[2]).forEach(function (c, i) { rev[c] = String(i); });
       });
+      // The full Mathematical Alphanumeric Symbols block: contiguous ranges
+      // for bold, italic, bold-italic, script, fraktur, double-struck,
+      // sans (all four), monospace — capitals, smalls and digits.
+      var ranges = [
+        [0x1D400, 0x1D419, 0x1D41A, 0x1D433, 0x1D7CE], [0x1D434, 0x1D44D, 0x1D44E, 0x1D467, null],
+        [0x1D468, 0x1D481, 0x1D482, 0x1D49B, 0x1D7D8], [0x1D49C, 0x1D4B5, 0x1D4B6, 0x1D4CF, null],
+        [0x1D4D0, 0x1D4E9, 0x1D4EA, 0x1D503, null], [0x1D504, 0x1D51D, 0x1D51E, 0x1D537, null],
+        [0x1D538, 0x1D551, 0x1D552, 0x1D56B, 0x1D7D9], [0x1D56C, 0x1D585, 0x1D586, 0x1D59F, null],
+        [0x1D5A0, 0x1D5B9, 0x1D5BA, 0x1D5D3, 0x1D7E2], [0x1D5D4, 0x1D5ED, 0x1D5EE, 0x1D607, 0x1D7EC],
+        [0x1D608, 0x1D621, 0x1D622, 0x1D63B, null], [0x1D63C, 0x1D655, 0x1D656, 0x1D66F, 0x1D7F6],
+        [0x1D670, 0x1D689, 0x1D68A, 0x1D6A3, 0x1D7F6]
+      ];
+      ranges.forEach(function (r) {
+        for (var i = 0; i < 26; i++) {
+          rev[String.fromCodePoint(r[0] + i)] = String.fromCharCode(65 + i);
+          rev[String.fromCodePoint(r[2] + i)] = String.fromCharCode(97 + i);
+        }
+        if (r[4] != null) for (var d = 0; d < 10; d++) rev[String.fromCodePoint(r[4] + d)] = String(d);
+      });
+      // Letterlike exceptions that live outside the contiguous ranges.
+      var exc = { "ℬ": "B", "ℰ": "E", "ℱ": "F", "ℋ": "H", "ℐ": "I", "ℒ": "L", "ℳ": "M", "ℛ": "R", "ℯ": "e", "ℊ": "g", "ℴ": "o", "ℭ": "C", "ℌ": "H", "ℑ": "I", "ℜ": "R", "ℨ": "Z", "ℂ": "C", "ℍ": "H", "ℕ": "N", "ℙ": "P", "ℚ": "Q", "ℝ": "R", "ℤ": "Z", "ℎ": "h" };
+      Object.keys(exc).forEach(function (k) { rev[k] = exc[k]; });
       return Array.from(t.replace(/̶/g, "")).map(function (c) { return rev[c] || c; }).join("");
     },
     morse: function (t, decode) {
       var M = { A: ".-", B: "-...", C: "-.-.", D: "-..", E: ".", F: "..-.", G: "--.", H: "....", I: "..", J: ".---", K: "-.-", L: ".-..", M: "--", N: "-.", O: "---", P: ".--.", Q: "--.-", R: ".-.", S: "...", T: "-", U: "..-", V: "...-", W: ".--", X: "-..-", Y: "-.--", Z: "--..", "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....", "7": "--...", "8": "---..", "9": "----.", "0": "-----", ".": ".-.-.-", ",": "--..--", "?": "..--..", "/": "-..-.", "-": "-....-", "(": "-.--.", ")": "-.--.-" };
-      if (!decode) return t.toUpperCase().split("").map(function (c) { return c === " " ? "/" : (M[c] || c); }).join(" ");
+      if (!decode) return t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split("").map(function (c) { return c === " " ? "/" : (M[c] || "<?>"); }).join(" ");
       var R = {}; Object.keys(M).forEach(function (k) { R[M[k]] = k; });
       return t.trim().split(/\s*\/\s*/).map(function (w) { return w.trim().split(/\s+/).map(function (c) { return R[c] || "?"; }).join(""); }).join(" ");
     },
@@ -128,27 +237,58 @@
       });
     },
     mdToHtml: function (t) {
+      function escAttr(s) { return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;"); }
       function inline(s) {
         return s.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+          .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (m, alt, src) { return '<img src="' + escAttr(src) + '" alt="' + escAttr(alt) + '">'; })
           .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>")
-          .replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+          .replace(/`([^`]+)`/g, "<code>$1</code>")
+          .replace(/\[([^\]]+)\]\(([^)]+)\)/g, function (m, txt, href) { return '<a href="' + escAttr(href) + '">' + txt + "</a>"; });
       }
-      var html = [], inList = false;
+      function escCode(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+      var html = [], listType = null, inFence = false, fenceBuf = [], tableBuf = null;
+      function closeList() { if (listType) { html.push(listType === "ol" ? "</ol>" : "</ul>"); listType = null; } }
+      function flushTable() {
+        if (!tableBuf) return;
+        var rows = tableBuf; tableBuf = null;
+        if (rows.length > 1 && rows[1].length && rows[1].every(function (c) { return /^:?-{1,}:?$/.test(c); })) {
+          var head = rows[0], body = rows.slice(2);
+          html.push("<table><thead><tr>" + head.map(function (c) { return "<th>" + inline(c) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+            body.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + inline(c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>");
+        } else rows.forEach(function (r) { html.push("<p>" + inline(r.join(" | ")) + "</p>"); });
+      }
+      function splitRow(l) { var x = l.trim(); if (x.charAt(0) === "|") x = x.slice(1); if (x.charAt(x.length - 1) === "|") x = x.slice(0, -1); return x.split("|").map(function (c) { return c.trim(); }); }
       lines(t).forEach(function (l) {
         var m;
-        if ((m = l.match(/^(#{1,6})\s+(.*)/))) { if (inList) { html.push("</ul>"); inList = false; } html.push("<h" + m[1].length + ">" + inline(m[2]) + "</h" + m[1].length + ">"); }
-        else if ((m = l.match(/^\s*[-*]\s+(.*)/))) { if (!inList) { html.push("<ul>"); inList = true; } html.push("<li>" + inline(m[1]) + "</li>"); }
-        else if (l.trim() === "") { if (inList) { html.push("</ul>"); inList = false; } }
-        else { if (inList) { html.push("</ul>"); inList = false; } html.push("<p>" + inline(l) + "</p>"); }
+        if (/^\s*```/.test(l)) {
+          if (inFence) { html.push("<pre><code>" + escCode(fenceBuf.join("\n")) + "</code></pre>"); fenceBuf = []; inFence = false; }
+          else { closeList(); flushTable(); inFence = true; }
+          return;
+        }
+        if (inFence) { fenceBuf.push(l); return; }
+        if (/^\s*\|/.test(l) || (l.indexOf("|") > 0 && tableBuf)) { closeList(); tableBuf = tableBuf || []; tableBuf.push(splitRow(l)); return; }
+        flushTable();
+        if ((m = l.match(/^(#{1,6})\s+(.*)/))) { closeList(); html.push("<h" + m[1].length + ">" + inline(m[2]) + "</h" + m[1].length + ">"); }
+        else if ((m = l.match(/^\s*[-*]\s+(.*)/))) { if (listType !== "ul") { closeList(); html.push("<ul>"); listType = "ul"; } html.push("<li>" + inline(m[1]) + "</li>"); }
+        else if ((m = l.match(/^\s*\d+[.)]\s+(.*)/))) { if (listType !== "ol") { closeList(); html.push("<ol>"); listType = "ol"; } html.push("<li>" + inline(m[1]) + "</li>"); }
+        else if ((m = l.match(/^\s*>\s?(.*)/))) { closeList(); html.push("<blockquote>" + inline(m[1]) + "</blockquote>"); }
+        else if (/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(l)) { closeList(); html.push("<hr>"); }
+        else if (l.trim() === "") closeList();
+        else { closeList(); html.push("<p>" + inline(l) + "</p>"); }
       });
-      if (inList) html.push("</ul>");
+      if (inFence) html.push("<pre><code>" + escCode(fenceBuf.join("\n")) + "</code></pre>");
+      closeList(); flushTable();
       return html.join("\n");
     },
     htmlToMd: function (t) {
-      return t.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, function (m, n, c) { return "\n" + "#".repeat(Number(n)) + " " + c.trim() + "\n"; })
+      var decoded = t;
+      try { var ta = document.createElement("textarea"); ta.innerHTML = t; decoded = ta.value; } catch (e) { /* keep raw */ }
+      return decoded.replace(/<pre[^>]*>([\s\S]*?)<\/pre>/gi, function (m, c) { return "\n```\n" + c.replace(/<[^>]+>/g, "") + "\n```\n"; })
+        .replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, function (m, n, c) { return "\n" + "#".repeat(Number(n)) + " " + c.replace(/<[^>]+>/g, "").trim() + "\n"; })
         .replace(/<strong[^>]*>([\s\S]*?)<\/strong>/gi, "**$1**").replace(/<b[^>]*>([\s\S]*?)<\/b>/gi, "**$1**")
         .replace(/<em[^>]*>([\s\S]*?)<\/em>/gi, "*$1*").replace(/<i[^>]*>([\s\S]*?)<\/i>/gi, "*$1*")
-        .replace(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, "[$2]($1)")
+        .replace(/<a[^>]*href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi, function (m, dq, sq, txt) { return "[" + txt.replace(/<[^>]+>/g, "") + "](" + (dq || sq) + ")"; })
+        .replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, "`$1`")
         .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, "- $1\n").replace(/<br\s*\/?>/gi, "\n")
         .replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/\n{3,}/g, "\n\n").trim();
     }
@@ -174,7 +314,7 @@
   TK.register("add-line-numbers", function (root) {
     textAct(root, "", [
       { label: "Add numbers", run: F.addLineNumbers },
-      { label: "Remove numbers", run: F.removeLineNumbers }]);
+      { label: "Remove 'N.' numbering", run: F.removeLineNumbers }]);
   }, F.addLineNumbers);
   TK.register("word-frequency", function (root) { textAct(root, "", [{ label: "Count word frequency", run: F.wordFrequency }]); }, F.wordFrequency);
   TK.register("duplicate-word-finder", function (root) { textAct(root, "", [{ label: "Find repeated words", run: F.duplicateWords }]); }, F.duplicateWords);
@@ -188,19 +328,36 @@
   TK.register("reverse-lines", function (root) { textAct(root, "", [{ label: "Reverse line order", run: function (t) { return lines(t).reverse().join("\n"); } }]); }, null);
 
   TK.register("repeat-text", function (root) {
-    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Copies</span><input type="number" class="n" value="3" min="1" max="1000"></label></div>');
+    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Copies</span><input type="number" class="n" value="3" min="1" max="1000"></label><label class="fld inline"><span>Separator (use \\n for newline, empty = none)</span><input class="sep" value="\\n"></label><label class="chk"><input type="checkbox" class="num"> Number copies ({n} in text also works)</label></div>');
     root.appendChild(ctl);
-    textAct(root, "Text to repeat…", [{ label: "Repeat", run: function (t) { return F.repeatText(t, Math.max(1, Math.min(1000, parseInt(ctl.querySelector(".n").value, 10) || 1))); } }]);
+    textAct(root, "Text to repeat…", [{ label: "Repeat", run: function (t) {
+      var n = Math.max(1, Math.min(1000, parseInt(ctl.querySelector(".n").value, 10) || 1));
+      var sep = ctl.querySelector(".sep").value.replace(/\\n/g, "\n").replace(/\\t/g, "\t");
+      var numbered = ctl.querySelector(".num").checked, out = [];
+      for (var i = 0; i < n; i++) {
+        var copy = t.split("{n}").join(String(i + 1));
+        out.push(numbered ? (i + 1) + ". " + copy : copy);
+      }
+      return out.join(sep);
+    } }]);
   }, F.repeatText);
 
   TK.register("find-and-replace", function (root) {
-    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>Find</span><input class="find"></label><label class="fld grow"><span>Replace with</span><input class="repl"></label><label class="chk"><input type="checkbox" class="rx"> Use regex</label></div>');
+    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>Find</span><input class="find"></label><label class="fld grow"><span>Replace with</span><input class="repl"></label><label class="chk"><input type="checkbox" class="rx"> Use regex</label><label class="chk"><input type="checkbox" class="ci"> Case-insensitive</label><label class="chk"><input type="checkbox" class="ww"> Whole word</label></div><p class="note rx-note" hidden>In regex mode the replacement can use $&amp; (whole match) and $1, $2… (capture groups).</p>');
     root.appendChild(ctl);
+    ctl.querySelector(".rx").addEventListener("change", function () { ctl.querySelector(".rx-note").hidden = !ctl.querySelector(".rx").checked; });
     textAct(root, "", [{ label: "Replace all", run: function (t) {
       var f = ctl.querySelector(".find").value, r = ctl.querySelector(".repl").value;
       if (!f) throw new Error("Enter something to find.");
-      if (ctl.querySelector(".rx").checked) return t.replace(new RegExp(f, "g"), r);
-      return t.split(f).join(r);
+      var ci = ctl.querySelector(".ci").checked, ww = ctl.querySelector(".ww").checked;
+      function esc(x) { return x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
+      if (ctl.querySelector(".rx").checked) {
+        var pat = ww ? "\\b(?:" + f + ")\\b" : f;
+        return t.replace(new RegExp(pat, ci ? "gi" : "g"), r);
+      }
+      var pat2 = esc(f);
+      if (ww) pat2 = "\\b" + pat2 + "\\b";
+      return t.replace(new RegExp(pat2, ci ? "gi" : "g"), function () { return r; });
     } }]);
   }, null);
 
@@ -208,19 +365,24 @@
     var wrap = TK.el('<div><label class="fld"><span>Original text</span><textarea class="a" rows="7"></textarea></label><label class="fld"><span>Changed text</span><textarea class="b" rows="7"></textarea></label><div class="btn-row"><button type="button" class="btn primary go">Compare</button></div><label class="fld"><span>Differences (- removed, + added)</span><textarea class="out" rows="9" readonly></textarea></label></div>');
     root.appendChild(wrap);
     wrap.querySelector(".go").addEventListener("click", function () {
-      wrap.querySelector(".out").value = F.diffLines(wrap.querySelector(".a").value, wrap.querySelector(".b").value);
+      var a = wrap.querySelector(".a").value, b = wrap.querySelector(".b").value;
+      if (a.split("\n").length > 2000 || b.split("\n").length > 2000) {
+        wrap.querySelector(".out").value = "⚠ Too large to compare line-by-line here (limit 2,000 lines per side) — the comparison table would freeze the tab. Split the files into smaller chunks.";
+        return;
+      }
+      wrap.querySelector(".out").value = F.diffLines(a, b);
     });
   }, F.diffLines);
 
   // ── Counters (stat tools) ──
   TK.register("character-counter", function (root) {
     statTool(root, function (t) {
-      return [["Characters", t.length], ["Without spaces", t.replace(/\s/g, "").length], ["UTF-8 bytes", new TextEncoder().encode(t).length], ["Words", (t.match(/\S+/g) || []).length]];
+      return [["Characters (graphemes)", graphemeList(t).length], ["Code points", Array.from(t).length], ["Without spaces", graphemeList(t.replace(/\s/g, "")).length], ["UTF-8 bytes", new TextEncoder().encode(t).length], ["Words", (t.match(/\S+/g) || []).length]];
     });
   }, null);
   TK.register("sentence-counter", function (root) {
     statTool(root, function (t) {
-      var s = (t.match(/[^.!?]+[.!?]+/g) || []).filter(function (x) { return x.trim(); });
+      var s = TK.tools["word-counter"].logic.splitSentences(t);
       var words = (t.match(/\S+/g) || []).length;
       return [["Sentences", s.length], ["Words", words], ["Avg words / sentence", s.length ? Math.round(words / s.length * 10) / 10 : 0], ["Longest sentence (words)", s.length ? Math.max.apply(null, s.map(function (x) { return (x.match(/\S+/g) || []).length; })) : 0]];
     });
@@ -245,16 +407,35 @@
   }, null);
 
   // ── Case variants (each genuinely converts) ──
+  function splitCaseWords(t) {
+    return String(t).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+      .trim().split(/[^A-Za-z0-9]+/).filter(Boolean);
+  }
   function caseWord(t, mode) {
-    var words = t.trim().toLowerCase().split(/[^a-zA-Z0-9]+/).filter(Boolean);
+    var words = splitCaseWords(t).map(function (w) { return w.toLowerCase(); });
+    var MINOR = { a: 1, an: 1, the: 1, and: 1, but: 1, or: 1, nor: 1, of: 1, in: 1, on: 1, at: 1, to: 1, for: 1, with: 1, by: 1, from: 1, as: 1, per: 1, via: 1 };
+    function cap(w) { return w.charAt(0).toUpperCase() + w.slice(1); }
     switch (mode) {
-      case "camel": return words.map(function (w, i) { return i === 0 ? w : w[0].toUpperCase() + w.slice(1); }).join("");
-      case "pascal": return words.map(function (w) { return w[0].toUpperCase() + w.slice(1); }).join("");
+      case "camel": return words.map(function (w, i) { return i === 0 ? w : cap(w); }).join("");
+      case "pascal": return words.map(cap).join("");
       case "constant": return words.join("_").toUpperCase();
       case "dot": return words.join(".");
       case "path": return words.join("/");
-      case "title": return t.toLowerCase().replace(/(^|\s)(\S)/g, function (m, p, c) { return p + c.toUpperCase(); });
-      case "sentence": return t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, function (c) { return c.toUpperCase(); });
+      case "title": {
+        var tw = String(t).toLowerCase().split(/(\s+)/);
+        var wordIdx = tw.map(function (x, i) { return /\S/.test(x) ? i : -1; }).filter(function (i) { return i >= 0; });
+        return tw.map(function (part, i) {
+          if (!/\S/.test(part)) return part;
+          var isEdge = i === wordIdx[0] || i === wordIdx[wordIdx.length - 1];
+          var bare = part.replace(/[^a-z0-9']/g, "");
+          if (!isEdge && MINOR[bare]) return part;
+          return part.replace(/[A-Za-z]/, function (c) { return c.toUpperCase(); });
+        }).join("");
+      }
+      case "sentence": return String(t).split(/(?<=[.!?]\s+)|^/).map(function (part) {
+        return part.replace(/[A-Za-z][A-Za-z0-9']*/g, function (w) { return (w.length >= 2 && w === w.toUpperCase()) ? w : w.toLowerCase(); })
+          .replace(/^(\s*)([a-z])/, function (m, sp, c) { return sp + c.toUpperCase(); });
+      }).join("");
       case "upper": return t.toUpperCase();
       case "lower": return t.toLowerCase();
       default: return t;
@@ -309,18 +490,32 @@
   "use strict";
   var B = window.TKB2.F;
   function textAct(root, ph, actions, live) { return TK.textTool(root, { placeholder: ph || "", actions: actions, live: !!live }); }
-  function parseCsv(t) {
+  function parseCsv(t, delimiter) {
+    // The one shared CSV parser for this file (same rules as the b3 parser):
+    // a quote only opens a quoted field at field start, BOM is stripped.
+    var d = delimiter || ",";
+    var src = String(t == null ? "" : t);
+    if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
     var rows = [], row = [], cur = "", inQ = false;
-    for (var i = 0; i < t.length; i++) {
-      var c = t[i];
-      if (inQ) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else inQ = false; } else cur += c; }
-      else if (c === '"') inQ = true;
-      else if (c === ",") { row.push(cur); cur = ""; }
-      else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
+    for (var i = 0; i < src.length; i++) {
+      var c = src[i];
+      if (inQ) { if (c === '"') { if (src[i + 1] === '"') { cur += '"'; i++; } else inQ = false; } else cur += c; }
+      else if (c === '"' && cur === "") inQ = true;
+      else if (c === d) { row.push(cur); cur = ""; }
+      else if (c === "\n" || c === "\r") { if (c === "\r" && src[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.length > 1 || row[0] !== "") rows.push(row); row = []; }
       else cur += c;
     }
     row.push(cur); if (row.length > 1 || row[0] !== "") rows.push(row);
     return rows;
+  }
+  function stringifyCsv(rows, delimiter) {
+    var d = delimiter || ",";
+    return rows.map(function (r) {
+      return r.map(function (c) {
+        var v = String(c == null ? "" : c);
+        return (v.indexOf(d) >= 0 || v.indexOf('"') >= 0 || v.indexOf("\n") >= 0 || v.indexOf("\r") >= 0) ? '"' + v.replace(/"/g, '""') + '"' : v;
+      }).join(d);
+    }).join("\n");
   }
   function csvCell(s) { s = String(s == null ? "" : s); return /[",\n\t]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
 
@@ -567,17 +762,15 @@
     },
     regexEscape: function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); },
     csvConvert: function (t, from, to) {
-      // from/to are single-char delimiters or "\t"; parse with comma-CSV parser after normalising delimiter when from is simple.
-      if (from === ",") {
-        var rows = parseCsv(t);
-        return rows.map(function (r) { return r.map(function (c) { return to === "," ? csvCell(c) : String(c).replace(new RegExp(to === "\t" ? "\t" : "\\" + to, "g"), " "); }).join(to); }).join("\n");
-      }
-      var rows2 = t.split("\n").filter(function (l) { return l.length; }).map(function (l) { return l.split(from); });
-      return rows2.map(function (r) { return r.map(function (c) { return to === "," ? csvCell(c.trim()) : c.trim(); }).join(to); }).join("\n");
+      // Parse with the real RFC-4180 parser parameterised by the source
+      // delimiter, then re-emit with proper quoting for the target. Quoted
+      // fields are never split and data is never mutated.
+      var rows = parseCsv(t, from);
+      return stringifyCsv(rows, to);
     },
     dupRows: function (t) {
-      var seen = {}, dups = 0, out = [];
-      t.split("\n").forEach(function (l) { if (seen[l]) { dups++; } else { seen[l] = 1; out.push(l); } });
+      var seen = new Set(), dups = 0, out = [];
+      t.split("\n").forEach(function (l) { if (seen.has(l)) { dups++; } else { seen.add(l); out.push(l); } });
       return { out: out.join("\n"), note: dups + " duplicate row(s) removed." };
     },
     csvStats: function (t) {
@@ -586,13 +779,13 @@
       var head = rows[0], out = [];
       head.forEach(function (h, ci) {
         var vals = rows.slice(1).map(function (r) { return r[ci]; });
-        var nums = vals.map(Number).filter(function (n, i) { return vals[i] !== "" && !isNaN(n); });
+        var nums = vals.map(Number).filter(function (n, i) { return String(vals[i] == null ? "" : vals[i]).trim() !== "" && !isNaN(n); });
         if (nums.length) {
           var sum = nums.reduce(function (a, b) { return a + b; }, 0);
           out.push(h + ": numeric, count " + nums.length + ", min " + Math.min.apply(null, nums) + ", max " + Math.max.apply(null, nums) + ", mean " + Math.round(sum / nums.length * 100) / 100);
         } else {
           var uniq = {}; vals.forEach(function (v) { uniq[v] = 1; });
-          out.push(h + ": text, " + Object.keys(uniq).length + " unique value(s), " + vals.filter(function (v) { return v === ""; }).length + " empty");
+          out.push(h + ": text, " + Object.keys(uniq).length + " unique value(s), " + vals.filter(function (v) { return String(v == null ? "" : v).trim() === ""; }).length + " empty");
         }
       });
       return out.join("\n");
@@ -606,7 +799,7 @@
       nums.forEach(function (n) { freq[n] = (freq[n] || 0) + 1; if (freq[n] > best) { best = freq[n]; mode = n; } });
       var variance = nums.reduce(function (a, n) { return a + Math.pow(n - mean, 2); }, 0) / nums.length;
       function pct(p) { var idx = (sorted.length - 1) * p / 100, lo = Math.floor(idx), hi = Math.ceil(idx); return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo); }
-      return { count: nums.length, sum: sum, mean: mean, median: median, mode: mode, min: sorted[0], max: sorted[sorted.length - 1], range: sorted[sorted.length - 1] - sorted[0], variance: variance, stdDev: Math.sqrt(variance), sampleStdDev: nums.length > 1 ? Math.sqrt(nums.reduce(function (a, n) { return a + Math.pow(n - mean, 2); }, 0) / (nums.length - 1)) : 0, q1: pct(25), q3: pct(75), p90: pct(90) };
+      return { count: nums.length, sum: sum, mean: mean, median: median, mode: mode, min: sorted[0], max: sorted[sorted.length - 1], range: sorted[sorted.length - 1] - sorted[0], variance: variance, stdDev: Math.sqrt(variance), sampleStdDev: nums.length > 1 ? Math.sqrt(nums.reduce(function (a, n) { return a + Math.pow(n - mean, 2); }, 0) / (nums.length - 1)) : null, q1: pct(25), q3: pct(75), p90: pct(90), pct: pct };
     }
   };
   window.TKB2.D = D;
@@ -723,10 +916,22 @@
       } }]);
   }, D.parseQuery);
   TK.register("utm-builder", function (root) {
-    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>utm_source</span><input class="s" value="newsletter"></label><label class="fld grow"><span>utm_medium</span><input class="m" value="email"></label><label class="fld grow"><span>utm_campaign</span><input class="c" value="launch"></label></div>');
+    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>utm_source</span><input class="s" value="newsletter"></label><label class="fld grow"><span>utm_medium</span><input class="m" value="email"></label><label class="fld grow"><span>utm_campaign</span><input class="c" value="launch"></label><label class="fld grow"><span>utm_term (optional)</span><input class="term" value=""></label><label class="fld grow"><span>utm_content (optional)</span><input class="content" value=""></label></div>');
     root.appendChild(ctl);
     textAct(root, "https://example.com/landing", [{ label: "Build campaign URL", run: function (t) {
-      return D.utmBuild(t, ctl.querySelector(".s").value, ctl.querySelector(".m").value, ctl.querySelector(".c").value);
+      var base = String(t || "").trim();
+      try { new URL(base); } catch (e) { throw new Error("Enter a valid base URL, including https://"); }
+      var norm = function (x) { return String(x || "").trim().toLowerCase().replace(/\s+/g, "_"); };
+      var url = D.utmBuild(base, norm(ctl.querySelector(".s").value), norm(ctl.querySelector(".m").value), norm(ctl.querySelector(".c").value));
+      var extra = [];
+      if (norm(ctl.querySelector(".term").value)) extra.push("utm_term=" + encodeURIComponent(norm(ctl.querySelector(".term").value)));
+      if (norm(ctl.querySelector(".content").value)) extra.push("utm_content=" + encodeURIComponent(norm(ctl.querySelector(".content").value)));
+      if (extra.length) {
+        var hash = ""; var hi = url.indexOf("#"); if (hi >= 0) { hash = url.slice(hi); url = url.slice(0, hi); }
+        url += (url.indexOf("?") >= 0 ? "&" : "?") + extra.join("&") + hash;
+      }
+      var note = /[?&]utm_/i.test(base) ? "Note: the base URL already had UTM parameters — check for duplicates." : (/\?/.test(base) ? "Note: the base URL already had a query string; UTM parameters were appended after it." : "");
+      return note ? { out: url, note: note } : url;
     } }]);
   }, D.utmBuild);
   TK.register("regex-escape", function (root) { textAct(root, "a+b (test).", [{ label: "Escape for regex", run: D.regexEscape }]); }, D.regexEscape);
@@ -816,42 +1021,72 @@
   TK.register("standard-deviation-calculator", function (root) {
     textAct(root, "4, 8, 15, 16, 23, 42", [{ label: "Calculate", run: function (t) {
       var s = D.stats((t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number));
-      return "Population std dev: " + s.stdDev.toFixed(4) + "\nSample std dev:     " + s.sampleStdDev.toFixed(4) + "\nVariance (pop.):    " + s.variance.toFixed(4) + "\nMean:               " + s.mean.toFixed(4);
+      return "Population std dev: " + s.stdDev.toFixed(4) + "\nSample std dev:     " + (s.sampleStdDev == null ? "— (needs 2+ values)" : s.sampleStdDev.toFixed(4)) + "\nVariance (pop.):    " + s.variance.toFixed(4) + "\nMean:               " + s.mean.toFixed(4);
     } }]);
   }, null);
   TK.register("percentile-calculator", function (root) {
-    textAct(root, "4, 8, 15, 16, 23, 42", [{ label: "Calculate quartiles", run: function (t) {
+    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Percentile (0–100)</span><input type="number" class="p" value="90" min="0" max="100"></label></div>');
+    root.appendChild(ctl);
+    textAct(root, "4, 8, 15, 16, 23, 42", [{ label: "Calculate percentiles", run: function (t) {
       var s = D.stats((t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number));
-      return "Q1 (25th): " + s.q1 + "\nMedian (50th): " + s.median + "\nQ3 (75th): " + s.q3 + "\nP90: " + s.p90 + "\nIQR: " + (s.q3 - s.q1);
+      var p = Math.max(0, Math.min(100, parseFloat(ctl.querySelector(".p").value)));
+      if (isNaN(p)) p = 90;
+      return "Q1 (25th): " + s.q1 + "\nMedian (50th): " + s.median + "\nQ3 (75th): " + s.q3 + "\nP90: " + s.p90 + "\nIQR: " + (s.q3 - s.q1) + "\nP" + p + ": " + s.pct(p);
     } }]);
   }, null);
   TK.register("csv-to-sql", function (root) {
+    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Table name</span><input class="tbl" value="my_table"></label><label class="chk"><input type="checkbox" class="nulls" checked> Empty cells as NULL</label></div>');
+    root.appendChild(ctl);
     textAct(root, "id,name\n1,Asha\n2,Ravi", [{ label: "Generate SQL INSERTs", run: function (t) {
       var rows = parseCsv(t); if (rows.length < 2) throw new Error("CSV needs a header plus rows.");
       var head = rows[0];
+      var table = (ctl.querySelector(".tbl").value.trim() || "my_table").replace(/[^A-Za-z0-9_]/g, "_");
+      var useNull = ctl.querySelector(".nulls").checked;
+      function ident(h) { return '"' + String(h).replace(/"/g, '""') + '"'; }
+      function val(c) {
+        var v = String(c == null ? "" : c);
+        if (v.trim() === "") return useNull ? "NULL" : "''";
+        // Round-trip rule: only emit bare when the number reads back identically.
+        if (String(Number(v)) === v) return v;
+        return "'" + v.replace(/'/g, "''") + "'";
+      }
       return rows.slice(1).map(function (r) {
-        return "INSERT INTO my_table (" + head.join(", ") + ") VALUES (" + r.map(function (c) { return isNaN(Number(c)) || c === "" ? "'" + String(c).replace(/'/g, "''") + "'" : c; }).join(", ") + ");";
+        return "INSERT INTO " + table + " (" + head.map(ident).join(", ") + ") VALUES (" + head.map(function (_, i) { return val(r[i]); }).join(", ") + ");";
       }).join("\n");
     } }]);
   }, null);
   TK.register("sql-in-clause", function (root) {
     textAct(root, "apple\nbanana\n42", [{ label: "Build IN clause", run: function (t) {
-      var vals = t.split(/[\n,]/).map(function (s) { return s.trim(); }).filter(Boolean);
-      return "IN (" + vals.map(function (v) { return isNaN(Number(v)) ? "'" + v.replace(/'/g, "''") + "'" : v; }).join(", ") + ")";
+      var seenV = new Set(), vals = [];
+      t.split(/[\n,]/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (v) { if (!seenV.has(v)) { seenV.add(v); vals.push(v); } });
+      return "IN (" + vals.map(function (v) { return String(Number(v)) === v ? v : "'" + v.replace(/'/g, "''") + "'"; }).join(", ") + ")";
     } }]);
   }, null);
   TK.register("mock-data-generator", function (root) {
-    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Rows</span><input type="number" class="n" value="5" min="1" max="200"></label></div>');
+    var ctl = TK.el('<div class="btn-row"><label class="fld inline"><span>Rows</span><input type="number" class="n" value="5" min="1" max="500"></label></div>');
     root.appendChild(ctl);
-    textAct(root, "", [{ label: "Generate mock users (JSON)", run: function () {
-      var first = ["Asha", "Ravi", "Meera", "Kiran", "Divya", "Arjun", "Priya", "Vikram", "Sana", "Rohan"], last = ["Sharma", "Patel", "Iyer", "Khan", "Reddy", "Nair", "Gupta", "Singh"], cities = ["Pune", "Goa", "Delhi", "Jaipur", "Kochi", "Surat"];
-      var n = Math.max(1, Math.min(200, parseInt(ctl.querySelector(".n").value, 10) || 5)), out = [];
+    function genUsers() {
+      var first = ["Asha", "Ravi", "Meera", "Kiran", "Divya", "Arjun", "Priya", "Vikram", "Sana", "Rohan", "Ananya", "Kabir", "Lakshmi", "Nikhil", "Pooja", "Rahul", "Sneha", "Tarun", "Uma", "Varun", "Aditi", "Dev", "Farah", "Gopal", "Heena", "Imran", "Jyoti", "Kunal", "Mala", "Naveen"],
+        last = ["Sharma", "Patel", "Iyer", "Khan", "Reddy", "Nair", "Gupta", "Singh", "Menon", "Das", "Rao", "Kulkarni", "Chopra", "Bose", "Pillai", "Shetty", "Verma", "Joshi", "Malhotra", "Chandra"],
+        cities = ["Pune", "Goa", "Delhi", "Jaipur", "Kochi", "Surat", "Bengaluru", "Chennai", "Hyderabad", "Mumbai", "Indore", "Mysuru"],
+        companies = ["Acme Labs", "Northwind", "Bluepeak", "Craftline", "Datawise", "Everline", "Freshkart", "Greenfield", "Hexaware-like", "Innotech"];
+      var n = Math.max(1, Math.min(500, parseInt(ctl.querySelector(".n").value, 10) || 5)), out = [], usedEmails = new Set();
       for (var i = 0; i < n; i++) {
         var f = first[Math.floor(Math.random() * first.length)], l = last[Math.floor(Math.random() * last.length)];
-        out.push({ id: i + 1, name: f + " " + l, email: (f + "." + l + "@example.com").toLowerCase(), city: cities[Math.floor(Math.random() * cities.length)], age: 18 + Math.floor(Math.random() * 50) });
+        var email = (f + "." + l + "@example.com").toLowerCase(), suffix = 2;
+        while (usedEmails.has(email)) { email = (f + "." + l + (suffix++) + "@example.com").toLowerCase(); }
+        usedEmails.add(email);
+        var yr = 2018 + Math.floor(Math.random() * 8), mo = 1 + Math.floor(Math.random() * 12), dy = 1 + Math.floor(Math.random() * 28);
+        out.push({ id: i + 1, name: f + " " + l, email: email, phone: "98" + String(10000000 + Math.floor(Math.random() * 89999999)), company: companies[Math.floor(Math.random() * companies.length)], city: cities[Math.floor(Math.random() * cities.length)], age: 18 + Math.floor(Math.random() * 50), joined: yr + "-" + String(mo).padStart(2, "0") + "-" + String(dy).padStart(2, "0") });
       }
-      return JSON.stringify(out, null, 2);
-    } }]);
+      return out;
+    }
+    textAct(root, "", [
+      { label: "Generate mock users (JSON)", run: function () { return JSON.stringify(genUsers(), null, 2); } },
+      { label: "Generate mock users (CSV)", run: function () {
+        var users = genUsers(), keys = Object.keys(users[0]);
+        return keys.join(",") + "\n" + users.map(function (u) { return keys.map(function (k) { return u[k]; }).join(","); }).join("\n");
+      } }]);
   }, null);
 })();
 
@@ -875,15 +1110,27 @@
       var total = 0; for (var i = 0; i < months; i++) { var rem = months - i; total += monthly * Math.pow(1 + rate / 400, rem / 3); }
       return { value: total, invested: monthly * months, interest: total - monthly * months };
     },
-    cagr: function (start, end, years) { return (Math.pow(end / start, 1 / years) - 1) * 100; },
+    cagr: function (start, end, years) {
+      if (!(start > 0)) throw new Error("Starting value must be above zero.");
+      if (!(end >= 0)) throw new Error("Ending value cannot be negative.");
+      if (!(years > 0)) throw new Error("Years must be above zero — CAGR over 0 years is undefined.");
+      return (Math.pow(end / start, 1 / years) - 1) * 100;
+    },
     discount: function (price, pcts) {
       var p = price; pcts.forEach(function (d) { p = p * (1 - d / 100); });
       return { final: p, saved: price - p, effective: (1 - p / price) * 100 };
     },
     ratio: function (a, b) {
-      function gcd(x, y) { return y ? gcd(y, x % y) : x; }
-      var g = gcd(Math.round(a), Math.round(b)) || 1;
-      return { simplified: (a / g) + " : " + (b / g), decimal: b ? a / b : 0 };
+      function gcd(x, y) { return y ? gcd(y, x % y) : Math.abs(x); }
+      // Scale decimals to integers first (2.5 : 5 -> 25 : 50), then gcd.
+      var scale = 1, guard = 0;
+      while ((Math.round(a * scale) !== a * scale || Math.round(b * scale) !== b * scale) && guard++ < 12) scale *= 10;
+      var ai = Math.round(a * scale), bi = Math.round(b * scale);
+      var g = gcd(Math.abs(ai), Math.abs(bi)) || 1;
+      var sa = ai / g, sb = bi / g, total = sa + sb;
+      return { simplified: sa + " : " + sb, decimal: b ? a / b : 0,
+        fraction: total ? (sa + "/" + total) + " and " + (sb + "/" + total) : "—",
+        percentA: total ? Math.round(sa / total * 10000) / 100 : 0, percentB: total ? Math.round(sb / total * 10000) / 100 : 0 };
     },
     gcdLcm: function (a, b) {
       function gcd(x, y) { return y ? gcd(y, x % y) : x; }
@@ -914,8 +1161,12 @@
         table.forEach(function (p) { while (n >= p[0]) { out += p[1]; n -= p[0]; } });
         return out;
       }
-      var vals = { M: 1000, D: 500, C: 100, L: 50, X: 10, V: 5, I: 1 }, s = String(n).toUpperCase(), total = 0;
+      var vals = { M: 1000, D: 500, C: 100, L: 50, X: 10, V: 5, I: 1 }, s = String(n).toUpperCase().trim(), total = 0;
+      if (!s) throw new Error("Enter a Roman numeral.");
       for (var i = 0; i < s.length; i++) { var cur = vals[s[i]]; if (!cur) throw new Error("Invalid Roman numeral."); var nxt = vals[s[i + 1]] || 0; total += nxt > cur ? -cur : cur; }
+      // Round-trip validation: re-encode canonically and reject any
+      // input that is not the canonical form (IIII, IC, VV, ...).
+      if (total < 1 || total > 3999 || C.roman(total, true) !== s) throw new Error("\"" + s + "\" is not a valid Roman numeral (canonical form would be " + (total >= 1 && total <= 3999 ? C.roman(total, true) : "different") + ").");
       return total;
     },
     numberWords: function (n) {
@@ -934,6 +1185,7 @@
       return parts.join(" ");
     },
     fraction: function (a, b, c, d, op) {
+      if (b === 0 || d === 0) throw new Error("A denominator cannot be zero — a fraction with denominator 0 is undefined.");
       var n, dn;
       if (op === "add") { n = a * d + c * b; dn = b * d; }
       else if (op === "sub") { n = a * d - c * b; dn = b * d; }
@@ -941,7 +1193,8 @@
       else { if (c === 0) throw new Error("Cannot divide by a zero fraction."); n = a * d; dn = b * c; }
       function gcd(x, y) { return y ? gcd(y, x % y) : x; }
       var g = gcd(Math.abs(n), Math.abs(dn)) || 1;
-      return { n: n / g, d: dn / g, decimal: dn ? n / dn : 0 };
+      if (dn === 0) throw new Error("That calculation gives a zero denominator.");
+      return { n: n / g, d: dn / g, decimal: n / dn };
     },
     quadratic: function (a, b, c) {
       if (a === 0) throw new Error("a cannot be zero.");
@@ -976,6 +1229,15 @@
       var week = 1 + Math.round((target - firstThursday) / (7 * 86400000));
       return { week: week, dayOfYear: dayOfYear, dayName: d.toLocaleDateString("en-IN", { weekday: "long" }) };
     },
+    pace: function (minutes, km) {
+      if (!(km > 0)) throw new Error("Enter a distance above zero.");
+      if (!(minutes >= 0)) throw new Error("Enter a time of zero or more.");
+      // Round TOTAL seconds first, then split — rounding the seconds
+      // part alone can print an impossible 5:60 pace.
+      var totalSeconds = Math.round(minutes * 60 / km);
+      var mins = Math.floor(totalSeconds / 60), secs = totalSeconds % 60;
+      return { totalSeconds: totalSeconds, paceSecondsPerKm: totalSeconds, pace: mins + ":" + String(secs).padStart(2, "0"), speedKmh: minutes > 0 ? km / (minutes / 60) : 0, marathonHours: totalSeconds * 42.195 / 3600 };
+    },
     tdee: function (weight, height, age, sex, activity) {
       var bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "male" ? 5 : -161);
       return { bmr: Math.round(bmr), tdee: Math.round(bmr * activity), lose: Math.round(bmr * activity) - 500, gain: Math.round(bmr * activity) + 500 };
@@ -1003,9 +1265,9 @@
     "weight-converter": { label: "Weight", units: { Grams: 0.001, Kilograms: 1, Tonnes: 1000, Pounds: 0.45359237, Ounces: 0.0283495231, Stones: 6.35029318 }, defFrom: "Kilograms", defTo: "Pounds" },
     "temperature-converter": { label: "Temperature", units: null, defFrom: "Celsius", defTo: "Fahrenheit" },
     "speed-converter": { label: "Speed", units: { "Metres/second": 1, "km/h": 0.277777778, mph: 0.44704, Knots: 0.514444444, "Feet/second": 0.3048 }, defFrom: "km/h", defTo: "mph" },
-    "area-converter": { label: "Area", units: { "Sq centimetres": 0.0001, "Sq metres": 1, "Sq kilometres": 1e6, "Sq feet": 0.09290304, Acres: 4046.8564224, Hectares: 10000 }, defFrom: "Sq feet", defTo: "Sq metres" },
-    "volume-converter": { label: "Volume", units: { Millilitres: 0.001, Litres: 1, "Cubic metres": 1000, "US gallons": 3.785411784, Cups: 0.236588236, "Fluid ounces": 0.0295735296 }, defFrom: "Litres", defTo: "US gallons" },
-    "data-storage-converter": { label: "Data storage", units: { Bytes: 1, Kilobytes: 1024, Megabytes: 1048576, Gigabytes: 1073741824, Terabytes: 1099511627776 }, defFrom: "Megabytes", defTo: "Gigabytes" },
+    "area-converter": { label: "Area", units: { "Sq inches": 0.00064516, "Sq centimetres": 0.0001, "Sq feet": 0.09290304, "Sq yards (gaj)": 0.83612736, "Gaj": 0.83612736, "Sq metres": 1, "Sq kilometres": 1e6, Acres: 4046.8564224, Hectares: 10000 }, defFrom: "Sq feet", defTo: "Gaj" },
+    "volume-converter": { label: "Volume", units: { Millilitres: 0.001, Litres: 1, "Cubic metres": 1000, "US gallons": 3.785411784, "Imperial gallons": 4.54609, Cups: 0.236588236, "Fluid ounces": 0.0295735296 }, defFrom: "Litres", defTo: "US gallons" },
+    "data-storage-converter": { label: "Data storage (binary, IEC)", units: { Bytes: 1, "Kibibytes (KiB)": 1024, "Mebibytes (MiB)": 1048576, "Gibibytes (GiB)": 1073741824, "Tebibytes (TiB)": 1099511627776 }, defFrom: "Mebibytes (MiB)", defTo: "Gibibytes (GiB)" },
     "time-duration-converter": { label: "Time", units: { Seconds: 1, Minutes: 60, Hours: 3600, Days: 86400, Weeks: 604800, Years: 31557600 }, defFrom: "Hours", defTo: "Minutes" },
     "pressure-converter": { label: "Pressure", units: { Pascals: 1, Kilopascals: 1000, Bar: 100000, PSI: 6894.757, Atmospheres: 101325 }, defFrom: "Bar", defTo: "PSI" },
     "energy-converter": { label: "Energy", units: { Joules: 1, Kilojoules: 1000, Calories: 4.184, Kilocalories: 4184, "kWh": 3600000, BTU: 1055.05585 }, defFrom: "Kilocalories", defTo: "Kilojoules" }
@@ -1028,28 +1290,37 @@
         { id: "to", label: "To", type: "select", def: cfg.defTo, options: names.map(function (u) { return { v: u, t: u }; }) }
       ], function (v) {
         var r = convertUnitCfg(cfg, v.v, v.from, v.to);
-        return "<p class='big'>" + v.v + " " + TK.esc(v.from) + " = <strong>" + num(r, 6) + " " + TK.esc(v.to) + "</strong></p>";
+        var factor = convertUnitCfg(cfg, 1, v.from, v.to);
+        var note = id === "data-storage-converter" ? "<p class='muted'>Binary (IEC) units: 1 GiB = 1024 MiB. The Unit Converter's data category uses decimal SI (1 GB = 1000 MB) and says so.</p>"
+          : id === "time-duration-converter" ? "<p class='muted'>1 year here = 365.25 days (the Julian year convention).</p>" : "";
+        return "<p class='big'>" + v.v + " " + TK.esc(v.from) + " = <strong>" + num(r, 6) + " " + TK.esc(v.to) + "</strong></p><p>Conversion factor: 1 " + TK.esc(v.from) + " = " + num(factor, 8) + " " + TK.esc(v.to) + " — to reverse the conversion, swap the From and To choices.</p>" + note;
       });
     }, function (value, from, to) { return convertUnitCfg(cfg, value, from, to); });
   });
 
   // Calculators
   TK.register("compound-interest-calculator", function (root) {
-    calc(root, [{ id: "p", label: "Principal (₹)", def: 100000 }, { id: "r", label: "Rate (% / year)", def: 8, step: 0.1 }, { id: "y", label: "Years", def: 10 }, { id: "m", label: "Monthly addition (₹)", def: 0 }], function (v) {
-      var x = C.compound(v.p, v.r, v.y, 12, v.m);
-      return "<p class='big'>Maturity: <strong>" + inr(x.value) + "</strong></p><p>Interest earned: " + inr(x.interest) + "</p>";
+    calc(root, [{ id: "p", label: "Principal (₹)", def: 100000 }, { id: "r", label: "Rate (% / year)", def: 8, step: 0.1 }, { id: "y", label: "Years", def: 10 }, { id: "m", label: "Monthly addition (₹)", def: 0 },
+      { id: "freq", label: "Compounding frequency", type: "select", def: "12", options: [{ v: "1", t: "Yearly" }, { v: "4", t: "Quarterly" }, { v: "12", t: "Monthly" }, { v: "365", t: "Daily" }] }], function (v) {
+      var x = C.compound(v.p, v.r, v.y, parseInt(v.freq, 10), v.m);
+      return "<p class='big'>Maturity: <strong>" + inr(x.value) + "</strong></p><p>Interest earned: " + inr(x.interest) + "</p><p class='muted'>Compounded " + ({ "1": "yearly", "4": "quarterly", "12": "monthly", "365": "daily" })[v.freq] + ".</p>";
     });
   }, C.compound);
   TK.register("simple-interest-calculator", function (root) {
-    calc(root, [{ id: "p", label: "Principal (₹)", def: 100000 }, { id: "r", label: "Rate (% / year)", def: 7, step: 0.1 }, { id: "y", label: "Years", def: 3 }], function (v) {
-      var i = v.p * v.r * v.y / 100;
-      return "<p class='big'>Interest: <strong>" + inr(i) + "</strong></p><p>Total: " + inr(v.p + i) + "</p>";
+    calc(root, [{ id: "p", label: "Principal (₹)", def: 100000 }, { id: "r", label: "Rate (% / year)", def: 7, step: 0.1 }, { id: "y", label: "Years", def: 3 }, { id: "mo", label: "Extra months (added to the years)", def: 0, min: 0 }], function (v) {
+      var yrs = v.y + (v.mo || 0) / 12;
+      var i = v.p * v.r * yrs / 100;
+      var rows = []; for (var yy = 1; yy <= Math.floor(yrs); yy++) rows.push("<tr><td>" + yy + "</td><td>" + inr(v.p * v.r * yy / 100) + "</td><td>" + inr(v.p + v.p * v.r * yy / 100) + "</td></tr>");
+      return "<p class='big'>Interest: <strong>" + inr(i) + "</strong></p><p>Total: " + inr(v.p + i) + " over " + yrs.toFixed(2) + " years (" + v.y + " years + " + (v.mo || 0) + " months; for days use years = days ÷ 365).</p>" +
+        (rows.length ? "<table class='inv-table'><thead><tr><th>Year</th><th>Interest so far</th><th>Total</th></tr></thead><tbody>" + rows.join("") + "</tbody></table>" : "");
     });
   }, function (p, r, y) { return p * r * y / 100; });
   TK.register("fd-calculator", function (root) {
-    calc(root, [{ id: "p", label: "Deposit (₹)", def: 200000 }, { id: "r", label: "Rate (% / year)", def: 6.5, step: 0.05 }, { id: "y", label: "Years", def: 5 }], function (v) {
-      var x = C.fd(v.p, v.r, v.y);
-      return "<p class='big'>Maturity (quarterly compounding): <strong>" + inr(x.value) + "</strong></p><p>Interest: " + inr(x.interest) + "</p>";
+    calc(root, [{ id: "p", label: "Deposit (₹)", def: 200000 }, { id: "r", label: "Rate (% / year)", def: 6.5, step: 0.05 }, { id: "y", label: "Years", def: 5 }, { id: "mo", label: "Extra months", def: 0, min: 0 },
+      { id: "senior", label: "Senior citizen? (adds a typical +0.50%)", type: "select", def: "no", options: [{ v: "no", t: "No" }, { v: "yes", t: "Yes — add 0.50%" }] }], function (v) {
+      var rate = v.r + (v.senior === "yes" ? 0.5 : 0), yrs = v.y + (v.mo || 0) / 12;
+      var x = C.fd(v.p, rate, yrs);
+      return "<p class='big'>Maturity (quarterly compounding at " + rate.toFixed(2) + "%): <strong>" + inr(x.value) + "</strong></p><p>Interest: " + inr(x.interest) + "</p><p class='muted'>Tax note: banks deduct TDS when FD interest crosses ₹40,000 in a year (₹50,000 for senior citizens) — thresholds change, check the current rule.</p>";
     });
   }, C.fd);
   TK.register("rd-calculator", function (root) {
@@ -1063,12 +1334,26 @@
       return "<p class='big'>CAGR: <strong>" + C.cagr(v.s, v.e, v.y).toFixed(2) + "%</strong> per year</p>";
     });
   }, C.cagr);
+  var mortgageCalc = function (price, downPct, rate, years, stampPct, fee) {
+    if (!(price > 0)) throw new Error("Enter the property price.");
+    if (!(downPct >= 0 && downPct < 100)) throw new Error("Down payment must be between 0% and 100% (exclusive).");
+    var down = price * downPct / 100, loan = price - down;
+    var r = rate / 1200, n = Math.round(years * 12);
+    if (!(n > 0)) throw new Error("Enter a tenure above zero.");
+    var emi = r === 0 ? loan / n : loan * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+    var stamp = price * (stampPct || 0) / 100, fees = fee || 0;
+    return { price: price, down: down, loan: loan, ltv: loan / price * 100, emi: emi, totalInterest: emi * n - loan, totalPayment: emi * n, stampDuty: stamp, fee: fees, acquisition: down + stamp + fees, totalCost: down + stamp + fees + emi * n };
+  };
   TK.register("mortgage-calculator", function (root) {
-    calc(root, [{ id: "p", label: "Home loan amount (₹)", def: 5000000 }, { id: "r", label: "Rate (% / year)", def: 8.5, step: 0.05 }, { id: "y", label: "Tenure (years)", def: 20 }], function (v) {
-      var r = v.r / 1200, n = Math.round(v.y * 12), emi = r === 0 ? v.p / n : v.p * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
-      return "<p class='big'>Monthly payment: <strong>" + inr(emi) + "</strong></p><p>Total interest: " + inr(emi * n - v.p) + "</p><p>Total payment: " + inr(emi * n) + "</p>";
+    calc(root, [{ id: "price", label: "Property price (₹)", def: 6250000 }, { id: "down", label: "Down payment (%)", def: 20, step: 1 }, { id: "r", label: "Loan rate (% / year)", def: 8.5, step: 0.05 }, { id: "y", label: "Tenure (years)", def: 20 },
+      { id: "stamp", label: "Stamp duty + registration (% of price — 5–7% in most states)", def: 6, step: 0.25 }, { id: "fee", label: "Processing / other fees (₹)", def: 10000 }], function (v) {
+      var x = mortgageCalc(v.price, v.down, v.r, v.y, v.stamp, v.fee);
+      return "<p class='big'>Monthly payment: <strong>" + inr(x.emi) + "</strong> on a loan of " + inr(x.loan) + "</p>" +
+        "<p>Down payment: " + inr(x.down) + " · LTV: " + x.ltv.toFixed(1) + "% · Stamp duty/registration: " + inr(x.stampDuty) + " · Fees: " + inr(x.fee) + "</p>" +
+        "<p>Total interest: " + inr(x.totalInterest) + " · Total loan payments: " + inr(x.totalPayment) + "</p>" +
+        "<p><strong>Total cost of acquisition: " + inr(x.totalCost) + "</strong> (down payment + stamp/fees + all loan payments). Cash needed upfront: " + inr(x.acquisition) + ".</p>";
     });
-  }, null);
+  }, mortgageCalc);
   TK.register("discount-calculator", function (root) {
     calc(root, [{ id: "p", label: "Original price (₹)", def: 2000 }, { id: "d1", label: "Discount 1 (%)", def: 20 }, { id: "d2", label: "Extra discount 2 (%)", def: 0 }], function (v) {
       var x = C.discount(v.p, [v.d1, v.d2].filter(function (d) { return d > 0; }));
@@ -1090,17 +1375,28 @@
   TK.register("ratio-calculator", function (root) {
     calc(root, [{ id: "a", label: "A", def: 4 }, { id: "b", label: "B", def: 6 }], function (v) {
       var x = C.ratio(v.a, v.b);
-      return "<p class='big'>Simplified: <strong>" + x.simplified + "</strong></p><p>As decimal: " + x.decimal.toFixed(4) + "</p>";
+      return "<p class='big'>Simplified: <strong>" + x.simplified + "</strong></p><p>As decimal: " + x.decimal.toFixed(4) + " · As shares of the whole: " + x.fraction + " (" + x.percentA + "% : " + x.percentB + "%)</p>";
     });
   }, C.ratio);
+  var averageStats = function (nums) {
+    if (!nums || !nums.length) throw new Error("Enter some numbers.");
+    var sorted = nums.slice().sort(function (a, b) { return a - b; });
+    var sum = nums.reduce(function (a, b) { return a + b; }, 0), mean = sum / nums.length;
+    var mid = Math.floor(sorted.length / 2);
+    var median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    var freq = {}, mode = [], best = 0;
+    nums.forEach(function (n) { freq[n] = (freq[n] || 0) + 1; if (freq[n] > best) best = freq[n]; });
+    if (best > 1) Object.keys(freq).forEach(function (k) { if (freq[k] === best) mode.push(Number(k)); });
+    var variance = nums.reduce(function (a, n) { return a + (n - mean) * (n - mean); }, 0) / nums.length;
+    return { count: nums.length, sum: sum, mean: mean, median: median, mode: mode, range: sorted[sorted.length - 1] - sorted[0], min: sorted[0], max: sorted[sorted.length - 1], stdDev: Math.sqrt(variance) };
+  };
   TK.register("average-calculator", function (root) {
     TK.textTool(root, { placeholder: "10, 20, 30…", actions: [{ label: "Calculate average", run: function (t) {
       var nums = (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
-      if (!nums.length) throw new Error("Enter some numbers.");
-      var sum = nums.reduce(function (a, b) { return a + b; }, 0);
-      return "Count: " + nums.length + "\nSum: " + sum + "\nMean: " + (sum / nums.length) + "\nMin: " + Math.min.apply(null, nums) + "\nMax: " + Math.max.apply(null, nums);
+      var s = averageStats(nums);
+      return "Count: " + s.count + "\nSum: " + s.sum + "\nMean: " + s.mean + "\nMedian: " + s.median + "\nMode: " + (s.mode.length ? s.mode.join(", ") : "none (no repeats)") + "\nRange: " + s.range + " (min " + s.min + ", max " + s.max + ")\nStandard deviation (population): " + (Math.round(s.stdDev * 10000) / 10000);
     } }] });
-  }, null);
+  }, averageStats);
   TK.register("gcd-lcm-calculator", function (root) {
     calc(root, [{ id: "a", label: "First number", def: 12 }, { id: "b", label: "Second number", def: 18 }], function (v) {
       var x = C.gcdLcm(Math.round(v.a), Math.round(v.b));
@@ -1161,37 +1457,39 @@
     });
   }, function (r) { return 72 / r; });
   TK.register("savings-goal-calculator", function (root) {
-    calc(root, [{ id: "g", label: "Goal (₹)", def: 1000000 }, { id: "m", label: "Monthly saving (₹)", def: 20000 }, { id: "r", label: "Return (% / year)", def: 10, step: 0.1 }], function (v) {
-      var r = v.r / 1200, months;
-      if (r === 0) months = v.g / v.m;
-      else months = Math.log(1 + v.g * r / v.m) / Math.log(1 + r);
-      return "<p class='big'>You'll reach it in <strong>" + Math.ceil(months) + " months</strong> (" + (Math.ceil(months) / 12).toFixed(1) + " years)</p>";
+    calc(root, [{ id: "g", label: "Goal (₹)", def: 1000000 }, { id: "m", label: "Monthly saving (₹)", def: 20000 }, { id: "r", label: "Return (% / year)", def: 10, step: 0.1 }, { id: "saved", label: "Already saved (₹)", def: 0, min: 0 }], function (v) {
+      if (!(v.m > 0)) throw new Error("Enter a monthly saving above zero.");
+      var r = v.r / 1200, bal = v.saved || 0, months = 0;
+      while (bal < v.g && months < 1200) { bal = bal * (1 + r) + v.m; months++; }
+      if (bal < v.g) throw new Error("Not reached within 100 years at this saving and return.");
+      return "<p class='big'>You'll reach it in <strong>" + months + " months</strong> (" + (months / 12).toFixed(1) + " years), starting from " + inr(v.saved || 0) + " already saved</p>";
     });
   }, null);
   TK.register("salary-converter", function (root) {
-    calc(root, [{ id: "h", label: "Hourly pay (₹)", def: 500 }, { id: "hpd", label: "Hours per day", def: 8 }, { id: "dpw", label: "Days per week", def: 5 }], function (v) {
-      var weekly = v.h * v.hpd * v.dpw, annual = weekly * 52;
-      return "<p class='big'>Annual: <strong>" + inr(annual) + "</strong></p><p>Monthly: " + inr(annual / 12) + " · Weekly: " + inr(weekly) + " · Daily: " + inr(v.h * v.hpd) + "</p>";
+    calc(root, [{ id: "h", label: "Hourly pay (₹)", def: 500 }, { id: "hpd", label: "Hours per day", def: 8 }, { id: "dpw", label: "Days per week", def: 5 }, { id: "wpy", label: "Paid weeks per year (52 = no unpaid leave)", def: 52, min: 1 }], function (v) {
+      var weekly = v.h * v.hpd * v.dpw, annual = weekly * v.wpy;
+      return "<p class='big'>Annual: <strong>" + inr(annual) + "</strong></p><p>Monthly: " + inr(annual / 12) + " · Weekly: " + inr(weekly) + " · Daily: " + inr(v.h * v.hpd) + "</p><p class='muted'>Assumes " + v.wpy + " paid weeks a year — lower it (e.g. 48) to allow for unpaid leave.</p>";
     });
   }, null);
   TK.register("fuel-cost-calculator", function (root) {
-    calc(root, [{ id: "d", label: "Distance (km)", def: 300 }, { id: "e", label: "Mileage (km/litre)", def: 15 }, { id: "p", label: "Fuel price (₹/litre)", def: 105, step: 0.5 }], function (v) {
-      var litres = v.d / v.e;
-      return "<p class='big'>Trip cost: <strong>" + inr(litres * v.p) + "</strong></p><p>Fuel needed: " + litres.toFixed(2) + " litres · Cost per km: " + inr(v.p / v.e) + "</p>";
+    calc(root, [{ id: "d", label: "Distance one way (km)", def: 300 }, { id: "e", label: "Mileage (km/litre)", def: 15 }, { id: "p", label: "Fuel price (₹/litre)", def: 105, step: 0.5 },
+      { id: "rt", label: "Trip type", type: "select", def: "one", options: [{ v: "one", t: "One way" }, { v: "round", t: "Round trip (×2)" }] }, { id: "n", label: "People splitting the cost", def: 1, min: 1 }], function (v) {
+      var dist = v.d * (v.rt === "round" ? 2 : 1), litres = dist / v.e, cost = litres * v.p;
+      return "<p class='big'>Trip cost: <strong>" + inr(cost) + "</strong></p><p>Fuel needed: " + litres.toFixed(2) + " litres for " + dist + " km · Cost per km: " + inr(v.p / v.e) + " · Per person (" + Math.max(1, Math.round(v.n)) + "): " + inr(cost / Math.max(1, v.n)) + "</p><p class='muted'>Splitting a trip where passengers travel different distances? Use the Fuel Cost Trip Splitter.</p>";
     });
   }, null);
   TK.register("electricity-cost-calculator", function (root) {
-    calc(root, [{ id: "w", label: "Device power (watts)", def: 1500 }, { id: "h", label: "Hours per day", def: 6 }, { id: "r", label: "Rate (₹ per unit/kWh)", def: 8, step: 0.1 }], function (v) {
+    calc(root, [{ id: "w", label: "Device power (watts)", def: 1500 }, { id: "h", label: "Hours per day", def: 6 }, { id: "r", label: "Rate (₹ per unit/kWh)", def: 8, step: 0.1 }, { id: "dpm", label: "Days per month", def: 30, min: 1 }], function (v) {
       var day = v.w / 1000 * v.h;
-      return "<p class='big'>Per month: <strong>" + inr(day * 30 * v.r) + "</strong></p><p>Per day: " + inr(day * v.r) + " (" + day.toFixed(2) + " units) · Per year: " + inr(day * 365 * v.r) + "</p>";
+      return "<p class='big'>Per month: <strong>" + inr(day * v.dpm * v.r) + "</strong></p><p>Per day: " + inr(day * v.r) + " (" + day.toFixed(2) + " units) · Per year: " + inr(day * 365 * v.r) + "</p><p class='muted'>This prices one appliance at one flat rate. If your bill uses slab rates, use the Electricity Bill Calculator instead.</p>";
     });
   }, null);
   TK.register("running-pace-calculator", function (root) {
     calc(root, [{ id: "d", label: "Distance (km)", def: 10, step: 0.1 }, { id: "m", label: "Time (minutes)", def: 55 }], function (v) {
-      var pace = v.m / v.d, mins = Math.floor(pace), secs = Math.round((pace - mins) * 60);
-      return "<p class='big'>Pace: <strong>" + mins + ":" + String(secs).padStart(2, "0") + " /km</strong></p><p>Speed: " + (v.d / (v.m / 60)).toFixed(2) + " km/h · Marathon estimate: " + (pace * 42.195 / 60).toFixed(2) + " h</p>";
+      var x = C.pace(v.m, v.d);
+      return "<p class='big'>Pace: <strong>" + x.pace + " /km</strong></p><p>Speed: " + x.speedKmh.toFixed(2) + " km/h · Marathon estimate at this pace: " + x.marathonHours.toFixed(2) + " h · Half-marathon: " + (x.marathonHours / 2).toFixed(2) + " h · 5K: " + (x.totalSeconds * 5 / 60).toFixed(1) + " min</p>";
     });
-  }, null);
+  }, function (minutes, km) { return C.pace(minutes, km); });
   TK.register("calorie-calculator", function (root) {
     calc(root, [
       { id: "w", label: "Weight (kg)", def: 70 }, { id: "h", label: "Height (cm)", def: 172 }, { id: "a", label: "Age", def: 30 },
@@ -1203,14 +1501,21 @@
     });
   }, C.tdee);
   TK.register("working-days-calculator", function (root) {
-    calc(root, [{ id: "a", label: "Start date", type: "date", def: "2026-01-01" }, { id: "b", label: "End date", type: "date", def: "2026-01-31" }], function (v) {
+    calc(root, [{ id: "a", label: "Start date", type: "date", def: "2026-01-01" }, { id: "b", label: "End date", type: "date", def: "2026-01-31" }, { id: "hol", label: "Holidays falling on weekdays in this range (count them from your holiday list)", def: 0, min: 0 }], function (v) {
       var x = C.workingDays(v.a, v.b);
-      return "<p class='big'>Working days: <strong>" + x.working + "</strong></p><p>Total days: " + x.total + " · Weekend days: " + x.weekend + "</p>";
+      var net = Math.max(0, x.working - Math.round(v.hol || 0));
+      return "<p class='big'>Working days: <strong>" + net + "</strong></p><p>Total days: " + x.total + " · Weekend days: " + x.weekend + " · Weekdays before holidays: " + x.working + " · Holidays deducted: " + Math.round(v.hol || 0) + "</p>";
     });
   }, C.workingDays);
   TK.register("add-subtract-days", function (root) {
-    calc(root, [{ id: "d", label: "Date", type: "date", def: "2026-01-15" }, { id: "n", label: "Days to add (negative subtracts)", def: 30 }], function (v) {
-      var x = C.addDays(v.d, Math.round(v.n));
+    calc(root, [{ id: "d", label: "Date", type: "date", def: "2026-01-15" }, { id: "n", label: "Days to add (negative subtracts)", def: 30 },
+      { id: "mode", label: "Count", type: "select", def: "cal", options: [{ v: "cal", t: "Calendar days" }, { v: "biz", t: "Business days (skip Sat/Sun)" }] }], function (v) {
+      var x;
+      if (v.mode === "biz") {
+        x = new Date(v.d + "T00:00:00"); if (isNaN(x)) throw new Error("Pick a date.");
+        var step = Math.round(v.n) < 0 ? -1 : 1, left = Math.abs(Math.round(v.n));
+        while (left > 0) { x.setDate(x.getDate() + step); var gd = x.getDay(); if (gd !== 0 && gd !== 6) left--; }
+      } else x = C.addDays(v.d, Math.round(v.n));
       return "<p class='big'><strong>" + x.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + "</strong></p>";
     });
   }, null);
@@ -1221,20 +1526,35 @@
     });
   }, C.weekNumber);
   TK.register("random-number-generator", function (root) {
-    calc(root, [{ id: "min", label: "Minimum", def: 1 }, { id: "max", label: "Maximum", def: 100 }, { id: "n", label: "How many", def: 5, min: 1 }], function (v) {
-      var out = [], buf = new Uint32Array(Math.min(100, Math.max(1, Math.round(v.n))));
-      crypto.getRandomValues(buf);
+    calc(root, [{ id: "min", label: "Minimum", def: 1 }, { id: "max", label: "Maximum", def: 100 }, { id: "n", label: "How many (max 100)", def: 5, min: 1 }], function (v) {
+      var out = [], count = Math.min(100, Math.max(1, Math.round(v.n)));
       var range = Math.max(1, Math.round(v.max) - Math.round(v.min) + 1);
-      buf.forEach(function (x) { out.push(Math.round(v.min) + (x % range)); });
-      return "<p class='big'><strong>" + out.join(", ") + "</strong></p><p>Fresh numbers on every change.</p>";
+      // Rejection sampling: discard draws in the biased tail instead of
+      // taking x % range directly (modulo bias).
+      var limit = Math.floor(4294967296 / range) * range, one = new Uint32Array(1);
+      while (out.length < count) { crypto.getRandomValues(one); if (one[0] < limit) out.push(Math.round(v.min) + (one[0] % range)); }
+      return "<p class='big'><strong>" + out.join(", ") + "</strong></p><p>Fresh numbers on every change. Unbiased (rejection sampling); at most 100 numbers per draw.</p>";
     });
   }, null);
   TK.register("dice-roller", function (root) {
-    calc(root, [{ id: "sides", label: "Die type", type: "select", def: "6", options: [4, 6, 8, 10, 12, 20, 100].map(function (s) { return { v: String(s), t: "d" + s }; }) }, { id: "n", label: "Dice", def: 2, min: 1 }], function (v) {
-      var s = parseInt(v.sides, 10), n = Math.min(20, Math.max(1, Math.round(v.n))), buf = new Uint8Array(n), out = [];
-      crypto.getRandomValues(buf);
-      buf.forEach(function (x) { out.push((x % s) + 1); });
-      return "<p class='big'>Rolled: <strong>" + out.join(" + ") + "</strong></p><p>Total: " + out.reduce(function (a, b) { return a + b; }, 0) + " · Coin flip: " + (crypto.getRandomValues(new Uint8Array(1))[0] % 2 ? "Heads" : "Tails") + "</p>";
+    var wrap = TK.el('<div><div class="calc-fields">' +
+      '<label class="fld"><span>Die type</span><select class="sides">' + [4, 6, 8, 10, 12, 20, 100].map(function (s) { return '<option value="' + s + '"' + (s === 6 ? " selected" : "") + ">d" + s + "</option>"; }).join("") + '</select></label>' +
+      '<label class="fld"><span>Dice</span><input type="number" class="n" value="2" min="1" max="20"></label></div>' +
+      '<div class="btn-row"><button type="button" class="btn primary roll">🎲 Roll dice</button><button type="button" class="btn ghost coin">Flip coin</button></div>' +
+      '<div class="calc-result out"></div><div class="history"></div></div>');
+    root.appendChild(wrap);
+    var out = wrap.querySelector(".out"), hist = wrap.querySelector(".history"), history = [];
+    function unbiased(max) { var limit = Math.floor(256 / max) * max, b = new Uint8Array(1); do { crypto.getRandomValues(b); } while (b[0] >= limit); return (b[0] % max) + 1; }
+    wrap.querySelector(".roll").addEventListener("click", function () {
+      var s = parseInt(wrap.querySelector(".sides").value, 10), n = Math.min(20, Math.max(1, Math.round(parseFloat(wrap.querySelector(".n").value) || 1))), rolls = [];
+      for (var i = 0; i < n; i++) rolls.push(unbiased(s));
+      var line = "Rolled " + n + "d" + s + ": " + rolls.join(" + ") + " = " + rolls.reduce(function (a, b) { return a + b; }, 0);
+      history.unshift(line); if (history.length > 10) history.pop();
+      out.innerHTML = "<p class='big'>Rolled: <strong>" + rolls.join(" + ") + "</strong></p><p>Total: " + rolls.reduce(function (a, b) { return a + b; }, 0) + "</p>";
+      hist.innerHTML = "<p class='muted'>History:<br>" + history.map(function (h) { return TK.esc(h); }).join("<br>") + "</p>";
+    });
+    wrap.querySelector(".coin").addEventListener("click", function () {
+      out.innerHTML = "<p class='big'>Coin flip: <strong>" + (unbiased(2) === 1 ? "Heads" : "Tails") + "</strong></p>";
     });
   }, null);
 })();
@@ -1367,27 +1687,46 @@
       cv.toBlob(function (b) { if (b) TK.download(b, "placeholder-" + w + "x" + h + ".png"); });
     });
   }, null);
+  function svgSize(svg) {
+    var text = String(svg || "");
+    var vb = null, vm = /viewBox\s*=\s*"([^"]+)"/.exec(text);
+    if (vm) { var parts = vm[1].trim().split(/[\s,]+/).map(Number); if (parts.length === 4 && parts[2] > 0 && parts[3] > 0) vb = { x: parts[0], y: parts[1], w: parts[2], h: parts[3] }; }
+    function attr(name) { var mm = new RegExp(name + '\\s*=\\s*"([\\d.]+)(px)?"').exec(text); return mm ? parseFloat(mm[1]) : 0; }
+    var w = attr("width"), h = attr("height");
+    if ((!w || !h) && vb) { w = w || vb.w; h = h || vb.h; }
+    return { width: w || 0, height: h || 0, viewBox: vb };
+  }
+  svgSize.parseViewBox = function (svg) { return svgSize(svg).viewBox; };
   TK.register("svg-to-png", function (root) {
     var wrap = TK.el('<div></div>');
     root.appendChild(wrap);
-    var sizeSel = TK.el('<div class="btn-row"><label class="fld inline"><span>Output width (px)</span><input type="number" class="sz" value="512"></label></div>');
+    var sizeSel = TK.el('<div class="btn-row"><label class="fld inline"><span>Output width (px)</span><input type="number" class="sz" value="512"></label>' +
+      '<label class="fld inline"><span>Scale</span><select class="scale"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>' +
+      '<label class="chk"><input type="checkbox" class="usebg"> Fill background</label>' +
+      '<label class="fld inline"><span>Background</span><input type="color" class="bg" value="#ffffff"></label></div>');
     root.appendChild(sizeSel);
     wrap.appendChild(TK.dropzone({ accept: ".svg,image/svg+xml", label: "Drop an SVG file", onFiles: function (files) {
       var f = files[0];
       f.text().then(function (svg) {
+        var dims = svgSize(svg);
         var url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
         var img = new Image();
         img.onload = function () {
-          var target = Math.max(16, Math.min(4096, parseInt(sizeSel.querySelector(".sz").value, 10) || 512));
-          var cv = document.createElement("canvas"); cv.width = target; cv.height = Math.round(target * img.height / img.width);
-          cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          var baseW = dims.width || img.width || img.naturalWidth || 512;
+          var baseH = dims.height || img.height || img.naturalHeight || 512;
+          var scale = parseFloat(sizeSel.querySelector(".scale").value) || 1;
+          var target = Math.max(16, Math.min(8192, (parseInt(sizeSel.querySelector(".sz").value, 10) || 512) * scale));
+          var cv = document.createElement("canvas"); cv.width = target; cv.height = Math.max(1, Math.round(target * baseH / baseW));
+          var ctx = cv.getContext("2d");
+          if (sizeSel.querySelector(".usebg").checked) { ctx.fillStyle = sizeSel.querySelector(".bg").value; ctx.fillRect(0, 0, cv.width, cv.height); }
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
           cv.toBlob(function (b) { if (b) TK.download(b, f.name.replace(/\.svg$/i, "") + ".png"); URL.revokeObjectURL(url); });
         };
         img.onerror = function () { TK.toast("Could not render that SVG"); };
         img.src = url;
       });
     } }));
-  }, null);
+  }, svgSize);
 
   // ── Business ──
   TK.register("profit-margin-calculator", function (root) {
@@ -1399,7 +1738,7 @@
   TK.register("markup-calculator", function (root) {
     calc(root, [{ id: "c", label: "Cost (₹)", def: 700 }, { id: "m", label: "Markup (%)", def: 40 }], function (v) {
       var price = v.c * (1 + v.m / 100);
-      return "<p class='big'>Selling price: <strong>" + inr(price) + "</strong></p><p>Profit per unit: " + inr(price - v.c) + " · Margin: " + ((price - v.c) / price * 100).toFixed(2) + "%</p>";
+      return "<p class='big'>Selling price: <strong>" + inr(price) + "</strong></p><p>Profit per unit: " + inr(price - v.c) + " · Margin: " + ((price - v.c) / price * 100).toFixed(2) + "%</p><p class='muted'>Markup and margin are two views of the same numbers — the Profit Margin Calculator starts from cost and price and shows both.</p>";
     });
   }, null);
   TK.register("break-even-calculator", function (root) {
@@ -1408,12 +1747,24 @@
       return "<p class='big'>Break-even: <strong>" + x.units.toLocaleString("en-IN") + " units</strong></p><p>Break-even revenue: " + inr(x.revenue) + " · Contribution per unit: " + inr(x.contribution) + "</p>";
     });
   }, C.breakeven);
-  TK.register("commission-calculator", function (root) {
-    calc(root, [{ id: "s", label: "Sales amount (₹)", def: 500000 }, { id: "r", label: "Commission (%)", def: 5, step: 0.1 }, { id: "base", label: "Base salary (₹)", def: 30000 }], function (v) {
-      var comm = v.s * v.r / 100;
-      return "<p class='big'>Commission: <strong>" + inr(comm) + "</strong></p><p>Total earnings: " + inr(comm + v.base) + "</p>";
+  var commissionCalc = function (sales, slabs, base) {
+    // slabs: [{upTo (null = no limit), rate}] applied marginally.
+    var comm = 0, prev = 0, rows = [];
+    (slabs || []).forEach(function (sl) {
+      var top = sl.upTo == null ? sales : Math.min(sales, sl.upTo);
+      var inSlab = Math.max(0, top - prev);
+      comm += inSlab * sl.rate / 100;
+      rows.push({ from: prev, to: sl.upTo, rate: sl.rate, amount: inSlab, commission: inSlab * sl.rate / 100 });
+      prev = sl.upTo == null ? sales : sl.upTo;
     });
-  }, null);
+    return { commission: comm, total: comm + (base || 0), rows: rows };
+  };
+  TK.register("commission-calculator", function (root) {
+    calc(root, [{ id: "s", label: "Sales amount (₹)", def: 500000 }, { id: "r", label: "Slab 1 commission % (on first slab)", def: 3, step: 0.1 }, { id: "t1", label: "Slab 1 applies up to sales of (₹)", def: 500000 }, { id: "r2", label: "Slab 2 commission % (above slab 1)", def: 5, step: 0.1 }, { id: "base", label: "Base salary (₹)", def: 30000 }], function (v) {
+      var x = commissionCalc(v.s, [{ upTo: Math.max(0, v.t1), rate: v.r }, { upTo: null, rate: v.r2 }], v.base);
+      return "<p class='big'>Commission: <strong>" + inr(x.commission) + "</strong></p><p>Slab 1: " + inr(x.rows[0].amount) + " at " + v.r + "% = " + inr(x.rows[0].commission) + " · Slab 2: " + inr(x.rows[1].amount) + " at " + v.r2 + "% = " + inr(x.rows[1].commission) + "</p><p>Total earnings: " + inr(x.total) + " (set slab 1's limit above your sales and slab 2 to 0 for a flat rate).</p>";
+    });
+  }, commissionCalc);
   TK.register("roi-calculator", function (root) {
     calc(root, [{ id: "c", label: "Amount invested (₹)", def: 100000 }, { id: "g", label: "Final value (₹)", def: 145000 }, { id: "y", label: "Years held", def: 3 }], function (v) {
       var x = C.roi(v.g, v.c, v.y);
@@ -1422,63 +1773,130 @@
   }, C.roi);
   TK.register("ctr-calculator", function (root) {
     calc(root, [{ id: "i", label: "Impressions", def: 10000 }, { id: "c", label: "Clicks", def: 250 }], function (v) {
-      return "<p class='big'>CTR: <strong>" + (v.i ? (v.c / v.i * 100).toFixed(3) : 0) + "%</strong></p>";
+      return "<p class='big'>CTR: <strong>" + (v.i ? (v.c / v.i * 100).toFixed(3) : 0) + "%</strong></p><p class='muted'>Part of the ad-metrics family on this site: with the same campaign numbers, the CPC Calculator gives cost per click and the CPM Calculator gives cost per 1,000 impressions.</p>";
     });
   }, function (clicks, imp) { return imp ? clicks / imp * 100 : 0; });
   TK.register("cpm-calculator", function (root) {
     calc(root, [{ id: "cost", label: "Campaign cost (₹)", def: 5000 }, { id: "i", label: "Impressions", def: 100000 }], function (v) {
-      return "<p class='big'>CPM: <strong>" + inr(v.i ? v.cost / v.i * 1000 : 0) + "</strong> per 1,000 impressions</p>";
+      return "<p class='big'>CPM: <strong>" + inr(v.i ? v.cost / v.i * 1000 : 0) + "</strong> per 1,000 impressions</p><p class='muted'>Part of the ad-metrics family: the CTR Calculator gives click-through rate and the CPC Calculator gives cost per click from the same campaign numbers.</p>";
     });
   }, null);
   TK.register("cpc-calculator", function (root) {
     calc(root, [{ id: "cost", label: "Campaign cost (₹)", def: 5000 }, { id: "c", label: "Clicks", def: 400 }], function (v) {
-      return "<p class='big'>CPC: <strong>" + inr(v.c ? v.cost / v.c : 0) + "</strong> per click</p>";
+      return "<p class='big'>CPC: <strong>" + inr(v.c ? v.cost / v.c : 0) + "</strong> per click</p><p class='muted'>Part of the ad-metrics family: the CTR Calculator gives click-through rate and the CPM Calculator gives cost per 1,000 impressions from the same campaign numbers.</p>";
     });
   }, null);
+  // Shared document engine for Receipt + Quotation — the same pattern
+  // as the site's other document tools (Simple Bill / Invoice):
+  // multi-item rows with quantities, a controlled document number and
+  // date, tax, totals, amount in words, and printing via the page's
+  // print stylesheet (no popup window, so popup blockers cannot eat it).
+  var docTotals = function (items, taxPct) {
+    var subtotal = 0;
+    (items || []).forEach(function (it) { subtotal += (Number(it.qty) || 0) * (Number(it.rate) || 0); });
+    var tax = subtotal * (Number(taxPct) || 0) / 100;
+    return { subtotal: subtotal, tax: tax, total: subtotal + tax };
+  };
   function docGenerator(root, kind) {
-    var wrap = TK.el('<div><div class="calc-fields">' +
+    var isQuote = kind === "Quotation";
+    var today = new Date().toISOString().slice(0, 10);
+    var wrap = TK.el('<div class="invoice-tool"><div class="calc-fields">' +
       '<label class="fld"><span>Your business name</span><input class="biz" value="My Business"></label>' +
-      '<label class="fld"><span>Customer name</span><input class="cust" value="Customer"></label>' +
-      '<label class="fld"><span>Item description</span><input class="item" value="Services rendered"></label>' +
-      '<label class="fld"><span>Amount (₹)</span><input type="number" class="amt" value="5000"></label>' +
+      '<label class="fld"><span>Business address / phone</span><input class="bizaddr" value=""></label>' +
+      '<label class="fld"><span>' + (isQuote ? "Quote" : "Receipt") + ' number (you control this)</span><input class="docno" value="' + (isQuote ? "QUO-001" : "REC-001") + '"></label>' +
+      '<label class="fld"><span>Date</span><input type="date" class="docdate" value="' + today + '"></label>' +
+      '<label class="fld"><span>' + (isQuote ? "Customer name" : "Received from") + '</span><input class="cust" value="Customer"></label>' +
+      (isQuote
+        ? '<label class="fld"><span>Valid until</span><input type="date" class="valid" value="' + today + '"></label>' +
+          '<label class="fld"><span>Terms</span><input class="terms" value="Payment within 15 days of acceptance."></label>'
+        : '<label class="fld"><span>Payment method</span><input class="paymethod" value="UPI"></label>') +
       '<label class="fld"><span>Tax % (0 if none)</span><input type="number" class="tax" value="18"></label></div>' +
-      '<div class="btn-row"><button type="button" class="btn primary go">Generate &amp; print</button></div><div class="calc-result out"></div></div>');
+      '<div class="items"></div>' +
+      '<div class="btn-row"><button type="button" class="btn add">+ Add item</button></div>' +
+      '<div class="invoice-preview"></div>' +
+      '<div class="btn-row"><button type="button" class="btn primary print">🖨 Print / Save as PDF</button></div></div>');
     root.appendChild(wrap);
-    wrap.querySelector(".go").addEventListener("click", function () {
-      var biz = wrap.querySelector(".biz").value, cust = wrap.querySelector(".cust").value, item = wrap.querySelector(".item").value;
-      var amt = parseFloat(wrap.querySelector(".amt").value) || 0, tax = parseFloat(wrap.querySelector(".tax").value) || 0;
-      var taxAmt = amt * tax / 100, total = amt + taxAmt;
-      var no = kind.slice(0, 3).toUpperCase() + "-" + Date.now().toString().slice(-6);
-      var html = "<h2>" + TK.esc(kind) + " " + no + "</h2><p><strong>From:</strong> " + TK.esc(biz) + "<br><strong>To:</strong> " + TK.esc(cust) + "<br><strong>Date:</strong> " + new Date().toLocaleDateString("en-IN") + "</p>" +
-        "<table style='width:100%;border-collapse:collapse'><tr><td style='border:1px solid #ccc;padding:8px'>" + TK.esc(item) + "</td><td style='border:1px solid #ccc;padding:8px;text-align:right'>" + inr(amt) + "</td></tr>" +
-        "<tr><td style='border:1px solid #ccc;padding:8px'>Tax (" + tax + "%)</td><td style='border:1px solid #ccc;padding:8px;text-align:right'>" + inr(taxAmt) + "</td></tr>" +
-        "<tr><td style='border:1px solid #ccc;padding:8px'><strong>Total</strong></td><td style='border:1px solid #ccc;padding:8px;text-align:right'><strong>" + inr(total) + "</strong></td></tr></table>";
-      wrap.querySelector(".out").innerHTML = html;
-      var w = window.open("", "_blank");
-      if (w) { w.document.write("<html><head><title>" + kind + " " + no + "</title></head><body style='font-family:Arial;padding:32px'>" + html + "</body></html>"); w.document.close(); w.print(); }
+    var itemsWrap = wrap.querySelector(".items"), prev = wrap.querySelector(".invoice-preview");
+    function addItem(desc, qty, rate) {
+      var row = TK.el('<div class="btn-row item-row"><input class="i-desc grow" placeholder="Item description" value="' + TK.esc(desc || "") + '">' +
+        '<input class="i-qty" type="number" value="' + (qty || 1) + '" min="0" step="any" aria-label="Quantity">' +
+        '<input class="i-rate" type="number" value="' + (rate || 0) + '" min="0" step="any" aria-label="Rate">' +
+        '<button type="button" class="btn ghost i-del" aria-label="Remove item">✕</button></div>');
+      row.querySelector(".i-del").addEventListener("click", function () { row.remove(); render(); });
+      row.querySelectorAll("input").forEach(function (inp) { inp.addEventListener("input", render); });
+      itemsWrap.appendChild(row);
+    }
+    function render() {
+      var rows = [];
+      itemsWrap.querySelectorAll(".item-row").forEach(function (r) {
+        rows.push({ d: r.querySelector(".i-desc").value, qty: parseFloat(r.querySelector(".i-qty").value) || 0, rate: parseFloat(r.querySelector(".i-rate").value) || 0 });
+      });
+      var taxPct = parseFloat(wrap.querySelector(".tax").value) || 0;
+      var t = docTotals(rows.map(function (r) { return { qty: r.qty, rate: r.rate }; }), taxPct);
+      var words = "";
+      try { words = C.numberWords(Math.round(t.total)); } catch (e) { words = ""; }
+      var extra = isQuote
+        ? "<p><strong>Valid until:</strong> " + TK.esc(wrap.querySelector(".valid").value || "—") + "</p><p><strong>Terms:</strong> " + TK.esc(wrap.querySelector(".terms").value) + "</p>"
+        : "<p><strong>Payment method:</strong> " + TK.esc(wrap.querySelector(".paymethod").value) + "</p>";
+      prev.innerHTML = '<div class="invoice-doc">' +
+        '<div class="inv-head"><h2>' + TK.esc(wrap.querySelector(".biz").value || kind) + '</h2><div><strong>' + kind + '</strong> ' + TK.esc(wrap.querySelector(".docno").value) + "<br>" + TK.esc(wrap.querySelector(".docdate").value) + "</div></div>" +
+        (wrap.querySelector(".bizaddr").value ? "<p>" + TK.esc(wrap.querySelector(".bizaddr").value) + "</p>" : "") +
+        "<p><strong>" + (isQuote ? "Prepared for:" : "Received from:") + "</strong> " + TK.esc(wrap.querySelector(".cust").value) + "</p>" +
+        '<table class="inv-table"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>' +
+        rows.map(function (r) { return "<tr><td>" + TK.esc(r.d || "—") + "</td><td>" + r.qty + "</td><td>" + inr(r.rate) + "</td><td>" + inr(r.qty * r.rate) + "</td></tr>"; }).join("") +
+        '</tbody></table><div class="inv-totals"><p>Subtotal: ' + inr(t.subtotal) + "</p><p>Tax (" + taxPct + "%): " + inr(t.tax) + "</p><p class='inv-total'>Total: " + inr(t.total) + "</p></div>" +
+        (words ? "<p>Amount in words: " + TK.esc(words) + " rupees only.</p>" : "") + extra + "</div>";
+    }
+    wrap.querySelector(".add").addEventListener("click", function () { addItem("", 1, 0); render(); });
+    wrap.querySelectorAll(".biz,.bizaddr,.docno,.docdate,.cust,.tax,.valid,.terms,.paymethod").forEach(function (inp) { if (inp) inp.addEventListener("input", render); });
+    wrap.querySelector(".print").addEventListener("click", function () {
+      document.body.classList.add("printing-invoice");
+      window.print();
+      setTimeout(function () { document.body.classList.remove("printing-invoice"); }, 500);
     });
+    addItem(isQuote ? "Services (as described)" : "Services rendered", 1, 5000);
+    addItem("Support & maintenance", 2, 1500);
+    render();
   }
-  TK.register("receipt-generator", function (root) { docGenerator(root, "Receipt"); }, null);
-  TK.register("quote-generator", function (root) { docGenerator(root, "Quotation"); }, null);
+  TK.register("receipt-generator", function (root) { docGenerator(root, "Receipt"); }, docTotals);
+  TK.register("quote-generator", function (root) { docGenerator(root, "Quotation"); }, docTotals);
   TK.register("freelance-rate-calculator", function (root) {
-    calc(root, [{ id: "goal", label: "Target annual income (₹)", def: 1200000 }, { id: "costs", label: "Annual business costs (₹)", def: 100000 }, { id: "days", label: "Billable days per year", def: 200, min: 1 }, { id: "hours", label: "Billable hours per day", def: 6, min: 1 }], function (v) {
-      var total = v.goal + v.costs, perDay = total / Math.max(1, v.days);
-      return "<p class='big'>Hourly rate: <strong>" + inr(perDay / Math.max(1, v.hours)) + "</strong></p><p>Day rate: " + inr(perDay) + "</p>";
+    calc(root, [{ id: "goal", label: "Target annual take-home income (₹)", def: 1200000 }, { id: "costs", label: "Annual business costs (₹)", def: 100000 }, { id: "days", label: "Billable days per year", def: 200, min: 1 }, { id: "hours", label: "Billable hours per day", def: 6, min: 1 },
+      { id: "tax", label: "Income tax on the income (%)", def: 20, step: 1 }, { id: "buffer", label: "Profit / safety buffer (%)", def: 10, step: 1 }], function (v) {
+      var grossed = (v.goal + v.costs) / Math.max(0.01, 1 - (v.tax || 0) / 100) * (1 + (v.buffer || 0) / 100);
+      var perDay = grossed / Math.max(1, v.days);
+      return "<p class='big'>Hourly rate: <strong>" + inr(perDay / Math.max(1, v.hours)) + "</strong></p><p>Day rate: " + inr(perDay) + "</p><p class='muted'>Grossed up so that after " + (v.tax || 0) + "% tax on income you keep your target, plus a " + (v.buffer || 0) + "% buffer for slow months and unpaid admin time. You need to bill " + inr(grossed) + " a year.</p>";
     });
   }, null);
 
   // ── Security ──
-  var WORDS = ["river", "sunset", "meadow", "harbor", "willow", "cinder", "velvet", "orbit", "timber", "saffron", "cobalt", "marble", "falcon", "breeze", "cactus", "ember", "garnet", "hazel", "ivory", "jasmine", "lagoon", "magnet", "nectar", "onyx", "pepper", "quartz", "raisin", "saddle", "tulip", "umber", "violet", "walnut", "yonder", "zephyr", "anchor", "basket", "candle", "dagger", "engine", "forest", "glacier", "hammer", "island", "jungle", "kettle", "ladder", "mirror", "needle", "ocean", "pencil"];
-  function randInt(max) { var b = new Uint8Array(2); crypto.getRandomValues(b); return ((b[0] << 8) | b[1]) % max; }
+  var WORDS = ["river", "sunset", "meadow", "harbor", "willow", "cinder", "velvet", "orbit", "timber", "saffron", "cobalt", "marble", "falcon", "breeze", "cactus", "ember", "garnet", "hazel", "ivory", "jasmine", "lagoon", "magnet", "nectar", "onyx", "pepper", "quartz", "raisin", "saddle", "tulip", "umber", "violet", "walnut", "yonder", "zephyr", "anchor", "basket", "candle", "dagger", "engine", "forest", "glacier", "hammer", "island", "jungle", "kettle", "ladder", "mirror", "needle", "ocean", "pencil",
+  "apple", "arrow", "atlas", "autumn", "avenue", "badge", "bagel", "baker", "bamboo", "banana", "banner", "barley", "barn", "basic", "basil", "basin", "bath", "battery", "battle", "beach", "beacon", "beam", "bean", "bear", "beard", "beast", "beauty", "beaver", "become", "bedroom", "bee", "beef", "beer", "begin", "behind", "belief", "bell", "belong", "below", "bench", "berry", "beside", "better", "beyond", "bicycle", "bid", "big", "bike", "bill", "biology", "bird", "birth", "bitter", "blade", "blanket", "blast", "bleak", "blend", "bless", "blind", "block", "blood", "bloom", "blow", "blue", "bluff", "board", "boat", "bonus", "book", "boost", "border", "born", "borrow", "boss", "bottle", "bottom", "bounce", "box", "branch", "brave", "bread", "breathe", "brick", "bridge", "brief", "bright", "bring", "brisk", "broccoli", "broken", "bronze", "broom", "brother", "brown", "brush", "bubble", "buddy", "budget", "buffalo", "build", "bulb", "bulk", "bullet", "bundle", "bunker", "burden", "burger", "burst", "bus", "business", "busy", "butter", "buyer", "cabbage", "cabin", "cable", "cage", "cake", "call", "calm", "camera", "camp", "canal", "cancel", "candy", "canoe", "canvas", "canyon", "capable", "capital", "captain", "car", "carbon", "card", "cargo", "carpet", "carry", "cart", "case", "cash", "casino", "castle", "casual", "cat", "catalog", "catch", "cause", "caution", "cave", "ceiling", "celery", "cement", "census", "century", "cereal", "certain", "chair", "chalk", "champion", "chaos", "chapter", "charge", "chase", "chat", "cheap", "check", "cheese", "chef", "cherry", "chest", "chicken", "chief", "child", "chimney", "choice", "choose", "chronic", "chuckle", "church", "cigar", "cinnamon", "circle", "citizen", "city", "civil", "claim", "clap", "clarify", "claw", "clay", "clean", "clerk", "clever", "click", "client", "cliff", "climb", "clinic", "clip", "clock", "clog", "close", "cloth", "cloud", "clown", "club", "clump", "cluster", "clutch", "coach", "coast", "coconut", "code", "coffee", "coil", "coin", "collect", "color", "column", "combine", "come", "comfort", "comic", "common", "company", "concert", "conduct", "confirm", "congress", "connect", "consider", "control", "convince", "cook", "cool", "copper", "copy", "coral", "core", "corn", "correct", "cost", "cotton", "couch", "country", "couple", "course", "cousin", "cover", "coyote", "crack", "cradle", "craft", "cram", "crane", "crash", "crater", "crawl", "crazy", "cream", "credit", "creek", "crew", "cricket", "crime", "crisp", "critic", "crop", "cross", "crouch", "crowd", "crucial", "cruel", "cruise", "crumble", "crunch", "crush", "cry", "crystal", "cube", "culture", "cup", "cupboard", "curious", "current", "curtain", "curve", "cushion", "custom", "cute", "cycle", "dad", "damage", "damp", "dance", "danger", "daring", "dash", "daughter", "dawn", "day", "dead", "deal", "debate", "debris", "decade", "december", "decide", "decade2",
+  "decline", "decorate", "decrease", "deer", "defense", "deficit", "define", "deflate", "degree", "delay", "deliver", "demand", "demise", "denial", "dentist", "deny", "depart", "depend", "deposit", "depth", "deputy", "derive", "describe", "desert", "design", "desk", "despair", "destroy", "detail", "detect", "develop", "device", "devote", "diagram", "dial", "diamond", "diary", "dice", "diesel", "diet", "differ", "digital", "dignity", "dilemma", "dinner", "dinosaur", "direct", "dirt", "disagree", "discover", "disease", "dish", "dismiss", "disorder", "display", "distance", "divert", "divide", "divorce", "dizzy", "doctor", "document", "dog", "doll", "dolphin", "domain", "donate", "donkey", "donor", "door", "dose", "double", "dove", "draft", "dragon", "drama", "drastic", "draw", "dream", "dress", "drift", "drill", "drink", "drip", "drive", "drop", "drum", "dry", "duck", "dumbbell", "dune", "during", "dust", "dutch", "duty", "dwarf", "dynamic", "eager", "eagle", "early", "earn", "earth", "easily", "east", "easy", "ebook", "ecology", "economy", "edge", "edit", "educate", "effort", "egg", "eight", "either", "elbow", "elder", "electric", "elegant", "element", "elephant", "elevator", "elite", "else", "embark", "embody", "embrace", "emerge", "emotion", "employ", "empower", "empty", "enable", "enact", "end", "endless", "endorse", "enemy", "energy", "enforce", "engage", "enhance", "enjoy", "enlist", "enough", "enrich", "enroll", "ensure", "enter", "entire", "entry", "envelope", "episode", "equal", "equip", "era", "erase", "erode", "erosion", "error", "erupt", "escape", "essay", "essence", "estate", "eternal", "ethics", "evidence", "evil", "evoke", "evolve", "exact", "example", "excess", "exchange", "excite", "exclude", "excuse", "execute", "exercise", "exhaust", "exhibit", "exile", "exist", "exit", "exotic", "expand", "expect", "expire", "explain", "expose", "express", "extend", "extra", "eye", "eyebrow", "fabric", "face", "faculty", "fade", "faint", "faith", "fall", "false", "fame", "family", "famous", "fan", "fancy", "fantasy", "farm", "fashion", "fat", "fatal", "father", "fatigue", "faucet", "favorite", "feature", "february", "federal", "fee", "feed", "feel", "female", "fence", "festival", "fetch", "fever", "few", "fiber", "fiction", "field", "figure", "file", "film", "filter", "final", "find", "fine", "finger", "finish", "fire", "firm", "first", "fiscal", "fish", "fitness", "fix", "flag", "flame", "flash", "flat", "flavor", "flee", "flight", "flip", "float", "flock", "floor", "flower", "fluid", "flush", "fly", "foam", "focus", "fog", "foil", "fold", "follow", "food", "foot", "force", "foreigner", "forget", "fork", "fortune", "forum", "forward", "fossil", "foster", "found", "fox", "fragile", "frame", "frequent", "fresh", "friend", "fringe", "frog", "front", "frost", "frown", "frozen", "fruit", "fuel", "fun", "funny", "furnace", "fury", "future", "gadget", "gain", "galaxy", "gallery", "game", "gap", "garage", "garbage", "garden", "garlic", "garment", "gas", "gasp", "gate", "gather", "gauge", "gaze", "general", "genius", "genre", "gentle", "genuine", "gesture", "ghost", "giant", "gifted", "giggle", "ginger", "giraffe", "girl", "give", "glad", "glance", "glare", "glass", "glide", "glimpse", "globe", "gloom", "glory", "glove", "glow", "glue", "goat", "goddess", "gold", "good", "gorilla", "gospel", "gossip", "govern", "gown", "grab", "grace", "grain", "grant", "grape", "grass", "gravity", "great", "green", "grid", "grief", "grit", "grocery", "group", "grow", "grunt", "guard", "guess", "guide", "guilt", "guitar", "gun", "gym", "habit", "hair", "half", "hammer2",
+  "hamster", "hand", "happy", "harbor2", "hard", "harsh", "harvest", "hat", "have", "hawk", "hazard", "head", "health", "heart", "heavy", "hedgehog", "height", "hello", "helmet", "help", "hen", "hero", "hidden", "high", "hill", "hint", "hip", "hire", "history", "hobby", "hockey", "hold", "hole", "holiday", "hollow", "home", "honey", "hood", "hope", "horn", "horror", "horse", "hotel", "hour", "hover", "hub", "huge", "human", "humble", "humor", "hundred", "hungry", "hunt", "hurdle", "hurry", "hurt", "husband", "hybrid", "ice", "icon", "idea", "identify", "idle", "ignore", "ill", "illegal", "illness", "image", "imitate", "immense", "immune", "impact", "impose", "improve", "impulse", "inch", "include", "income", "increase", "index", "indicate", "indoor", "industry", "infant", "inflict", "inform", "inhale", "inherit", "initial", "inject", "injury", "inmate", "inner", "innocent", "input", "inquiry", "insane", "insect", "inside", "inspire", "install", "intact", "interest", "into", "invest", "invite", "involve", "iron", "island2", "issue", "item", "ivory2", "jacket", "jaguar", "jar", "jazz", "jealous", "jeans", "jelly", "jewel", "job", "join", "joke", "journey", "joy", "judge", "juice", "jump", "jungle2", "junior", "junk", "just", "kangaroo", "keen", "keep", "ketchup", "key", "kick", "kid", "kidney", "kind", "kingdom", "kiss", "kit", "kitchen", "kite", "kitten", "kiwi", "knee", "knife", "knock", "know", "lab", "label", "labor", "ladder2", "lady", "lake", "lamp", "language", "laptop", "large", "later", "latin", "laugh", "laundry", "lava", "law", "lawn", "lawsuit", "layer", "lazy", "leader", "leaf", "learn", "leave", "lecture", "left", "leg", "legal", "legend", "leisure", "lemon", "lend", "length", "lens", "leopard", "lesson", "letter", "level", "liar", "liberty", "library", "license", "life", "lift", "light", "like", "limb", "limit", "link", "lion", "liquid", "list", "little", "live", "lizard", "load", "loan", "lobster", "local", "lock", "logic", "lonely", "long", "loop", "lottery", "loud", "lounge", "love", "loyal", "lucky", "luggage", "lumber", "lunar", "lunch", "luxury", "lyrics", "machine", "mad", "magic", "magnet2", "maid", "mail", "main", "major", "make", "mammal", "man", "manage", "mandate", "mango", "mansion", "manual", "maple", "marble2", "march", "margin", "marine", "market", "marriage", "mask", "mass", "master", "match", "material", "math", "matrix", "matter", "maximum", "meadow2", "mean", "measure", "meat", "mechanic", "medal", "media", "melody", "melt", "member", "memory", "mention", "menu", "mercy", "merge", "merit", "merry", "mesh", "message", "metal", "method", "middle", "midnight", "milk", "million", "mimic", "mind", "minimum", "minor", "minute", "miracle", "mirror2", "misery", "miss", "mistake", "mixed", "mixed2", "mobile", "model", "modify", "mom", "moment", "monitor", "monkey", "monster", "month", "moon", "moral", "more", "morning", "mosquito", "mother", "motion", "motor", "mountain", "mouse", "move", "movie", "much", "muffin", "mule", "multiply", "muscle", "museum", "mushroom", "music", "must", "mutual", "myself", "myth", "naive", "name", "napkin", "narrow", "nasty", "nation", "nature", "near", "neck", "need", "negative", "neglect", "neither", "nephew", "nerve", "nest", "net", "network", "neutral", "never", "news", "next", "nice", "night", "noble", "noise", "nominee", "noodle", "normal", "north", "nose", "notable", "note", "nothing", "notice", "novel", "now", "nuclear", "number", "nurse", "nut", "oak", "obey", "object", "oblige", "obscure", "observe", "obtain", "obvious", "occur", "ocean2", "october", "odor", "off", "offer", "office", "often", "oil", "okay", "old", "olive", "olympic", "omit", "once", "one", "onion", "online", "only", "open", "opera", "opinion", "oppose", "option", "orange", "orbit2", "orchard", "order", "ordinary", "organ", "orient", "original", "orphan", "ostrich", "other", "outdoor", "outer", "output", "outside", "oval", "oven", "over", "own", "owner", "oxygen", "oyster", "ozone", "pact", "paddle", "page", "pair", "palace", "palm", "panda", "panel", "panic", "panther", "paper", "parade", "parent", "park", "parrot", "party", "pass", "patch", "path", "patient", "patrol", "pattern", "pause", "pave", "payment", "peace", "peanut", "pear", "peasant", "pelican", "pen", "penalty", "pencil2", "people", "pepper2", "perfect", "permit", "person", "pet", "phone", "photo", "phrase", "physical", "piano", "picnic", "picture", "piece", "pig", "pigeon", "pill", "pilot", "pink", "pioneer", "pipe", "pistol", "pitch", "pizza", "place", "planet", "plastic", "plate", "play", "please", "pledge", "pluck", "plug", "plunge", "poem", "poet", "point", "polar", "pole", "police", "pond", "pony", "pool", "popular", "portion", "position", "possible", "post", "potato", "pottery", "poverty", "powder", "power", "practice", "praise", "predict", "prefer", "prepare", "present", "price", "pride", "primary", "print", "priority", "prison", "private", "prize", "problem", "process", "produce", "profit", "program", "project", "promote", "proof", "property", "prosper", "protect", "proud", "provide", "public", "pudding", "pull", "pulp", "pulse", "pumpkin", "punch", "pupil", "puppy", "purchase", "purity", "purpose", "purse", "push", "put", "puzzle", "pyramid", "quality", "quantum", "quarter", "question", "quick", "quit", "quiz", "quote", "rabbit", "raccoon", "race", "rack", "radar", "radio", "rail", "rain", "raise", "rally", "ramp", "ranch", "random", "range", "rapid", "rare", "rate", "rather", "raven", "raw", "razor", "ready", "real", "reason", "rebel", "rebuild", "recall", "receive", "recipe", "record", "recycle", "reduce", "reflect", "reform", "refuse", "region", "regret", "regular", "reject", "relax", "release", "relief", "rely", "remain", "remember", "remind", "remove", "render", "renew", "rent", "reopen", "repair", "repeat", "replace", "report", "require", "rescue", "resemble", "resist", "resource", "response", "result", "retire", "retreat", "return", "reunion", "reveal", "review", "reward", "rhythm", "rib", "ribbon", "rice", "rich", "ride", "ridge", "rifle", "right", "rigid", "ring", "riot", "ripple", "risk", "rival", "river2", "road", "roast", "robot", "robust", "rocket", "romance", "roof", "rookie", "room", "rose", "rotate", "rough", "round", "route", "royal", "rubber", "rude", "rug", "rule", "run", "runway", "rural", "sad", "saddle2", "sadness", "safe", "sail", "salad", "salmon", "salon", "salt", "salute", "same", "sample", "sand", "satisfy", "satoshi", "sauce", "sausage", "save", "say", "scale", "scan", "scare", "scatter", "scene", "scheme", "school", "science", "scissors", "scorpion", "scout", "scrap", "screen", "script", "scrub", "sea", "search", "season", "seat", "second", "secret", "section", "security", "seed", "seek", "segment", "select", "sell", "seminar", "senior", "sense", "sentence", "series", "service", "session", "settle", "setup", "seven", "shadow", "shaft", "shallow", "share", "shed", "shell", "sheriff", "shield", "shift", "shine", "ship", "shiver", "shock", "shoe", "shoot", "shop", "short", "shoulder", "shove", "shrimp", "shrug", "shuffle", "shy", "sibling", "sick", "side", "siege", "sight", "sign", "silent", "silk", "silly", "silver", "similar", "simple", "since", "sing", "siren", "risk2", "sister", "situate", "six", "size", "skate", "sketch", "ski", "skill", "skin", "skirt", "skull", "slab", "slam", "sleep", "slender", "slice", "slide", "slight", "slim", "slogan", "slot", "slow", "slush", "small", "smart", "smile", "smoke", "smooth", "snack", "snake", "snap", "sniff", "snow", "soap", "soccer", "social", "sock", "soda", "soft", "solar", "soldier", "solid", "solution", "solve", "someone", "song", "soon", "sorry", "sort", "soul", "sound", "soup", "source", "south", "space", "spare", "spatial", "spawn", "speak", "special", "speed", "spell", "spend", "sphere", "spice", "spider", "spike", "spin", "spirit", "split", "spoil", "sponsor", "spoon", "sport", "spot", "spray", "spread", "spring", "spy", "square", "squeeze", "squirrel", "stable", "stadium", "staff", "stage", "stairs", "stamp", "stand", "start", "state", "stay", "steak", "steel", "stem", "step", "stereo", "stick", "still", "sting", "stock", "stomach", "stone", "stool", "story", "stove", "strategy", "street", "strike", "strong", "struggle", "student", "stuff", "stumble", "style", "subject", "submit", "subway", "success", "such", "sudden", "suffer", "sugar", "suggest", "suit", "summer", "sun", "sunny", "sunset2", "super", "supply", "supreme", "sure", "surface", "surge", "surprise", "surround", "survey", "suspect", "sustain", "swallow", "swamp", "swap", "swarm", "swear", "sweet", "swift", "swim", "swing", "switch", "sword", "symbol", "symptom", "syrup", "system", "table", "tackle", "tag", "tail", "talent", "talk", "tank", "tape", "target2", "task", "taste", "tattoo", "taxi", "teach", "team", "tell", "ten", "tenant", "tennis", "tent", "term", "test", "text", "thank", "that", "theme", "theory", "there", "they", "thing", "this", "thought", "three", "thrive", "throw", "thumb", "thunder", "ticket", "tide", "tiger", "tilt", "timber2", "time", "tiny", "tip", "tired", "tissue", "title", "toast", "tobacco", "today", "toddler", "toe", "together", "toilet", "token", "tomato", "tomorrow", "tone", "tongue", "tonight", "tool", "tooth", "top", "topic", "topple", "torch", "tornado", "tortoise", "toss", "total", "tourist", "toward", "tower", "town", "toy", "track", "trade", "traffic", "tragic", "train", "transfer", "trap", "trash", "travel", "tray", "treat", "tree", "trend", "trial", "tribe", "trick", "trigger", "trim", "trio", "trip", "trophy", "trouble", "truck", "true", "truly", "trumpet", "trust", "truth", "try", "tube", "tuition", "tumble", "tuna", "tunnel", "turkey", "turn", "turtle", "twelve", "twenty", "twice", "twin", "twist", "two", "type", "typical", "ugly", "umbrella", "unable", "unaware", "uncle", "uncover", "under", "undo", "unfair", "unfold", "unhappy", "uniform", "unique", "unit", "universe", "unknown", "unlock", "until", "unusual", "unveil", "update", "upgrade", "uphold", "upon", "upper", "upset", "urban", "urge", "usage", "use", "used", "useful", "useless", "usual", "utility", "vacant", "vacuum", "vague", "valid", "valley", "valve", "van", "vanish", "vapor", "various", "vast", "vault", "vehicle", "velvet2", "vendor", "venture", "venue", "verb", "verify", "version", "very", "vessel", "veteran", "viable", "vibrant", "vicious", "victory", "video", "view", "village", "vintage", "violin", "virtual", "virus", "visa", "visit", "visual", "vital", "vivid", "vocal", "voice", "void", "volcano", "volume", "vote", "voyage", "wage", "wagon", "wait", "walk", "wall", "walnut2", "want", "warfare", "warm", "warrior", "wash", "wasp", "waste", "water", "wave", "way", "wealth", "weapon", "wear", "weasel", "weather", "web", "wedding", "weekend", "weird", "welcome", "west", "wet", "whale", "what", "wheat", "wheel", "when", "where", "whip", "whisper", "wide", "width", "wife", "wild", "will", "win", "window", "wine", "wing", "wink", "winner", "winter", "wire", "wisdom", "wise", "wish", "witness", "wolf", "woman", "wonder", "wood", "wool", "word", "work", "world", "worry", "worth", "wrap", "wreck", "wrestle", "wrist", "write", "wrong", "yard", "year", "yellow", "you", "young", "youth", "zebra", "zero", "zone", "zoo"];
+  // De-duplicate (a few thematic repeats above) — entropy is computed from
+  // the real, deduped size so the printed figure is always honest.
+  WORDS = Array.from(new Set(WORDS.map(function (w) { return w.replace(/[0-9]+$/, ""); }))).filter(function (w) { return /^[a-z]+$/.test(w); });
+  // Prefer the full EFF large wordlist (7,776 words, 12.92 bits/word) when the
+  // vendored list is loaded; the built-in list above is the offline fallback.
+  if (typeof window !== "undefined" && Array.isArray(window.EFF_WORDLIST) && window.EFF_WORDLIST.length > WORDS.length) WORDS = window.EFF_WORDLIST.slice();
+  function randInt(max) {
+    // Rejection sampling over 4 random bytes — no modulo bias.
+    var limit = Math.floor(4294967296 / max) * max, b = new Uint32Array(1);
+    do { crypto.getRandomValues(b); } while (b[0] >= limit);
+    return b[0] % max;
+  }
   var SEC = {
     passphrase: function (n) { var out = []; for (var i = 0; i < n; i++) out.push(WORDS[randInt(WORDS.length)]); return out.join("-"); },
+    passphraseEntropy: function (n) { return Math.round(n * Math.log2(WORDS.length) * 10) / 10; },
+    wordlistSize: function () { return WORDS.length; },
     pin: function (len) { var s = ""; for (var i = 0; i < len; i++) s += randInt(10); return s; },
     randomString: function (len, set) {
-      var chars = set || "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", b = new Uint8Array(len), out = "";
-      crypto.getRandomValues(b);
-      for (var i = 0; i < len; i++) out += chars[b[i] % chars.length];
+      var chars = set || "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", out = "";
+      for (var i = 0; i < len; i++) out += chars[randInt(chars.length)];
       return out;
     },
+    charsets: { alphanumeric: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789", hex: "0123456789abcdef", base64url: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", full: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+[]{}<>?" },
     secretKey: function (bytes) {
       var b = new Uint8Array(bytes); crypto.getRandomValues(b);
       var hex = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
@@ -1528,23 +1946,27 @@
       for (var i = 0; i < clean.length; i++) { var idx = A.indexOf(clean[i]); if (idx < 0) throw new Error("Invalid Base32 secret."); val = (val << 5) | idx; bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
       return new Uint8Array(out);
     },
-    totp: async function (secret, nowMs) {
+    totp: async function (secret, nowMs, opts) {
+      opts = opts || {};
+      var digits = opts.digits || 6, algo = opts.algorithm || "SHA-1", period = opts.period || 30;
       var key = SEC.base32Decode(secret);
-      var counter = Math.floor((nowMs || Date.now()) / 30000);
+      var counter = Math.floor((nowMs || Date.now()) / (period * 1000));
       var msg = new Uint8Array(8);
       for (var i = 7; i >= 0; i--) { msg[i] = counter & 255; counter = Math.floor(counter / 256); }
-      var cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+      var cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: algo }, false, ["sign"]);
       var sig = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, msg));
       var off = sig[sig.length - 1] & 15;
-      var code = ((sig[off] & 127) << 24 | (sig[off + 1] & 255) << 16 | (sig[off + 2] & 255) << 8 | (sig[off + 3] & 255)) % 1000000;
-      return String(code).padStart(6, "0");
+      var code = ((sig[off] & 127) << 24 | (sig[off + 1] & 255) << 16 | (sig[off + 2] & 255) << 8 | (sig[off + 3] & 255)) % Math.pow(10, digits);
+      return String(code).padStart(digits, "0");
     }
   };
   window.TKB2.SEC = SEC;
   TK.register("passphrase-generator", function (root) {
-    calc(root, [{ id: "n", label: "Words", def: 5, min: 2 }, { id: "c", label: "How many", def: 3, min: 1 }], function (v) {
-      var out = []; for (var i = 0; i < Math.min(20, Math.max(1, Math.round(v.c))); i++) out.push(SEC.passphrase(Math.max(2, Math.round(v.n))));
-      return "<p class='big'><strong>" + out.join("<br>") + "</strong></p>";
+    calc(root, [{ id: "n", label: "Words", def: 6, min: 2 }, { id: "c", label: "How many", def: 3, min: 1 }], function (v) {
+      var n = Math.max(2, Math.round(v.n));
+      var out = []; for (var i = 0; i < Math.min(20, Math.max(1, Math.round(v.c))); i++) out.push(SEC.passphrase(n));
+      var bits = SEC.passphraseEntropy(n);
+      return "<p class='big'><strong>" + out.join("<br>") + "</strong></p><p>Wordlist: " + SEC.wordlistSize() + " words (" + (Math.round(Math.log2(SEC.wordlistSize()) * 10) / 10) + " bits per word) · this passphrase ≈ <strong>" + bits + " bits</strong> of entropy.</p>";
     });
   }, SEC.passphrase);
   TK.register("pin-generator", function (root) {
@@ -1569,46 +1991,129 @@
     TK.textTool(root, { placeholder: "Type text to hash with MD5 (legacy checksums only)…", live: true, actions: [{ label: "Compute MD5", run: function (t) { return SEC.md5(t); } }] });
   }, SEC.md5);
   TK.register("totp-generator", function (root) {
-    var wrap = TK.el('<div><label class="fld"><span>Base32 secret (or otpauth secret)</span><input class="sec" value="JBSWY3DPEHPK3PXP"></label><div class="btn-row"><button type="button" class="btn primary go">Get current code</button></div><div class="calc-result out"></div></div>');
+    var wrap = TK.el('<div><label class="fld"><span>Base32 secret (or a full otpauth:// link)</span><input class="sec" value="JBSWY3DPEHPK3PXP"></label>' +
+      '<div class="btn-row"><label class="fld inline"><span>Digits</span><select class="digits"><option>6</option><option>7</option><option>8</option></select></label>' +
+      '<label class="fld inline"><span>Algorithm</span><select class="algo"><option>SHA-1</option><option>SHA-256</option><option>SHA-512</option></select></label>' +
+      '<button type="button" class="btn primary go">Get current code</button></div><div class="calc-result out"></div>' +
+      '<p class="note">Most services use 6 digits + SHA-1. If your service issued an 8-digit or SHA-256 secret, set those here — with the wrong settings the code looks plausible but will not work.</p></div>');
     root.appendChild(wrap);
-    var out = wrap.querySelector(".out");
-    wrap.querySelector(".go").addEventListener("click", function () {
-      var s = wrap.querySelector(".sec").value.trim();
-      if (s.startsWith("otpauth://")) { var m = s.match(/secret=([A-Za-z2-7=]+)/i); if (m) s = m[1]; }
-      SEC.totp(s).then(function (code) {
+    var out = wrap.querySelector(".out"), timer = null;
+    function settings() {
+      var s = wrap.querySelector(".sec").value.trim(), fromLink = null;
+      if (s.indexOf("otpauth://") === 0) {
+        var m = s.match(/secret=([A-Za-z2-7=]+)/i); if (m) s = m[1];
+        var dg = s && wrap.querySelector(".sec").value.match(/[?&]digits=(\d)/);
+        var ag = wrap.querySelector(".sec").value.match(/[?&]algorithm=([A-Za-z0-9-]+)/i);
+        fromLink = { digits: dg ? dg[1] : null, algorithm: ag ? ag[1].toUpperCase() : null };
+        if (fromLink.digits) wrap.querySelector(".digits").value = fromLink.digits;
+        if (fromLink.algorithm && /SHA-?(1|256|512)/.test(fromLink.algorithm)) wrap.querySelector(".algo").value = fromLink.algorithm.replace("SHA1", "SHA-1").replace("SHA256", "SHA-256").replace("SHA512", "SHA-512");
+      }
+      return { secret: s, digits: parseInt(wrap.querySelector(".digits").value, 10) || 6, algorithm: wrap.querySelector(".algo").value };
+    }
+    function tick() {
+      var cfg = settings();
+      SEC.totp(cfg.secret, Date.now(), cfg).then(function (code) {
         var remain = 30 - Math.floor(Date.now() / 1000) % 30;
-        out.innerHTML = "<p class='big'>Code: <strong>" + code + "</strong></p><p>Valid for about " + remain + " more seconds.</p>";
-      }).catch(function (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; });
-    });
+        out.innerHTML = "<p class='big'>Code: <strong>" + code + "</strong></p><p>Refreshes automatically — this code changes in " + remain + "s. Settings: " + cfg.digits + " digits, " + cfg.algorithm + ".</p>";
+      }).catch(function (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; if (timer) clearInterval(timer); });
+    }
+    wrap.querySelector(".go").addEventListener("click", function () { tick(); if (timer) clearInterval(timer); timer = setInterval(tick, 1000); });
   }, SEC.totp);
+  function luhnOk(digits) {
+    var sum = 0, dbl = false;
+    for (var i = digits.length - 1; i >= 0; i--) {
+      var d = digits.charCodeAt(i) - 48;
+      if (dbl) { d *= 2; if (d > 9) d -= 9; }
+      sum += d; dbl = !dbl;
+    }
+    return digits.length >= 13 && sum % 10 === 0;
+  }
+  function redactText(t) {
+    var counts = { EMAIL: 0, PAN: 0, AADHAAR: 0, IFSC: 0, CARD: 0, PHONE: 0 };
+    function rep(re, label, validate) {
+      t = t.replace(re, function (m) {
+        if (validate && !validate(m)) return m;
+        counts[label]++;
+        return "[" + label + "]";
+      });
+    }
+    rep(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "EMAIL");
+    rep(/\b[A-Z]{5}[0-9]{4}[A-Z]\b/g, "PAN");
+    rep(/\b[A-Z]{4}0[A-Z0-9]{6}\b/g, "IFSC");
+    // Cards first: 13–19 digits (separators allowed) — labelled [CARD] only
+    // when the Luhn checksum passes, so a grouped card number is never
+    // mistaken for a grouped Aadhaar number.
+    rep(/\b(?:\d[ -]?){12,18}\d\b/g, "CARD", function (m) { return luhnOk(m.replace(/\D/g, "")); });
+    // Aadhaar: exactly 12 digits, optionally grouped 4-4-4, never a slice of
+    // a longer digit run.
+    rep(/(?<!\d)\d{4}[ -]\d{4}[ -]\d{4}(?!\d)|(?<!\d)\d{12}(?!\d)/g, "AADHAAR");
+    rep(/(?<!\d)(?:\+91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}(?!\d)/g, "PHONE");
+    rep(/(?<!\d)(?:\+?\d[\d\s().-]{8,}\d)(?!\d)/g, "PHONE", function (m) {
+      var d = m.replace(/\D/g, "");
+      return d.length === 10 || (m.trim().charAt(0) === "+" && d.length >= 11 && d.length <= 15) || (d.length === 12 && d.indexOf("91") === 0);
+    });
+    return { text: t, counts: counts };
+  }
+  window.TKB2.redact = redactText;
   TK.register("text-redactor", function (root) {
-    TK.textTool(root, { placeholder: "Paste text containing emails, phone numbers, card numbers…", actions: [{ label: "Redact private details", run: function (t) {
-      return t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL]")
-        .replace(/\b(?:\d[ -]?){13,16}\d\b/g, "[CARD]")
-        .replace(/(?:\+?\d[\d\s().-]{8,}\d)/g, "[PHONE]");
+    TK.textTool(root, { placeholder: "Paste text containing emails, PAN, Aadhaar, card or phone numbers…", actions: [{ label: "Redact private details", run: function (t) {
+      var r = redactText(t);
+      var parts = Object.keys(r.counts).filter(function (k) { return r.counts[k] > 0; }).map(function (k) { return k + " × " + r.counts[k]; });
+      return { out: r.text, note: parts.length ? "Redacted: " + parts.join(", ") + ". Card numbers are only labelled [CARD] when the Luhn checksum passes." : "Nothing matched the email / PAN / Aadhaar / IFSC / card / phone patterns." };
     } }] });
-  }, null);
+  }, function (t) { return redactText(t).text; });
 
   // ── Social ──
   var SOC = {
     hashtags: function (t) {
-      var seen = {}, out = [];
+      var seen = new Set(), out = [];
       t.split(/[\s,]+/).filter(Boolean).forEach(function (w) {
-        var tag = "#" + w.replace(/^#/, "").replace(/[^A-Za-z0-9_]/g, "");
-        var camel = tag.replace(/[-_]+(.)/g, function (m, c) { return c.toUpperCase(); });
-        if (!seen[camel.toLowerCase()]) { seen[camel.toLowerCase()] = 1; out.push(camel); }
+        // Camelise on the original - and _ separators BEFORE stripping, and
+        // keep Unicode letters/numbers (Instagram supports non-Latin tags).
+        var parts = w.replace(/^#+/, "").split(/[-_]+/).filter(Boolean);
+        var camel = parts.map(function (part, i) {
+          var clean = part.replace(/[^\p{L}\p{M}\p{N}_]/gu, "");
+          if (!clean) return "";
+          return i === 0 ? clean : clean.charAt(0).toUpperCase() + clean.slice(1);
+        }).join("");
+        if (!camel) return; // word had no usable characters — no bare "#"
+        var tag = "#" + camel;
+        var key = tag.toLowerCase();
+        if (!seen.has(key)) { seen.add(key); out.push(tag); }
       });
       return out.join(" ");
     },
     threadSplit: function (t, limit) {
       limit = limit || 280;
-      var words = t.split(/\s+/).filter(Boolean), posts = [], cur = "";
-      function fits(s) { return (s + " (1/1)").length <= limit; }
-      words.forEach(function (w) {
-        if (fits(cur ? cur + " " + w : w)) cur = cur ? cur + " " + w : w;
-        else { posts.push(cur); cur = w; }
-      });
-      if (cur) posts.push(cur);
+      // Reserve room for the widest suffix " (n/n)"; iterate so the final
+      // total's suffix length is the one budgeted for.
+      var totalGuess = 1, posts = null;
+      for (var attempt = 0; attempt < 4; attempt++) {
+        var budget = limit - (" (" + totalGuess + "/" + totalGuess + ")").length;
+        posts = [];
+        var cur = "";
+        function flush() { if (cur) { posts.push(cur); cur = ""; } }
+        t.split(/\s+/).filter(Boolean).forEach(function (w) {
+          // Hard-split a single word longer than the whole budget.
+          var pieces = [];
+          var rest = w;
+          while (window.TKB2X.xWeightedLength(rest) > budget) {
+            var lo = 1, hi = rest.length;
+            while (lo < hi) { var mid = Math.ceil((lo + hi) / 2); if (window.TKB2X.xWeightedLength(rest.slice(0, mid)) <= budget) lo = mid; else hi = mid - 1; }
+            pieces.push(rest.slice(0, lo)); rest = rest.slice(lo);
+          }
+          pieces.push(rest);
+          pieces.forEach(function (piece) {
+            if (!piece) return;
+            var cand = cur ? cur + " " + piece : piece;
+            if (window.TKB2X.xWeightedLength(cand) <= budget) cur = cand;
+            else { flush(); cur = piece; }
+          });
+        });
+        flush();
+        if (posts.length === totalGuess) break;
+        totalGuess = posts.length;
+      }
       var total = posts.length;
       return posts.map(function (p, i) { return p + " (" + (i + 1) + "/" + total + ")"; }).join("\n\n");
     },
@@ -1634,6 +2139,8 @@
     TK.textTool(root, { placeholder: "Paste a long post…", actions: [{ label: "Split into a thread (280 chars)", run: function (t) { return SOC.threadSplit(t, 280); } }] });
   }, SOC.threadSplit);
   TK.register("linkedin-text-formatter", function (root) {
+    var warn = TK.el('<p class="note">⚠ Unicode faux-bold/italic is a styling trick, not real formatting: LinkedIn search cannot index it, screen readers may read it letter-by-letter or skip it, and it can render as boxes on older devices. Use it sparingly — never for keywords you want to be found by.</p>');
+    root.appendChild(warn);
     TK.textTool(root, { placeholder: "Text for your LinkedIn post…", actions: [
       { label: "Bold", run: function (t) { return SOC.linkedinFormat(t, "bold"); } },
       { label: "Italic", run: function (t) { return SOC.linkedinFormat(t, "italic"); } }] });
@@ -1642,13 +2149,24 @@
   // ── Career ──
   var CAR = {
     bulletScore: function (t) {
-      var verbs = ["built", "led", "launched", "improved", "reduced", "increased", "designed", "developed", "created", "managed", "delivered", "automated", "saved", "grew", "shipped", "optimised", "optimized", "owned", "drove", "achieved"];
+      var verbs = ["built", "led", "launched", "improved", "reduced", "increased", "designed", "developed", "created", "managed", "delivered", "automated", "saved", "grew", "shipped", "optimised", "optimized", "owned", "drove", "achieved", "handled", "filled"];
       return t.split("\n").filter(function (l) { return l.trim(); }).map(function (line) {
-        var low = line.toLowerCase(), score = 0, notes = [];
-        if (verbs.some(function (v) { return low.includes(v); })) { score += 40; } else notes.push("start with a strong action verb");
-        if (/\d/.test(line)) { score += 40; } else notes.push("add a number or % result");
-        if (line.length >= 40 && line.length <= 160) score += 20; else notes.push("aim for 40–160 characters");
-        return "• " + line.trim() + "\n  Score: " + score + "/100" + (notes.length ? " — improve: " + notes.join("; ") : " — strong bullet");
+        var trimmed = line.trim(), score = 0, notes = [];
+        // Pillar 1: starts with a strong action verb (whole word, first word).
+        var first = (trimmed.match(/^[A-Za-z]+/) || [""])[0].toLowerCase();
+        var verbOk = verbs.indexOf(first) >= 0 && first !== "handled" && first !== "filled";
+        if (verbOk) score += 40; else notes.push("start with a strong action verb (Built, Led, Reduced…)");
+        // Pillar 2: a metric — %, currency, ×, or a number with a unit; a bare
+        // 4-digit year does not count as a result.
+        var metric = /%|₹|\$|€|£|\b\d+(?:\.\d+)?\s*[x×]\b|\b\d+(?:\.\d+)?\s*(users|customers|clients|hours|hrs|days|weeks|months|records|tickets|projects|people|members|requests|sales|leads|signups|downloads|orders)\b/i.test(trimmed);
+        if (metric) score += 40; else notes.push("add a measured result (%, ₹/$, ×, or number + unit — a year alone is not a result)");
+        // Pillar 3: a result clause or a reasonable length.
+        var resultOk = /\b(by|which|resulting|leading|so that|saving|cutting|growing|improving)\b/i.test(trimmed) || (trimmed.length >= 40 && trimmed.length <= 160);
+        if (resultOk) score += 20; else notes.push("aim for 40–160 characters and say what changed");
+        // Cap: a bullet missing any pillar can never look "strong".
+        if (!verbOk || !metric) score = Math.min(score, 60);
+        var verdict = score >= 80 ? "strong bullet" : score >= 50 ? "getting there" : "weak bullet — reads like a duty list";
+        return "• " + trimmed + "\n  Score: " + score + "/100 — " + verdict + (notes.length ? " · improve: " + notes.join("; ") : "");
       }).join("\n");
     },
     coverAudit: function (t) {
@@ -1656,8 +2174,16 @@
       var cliches = ["team player", "fast learner", "hard worker", "go-getter", "think outside the box", "synergy", "to whom it may concern", "i am writing to express"];
       var found = cliches.filter(function (c) { return t.toLowerCase().includes(c); });
       var iCount = (t.match(/\bI\b/g) || []).length, weCount = (t.match(/\bwe\b/gi) || []).length;
-      return "Words: " + words + " (ideal cover letters: 250–400)\nReading time: ~" + Math.max(1, Math.round(words / 200)) + " min\n" +
+      var low = t.toLowerCase();
+      var checks = [
+        ["Salutation (Dear / Hello …)", /^(dear|hello|respected)\b/im.test(t)],
+        ["Names the company or the role", /\b(company|role|position|team at|joining|applying for the)\b/i.test(t)],
+        ["A quantified achievement (%, ₹/$, number + unit)", /%|₹|\$|\b\d+\s*(users|customers|hours|days|projects|people|sales|records|tickets)\b/i.test(t)],
+        ["Sign-off (Regards / Sincerely / Thank you)", /\b(regards|sincerely|thank you|warm regards|best regards)\b/i.test(low)]
+      ];
+      return "Words: " + words + " (a common rule of thumb for cover letters is 250–400)\nReading time: ~" + Math.max(1, Math.round(words / 200)) + " min\n" +
         "Clichés found: " + (found.length ? found.join(", ") : "none — good") + "\n'I' mentions: " + iCount + " · 'we' mentions: " + weCount + "\n" +
+        "Structure checks:\n" + checks.map(function (c) { return (c[1] ? "✓ " : "✗ ") + c[0]; }).join("\n") + "\n" +
         (words < 200 ? "Tip: a little short — add one concrete achievement.\n" : words > 450 ? "Tip: a little long — trim to the strongest points.\n" : "Length looks right.\n");
     }
   };
@@ -1671,17 +2197,20 @@
 
   // ── Timers & clocks ──
   TK.register("stopwatch", function (root) {
-    var wrap = TK.el('<div><p class="big disp" style="font-size:40px;font-weight:800">00:00.0</p><div class="btn-row"><button type="button" class="btn primary toggle">Start</button><button type="button" class="btn ghost lap">Lap</button><button type="button" class="btn ghost reset">Reset</button></div><div class="laps"></div></div>');
+    var wrap = TK.el('<div><p class="big disp" style="font-size:40px;font-weight:800">00:00.00</p><div class="btn-row"><button type="button" class="btn primary toggle">Start</button><button type="button" class="btn ghost lap">Lap</button><button type="button" class="btn ghost reset">Reset</button></div><div class="laps"></div></div>');
     root.appendChild(wrap);
-    var disp = wrap.querySelector(".disp"), laps = wrap.querySelector(".laps"), start = 0, elapsed = 0, timer = null, running = false;
-    function fmt(ms) { var s = ms / 1000, m = Math.floor(s / 60); return String(m).padStart(2, "0") + ":" + (s % 60).toFixed(1).padStart(4, "0"); }
+    var disp = wrap.querySelector(".disp"), laps = wrap.querySelector(".laps"), start = 0, elapsed = 0, timer = null, running = false, lastLap = 0;
+    function fmt(ms) { var s = ms / 1000, m = Math.floor(s / 60); return String(m).padStart(2, "0") + ":" + (s % 60).toFixed(2).padStart(5, "0"); }
     function tick() { disp.textContent = fmt(elapsed + (Date.now() - start)); }
     wrap.querySelector(".toggle").addEventListener("click", function (e) {
       if (running) { elapsed += Date.now() - start; clearInterval(timer); running = false; e.target.textContent = "Start"; }
       else { start = Date.now(); timer = setInterval(tick, 50); running = true; e.target.textContent = "Pause"; }
     });
-    wrap.querySelector(".lap").addEventListener("click", function () { var p = document.createElement("p"); p.textContent = "Lap: " + disp.textContent; laps.appendChild(p); });
-    wrap.querySelector(".reset").addEventListener("click", function () { clearInterval(timer); running = false; elapsed = 0; disp.textContent = "00:00.0"; laps.innerHTML = ""; wrap.querySelector(".toggle").textContent = "Start"; });
+    wrap.querySelector(".lap").addEventListener("click", function () {
+      var nowMs = elapsed + (running ? Date.now() - start : 0), split = nowMs - lastLap; lastLap = nowMs;
+      var p = document.createElement("p"); p.textContent = "Lap: " + fmt(nowMs) + " (split: " + fmt(split) + ")"; laps.appendChild(p);
+    });
+    wrap.querySelector(".reset").addEventListener("click", function () { clearInterval(timer); running = false; elapsed = 0; lastLap = 0; disp.textContent = "00:00.00"; laps.innerHTML = ""; wrap.querySelector(".toggle").textContent = "Start"; });
   }, null);
   TK.register("countdown-timer", function (root) {
     var wrap = TK.el('<div><div class="btn-row"><label class="fld inline"><span>Minutes</span><input type="number" class="m" value="5" min="0"></label><label class="fld inline"><span>Seconds</span><input type="number" class="s" value="0" min="0" max="59"></label></div><p class="big disp" style="font-size:40px;font-weight:800">05:00</p><div class="btn-row"><button type="button" class="btn primary go">Start</button><button type="button" class="btn ghost stop">Stop</button></div></div>');
@@ -1689,9 +2218,18 @@
     var disp = wrap.querySelector(".disp"), timer = null;
     function show(sec) { disp.textContent = String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(sec % 60).padStart(2, "0"); }
     wrap.querySelector(".go").addEventListener("click", function () {
-      var remain = (parseInt(wrap.querySelector(".m").value, 10) || 0) * 60 + (parseInt(wrap.querySelector(".s").value, 10) || 0);
-      clearInterval(timer); show(remain);
-      timer = setInterval(function () { remain--; show(Math.max(0, remain)); if (remain <= 0) { clearInterval(timer); TK.toast("Time's up!"); } }, 1000);
+      var secs = (parseInt(wrap.querySelector(".m").value, 10) || 0) * 60 + (parseInt(wrap.querySelector(".s").value, 10) || 0);
+      clearInterval(timer); show(secs);
+      // Count down to an end timestamp, not by decrementing: interval
+      // throttling in a background tab cannot stretch the timer.
+      var endAt = Date.now() + secs * 1000;
+      timer = setInterval(function () {
+        var remain = Math.max(0, Math.round((endAt - Date.now()) / 1000)); show(remain);
+        if (remain <= 0) {
+          clearInterval(timer); TK.toast("Time's up!");
+          try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { var ctx = new AC(), o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.2, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6); o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.6); o.onended = function () { ctx.close(); }; } } catch (e) {}
+        }
+      }, 250);
     });
     wrap.querySelector(".stop").addEventListener("click", function () { clearInterval(timer); });
   }, null);
@@ -1699,7 +2237,7 @@
     var zones = [["Local", null], ["Kolkata, India", "Asia/Kolkata"], ["London, UK", "Europe/London"], ["New York, USA", "America/New_York"], ["Los Angeles, USA", "America/Los_Angeles"], ["Dubai, UAE", "Asia/Dubai"], ["Singapore", "Asia/Singapore"], ["Tokyo, Japan", "Asia/Tokyo"], ["Sydney, Australia", "Australia/Sydney"]];
     var wrap = TK.el('<div class="stat-grid out"></div>');
     root.appendChild(wrap);
-    var out = wrap.querySelector(".out");
+    var out = wrap; // the wrapper itself IS the .out element — querySelector would search descendants and return null
     function update() {
       out.innerHTML = zones.map(function (z) {
         var opts = { hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hour12: true };
@@ -1736,10 +2274,27 @@
   }
   function pixelLoop(data, fn) { var d = data.data; for (var i = 0; i < d.length; i += 4) fn(d, i); }
   var IMG = {
-    grayscale: function (data) { pixelLoop(data, function (d, i) { var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; d[i] = d[i + 1] = d[i + 2] = g; }); },
-    sepia: function (data) { pixelLoop(data, function (d, i) { var r = d[i], g = d[i + 1], b = d[i + 2]; d[i] = Math.min(255, 0.393 * r + 0.769 * g + 0.189 * b); d[i + 1] = Math.min(255, 0.349 * r + 0.686 * g + 0.168 * b); d[i + 2] = Math.min(255, 0.272 * r + 0.534 * g + 0.131 * b); }); },
+    grayscale: function (data, strength) { var s = strength == null ? 1 : Math.max(0, Math.min(1, strength)); pixelLoop(data, function (d, i) { var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; if (s === 1) { d[i] = g; d[i + 1] = g; d[i + 2] = g; } else { d[i] = d[i] + (g - d[i]) * s; d[i + 1] = d[i + 1] + (g - d[i + 1]) * s; d[i + 2] = d[i + 2] + (g - d[i + 2]) * s; } }); },
+    sepia: function (data, strength) { var s = strength == null ? 1 : Math.max(0, Math.min(1, strength)); pixelLoop(data, function (d, i) { var r = d[i], g = d[i + 1], b = d[i + 2]; var sr = Math.min(255, 0.393 * r + 0.769 * g + 0.189 * b), sg = Math.min(255, 0.349 * r + 0.686 * g + 0.168 * b), sb = Math.min(255, 0.272 * r + 0.534 * g + 0.131 * b); d[i] = r + (sr - r) * s; d[i + 1] = g + (sg - g) * s; d[i + 2] = b + (sb - b) * s; }); },
     invert: function (data) { pixelLoop(data, function (d, i) { d[i] = 255 - d[i]; d[i + 1] = 255 - d[i + 1]; d[i + 2] = 255 - d[i + 2]; }); },
-    threshold: function (data) { pixelLoop(data, function (d, i) { var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; var v = g >= 128 ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; }); },
+    threshold: function (data, cutoff) { var t = cutoff == null ? 128 : Math.max(0, Math.min(255, cutoff)); pixelLoop(data, function (d, i) { var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; var v = g >= t ? 255 : 0; d[i] = d[i + 1] = d[i + 2] = v; }); },
+    // Otsu's method: pick the luminance threshold that maximises the
+    // between-class variance of the black/white split.
+    otsu: function (data) {
+      var d = data.data, hist = new Array(256).fill(0), total = 0;
+      for (var i = 0; i < d.length; i += 4) { hist[Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2])]++; total++; }
+      if (!total) return 128;
+      var sum = 0; for (var t = 0; t < 256; t++) sum += t * hist[t];
+      var sumB = 0, wB = 0, best = -1, bestT = 128;
+      for (var t2 = 0; t2 < 256; t2++) {
+        wB += hist[t2]; if (!wB) continue;
+        var wF = total - wB; if (!wF) break;
+        sumB += t2 * hist[t2];
+        var mB = sumB / wB, mF = (sum - sumB) / wF, between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > best) { best = between; bestT = t2; }
+      }
+      return bestT;
+    },
     pixelate: function (data, cv, ctx) {
       var size = 12, w = cv.width, h = cv.height;
       var small = document.createElement("canvas"); small.width = Math.max(1, Math.floor(w / size)); small.height = Math.max(1, Math.floor(h / size));
@@ -1748,12 +2303,62 @@
     }
   };
   window.TKB2.IMG = IMG;
-  [["grayscale-image", IMG.grayscale, "grayscale"], ["sepia-image", IMG.sepia, "sepia"], ["invert-image-colors", IMG.invert, "invert"], ["black-white-threshold", IMG.threshold, "threshold"]
+  IMG.threshold.otsu = IMG.otsu;
+  // Image tool with a small controls row (sliders/checkboxes) whose values
+  // are read on every (re)apply; changing a control re-runs the effect on
+  // the already-loaded image.
+  function imageToolCtl(root, controlsHtml, applyFn, logicName) {
+    var wrap = TK.el("<div></div>"); root.appendChild(wrap);
+    var ctl = TK.el('<div class="btn-row">' + controlsHtml + "</div>"); root.appendChild(ctl);
+    var stage = TK.el('<div class="img-stage"></div>'); root.appendChild(stage);
+    var src = null;
+    function vals() {
+      var v = {};
+      ctl.querySelectorAll("input,select").forEach(function (inp) {
+        var key = inp.getAttribute("data-k"); if (!key) return;
+        v[key] = inp.type === "checkbox" ? inp.checked : parseFloat(inp.value);
+        var lab = ctl.querySelector('[data-v="' + key + '"]'); if (lab) lab.textContent = inp.value;
+      });
+      return v;
+    }
+    function process() {
+      if (!src) return;
+      var cv = document.createElement("canvas"); cv.width = src.width; cv.height = src.height;
+      var ctx = cv.getContext("2d"); ctx.drawImage(src, 0, 0);
+      var data = ctx.getImageData(0, 0, cv.width, cv.height);
+      applyFn(data, cv, ctx, vals());
+      stage.innerHTML = "";
+      var preview = document.createElement("canvas");
+      var scale = Math.min(1, 640 / cv.width); preview.width = cv.width * scale; preview.height = cv.height * scale;
+      preview.getContext("2d").drawImage(cv, 0, 0, preview.width, preview.height);
+      stage.appendChild(preview);
+      var btn = TK.el('<div class="btn-row"><button type="button" class="btn primary">Download PNG</button></div>');
+      btn.querySelector("button").addEventListener("click", function () { cv.toBlob(function (b) { if (b) TK.download(b, "toolkaro-" + logicName + ".png"); }); });
+      stage.appendChild(btn);
+    }
+    ctl.querySelectorAll("input,select").forEach(function (inp) { inp.addEventListener("input", process); inp.addEventListener("change", process); });
+    wrap.appendChild(TK.dropzone({ accept: "image/*", label: "Drop an image", onFiles: function (files) {
+      TK.loadImage(files[0]).then(function (res) {
+        src = document.createElement("canvas"); src.width = res.img.naturalWidth; src.height = res.img.naturalHeight;
+        src.getContext("2d").drawImage(res.img, 0, 0);
+        URL.revokeObjectURL(res.url);
+        process();
+      }).catch(function (e) { TK.toast(e.message); });
+    } }));
+  }
+  [["grayscale-image", IMG.grayscale, "grayscale"], ["sepia-image", IMG.sepia, "sepia"], ["invert-image-colors", IMG.invert, "invert"]
   ].forEach(function (cfg) {
     TK.register(cfg[0], function (root) {
-      imageTool(root, function (data, cv, ctx) { cfg[1](data); ctx.putImageData(data, 0, 0); }, cfg[2]);
+      if (cfg[2] === "invert") { imageTool(root, function (data, cv, ctx) { cfg[1](data); ctx.putImageData(data, 0, 0); }, cfg[2]); return; }
+      imageToolCtl(root, '<label class="fld inline"><span>' + (cfg[2] === "grayscale" ? "Grayscale" : "Sepia") + ' strength: <span data-v="strength">100</span>%</span><input type="range" data-k="strength" min="0" max="100" value="100"></label>',
+        function (data, cv, ctx, v) { cfg[1](data, (v.strength == null ? 100 : v.strength) / 100); ctx.putImageData(data, 0, 0); }, cfg[2]);
     }, cfg[1]);
   });
+  TK.register("black-white-threshold", function (root) {
+    imageToolCtl(root, '<label class="fld inline"><span>Threshold: <span data-v="thr">128</span></span><input type="range" data-k="thr" min="0" max="255" value="128"></label>' +
+      '<label class="chk"><input type="checkbox" data-k="auto"> Auto (Otsu)</label>',
+      function (data, cv, ctx, v) { var t = v.auto ? IMG.otsu(data) : (v.thr == null ? 128 : v.thr); IMG.threshold(data, t); ctx.putImageData(data, 0, 0); }, "threshold");
+  }, IMG.threshold);
   TK.register("pixelate-image", function (root) {
     imageTool(root, function (data, cv, ctx) { IMG.pixelate(data, cv, ctx); }, "pixelate");
   }, null);
@@ -1780,6 +2385,31 @@
       handler(files[0], out).catch(function (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; });
     } }));
   }
+  // Group PDF.js text items into lines by their baseline (transform[5]
+  // within 2pt — the pageText() pattern from tools-b3-pdf.js), then put a
+  // blank line where the vertical gap exceeds ~1.8x the typical line gap,
+  // so paragraphs survive extraction instead of one space-joined blob.
+  function itemsToText(items) {
+    var lines = [], cur = null, lastY = null;
+    (items || []).forEach(function (it) {
+      var y = it.transform ? it.transform[5] : 0;
+      if (lastY !== null && Math.abs(y - lastY) > 2) { lines.push(cur); cur = { y: y, parts: [it.str] }; }
+      else if (cur) cur.parts.push(it.str);
+      else cur = { y: y, parts: [it.str] };
+      lastY = y;
+    });
+    if (cur) lines.push(cur);
+    var gaps = [];
+    for (var i = 1; i < lines.length; i++) { var g = Math.abs(lines[i - 1].y - lines[i].y); if (g > 0) gaps.push(g); }
+    gaps.sort(function (a, b) { return a - b; });
+    var median = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0;
+    var out = [];
+    lines.forEach(function (ln, i) {
+      if (i > 0 && median > 0 && Math.abs(lines[i - 1].y - ln.y) > 1.8 * median) out.push("");
+      out.push(ln.parts.join(" "));
+    });
+    return out.join("\n");
+  }
   TK.register("pdf-to-text", function (root) {
     pdfTool(root, async function (file, out) {
       if (!window.pdfjsLib) throw new Error("PDF engine still loading — try again in a moment.");
@@ -1789,7 +2419,7 @@
       for (var p = 1; p <= pdf.numPages; p++) {
         var page = await pdf.getPage(p);
         var tc = await page.getTextContent();
-        parts.push("— Page " + p + " —\n" + tc.items.map(function (i) { return i.str; }).join(" "));
+        parts.push("— Page " + p + " —\n" + itemsToText(tc.items));
       }
       var text = parts.join("\n\n");
       out.innerHTML = "";
@@ -1800,54 +2430,99 @@
       btn.querySelector("button").addEventListener("click", function () { TK.downloadText(text, file.name.replace(/\.pdf$/i, "") + ".txt"); });
       out.appendChild(btn);
     });
-  }, null);
+  }, itemsToText);
+  // WinAnsi cleaning — same approach as cleanForPdf in tools-b15-docs.js:
+  // keep Latin-1 + CP1252 punctuation (so é, –, “ ” survive in Helvetica),
+  // map the rupee sign to "Rs.", and only the rest becomes "?".
+  var WINANSI_EXTRA_B2 = {};
+  [0x20AC, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x017D, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x017E, 0x0178].forEach(function (cp) { WINANSI_EXTRA_B2[String.fromCharCode(cp)] = 1; });
+  function cleanForPdfB2(txt) {
+    return String(txt == null ? "" : txt).replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF]/g, function (ch) { return ch === "\u20B9" ? "Rs." : (WINANSI_EXTRA_B2[ch] ? ch : "?"); });
+  }
+  function wrapPdfLines(font, text, size, maxWidth) {
+    var lines = [];
+    String(text).split("\n").forEach(function (para) {
+      var words = para.split(/\s+/).filter(Boolean), line = "";
+      if (!words.length) { lines.push(""); return; }
+      words.forEach(function (w) {
+        var cand = line ? line + " " + w : w;
+        if (line && font.widthOfTextAtSize(cand, size) > maxWidth) { lines.push(line); line = w; }
+        else line = cand;
+      });
+      if (line) lines.push(line);
+    });
+    return lines;
+  }
+  function buildTextPdf(text) {
+    if (!String(text || "").trim()) throw new Error("Type some text first — an empty PDF helps no one.");
+    if (!window.PDFLib) throw new Error("PDF engine still loading.");
+    return window.PDFLib.PDFDocument.create().then(function (doc) {
+      return doc.embedFont(window.PDFLib.StandardFonts.Helvetica).then(function (font) {
+        var size = 11, margin = 54, width = 595, height = 842;
+        var wrapped = wrapPdfLines(font, cleanForPdfB2(text), size, width - margin * 2);
+        var page = doc.addPage([width, height]), y = height - margin;
+        wrapped.forEach(function (line) {
+          if (y < margin) { page = doc.addPage([width, height]); y = height - margin; }
+          if (line) page.drawText(line, { x: margin, y: y, size: size, font: font });
+          y -= size * 1.5;
+        });
+        return doc.save();
+      });
+    });
+  }
+  var textToPdfLogic = { cleanForPdf: cleanForPdfB2, wrapPdfLines: wrapPdfLines, buildPdf: buildTextPdf };
   TK.register("text-to-pdf", function (root) {
     TK.textTool(root, { placeholder: "Type or paste the text for your PDF…", actions: [{ label: "Create PDF", run: function (t) {
-      if (!window.PDFLib) throw new Error("PDF engine still loading.");
-      window.PDFLib.PDFDocument.create().then(function (doc) {
-        var font; return doc.embedFont(window.PDFLib.StandardFonts.Helvetica).then(function (f) { font = f;
-          var size = 11, margin = 54, width = 595, height = 842, maxChars = 88;
-          var wrapped = [];
-          t.split("\n").forEach(function (para) {
-            var words = para.split(/\s+/), line = "";
-            words.forEach(function (w) { if ((line + " " + w).trim().length > maxChars) { wrapped.push(line.trim()); line = w; } else line += " " + w; });
-            wrapped.push(line.trim());
-          });
-          var page = doc.addPage([width, height]), y = height - margin;
-          wrapped.forEach(function (line) {
-            if (y < margin) { page = doc.addPage([width, height]); y = height - margin; }
-            page.drawText(line.replace(/[^\x20-\x7E]/g, "?"), { x: margin, y: y, size: size, font: font });
-            y -= size * 1.5;
-          });
-          return doc.save();
-        }).then(function (bytes) { TK.download(new Blob([bytes], { type: "application/pdf" }), "toolkaro-text.pdf"); });
-      }).catch(function (e) { TK.toast(e.message); });
-      return { out: t, note: "Building your PDF — the download will start in a moment." };
+      var replaced = cleanForPdfB2(t) !== String(t);
+      buildTextPdf(t).then(function (bytes) { TK.download(new Blob([bytes], { type: "application/pdf" }), "toolkaro-text.pdf"); })
+        .catch(function (e) { TK.toast(e.message); });
+      return { out: t, note: "Building your PDF — the download will start in a moment." + (replaced ? " Note: characters the standard PDF font cannot show (e.g. emoji, Devanagari) were replaced with ? — accented letters and “smart quotes” are kept." : "") };
     } }] });
-  }, null);
-  TK.register("delete-pdf-pages", function (root) {
-    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>Pages to delete (e.g. 2, 4-6)</span><input class="spec" value="2"></label></div>');
-    root.appendChild(ctl);
-    pdfTool(root, async function (file, out) {
-      if (!window.PDFLib) throw new Error("PDF engine still loading.");
-      var buf = await file.arrayBuffer();
-      var doc = await window.PDFLib.PDFDocument.load(buf);
-      var total = doc.getPageCount(), drop = {};
-      ctl.querySelector(".spec").value.split(",").forEach(function (part) {
-        part = part.trim(); if (!part) return;
-        if (part.includes("-")) { var ab = part.split("-"); for (var i = +ab[0]; i <= +ab[1]; i++) drop[i] = 1; }
-        else drop[+part] = 1;
-      });
-      var keep = []; for (var p = 1; p <= total; p++) if (!drop[p]) keep.push(p - 1);
-      if (!keep.length) throw new Error("That would delete every page.");
-      // Remove from the end so indices stay valid
-      var idxs = Object.keys(drop).map(Number).filter(function (n) { return n >= 1 && n <= total; }).sort(function (a, b) { return b - a; });
-      idxs.forEach(function (n) { doc.removePage(n - 1); });
-      var bytes = await doc.save();
-      TK.download(new Blob([bytes], { type: "application/pdf" }), file.name.replace(/\.pdf$/i, "") + "-trimmed.pdf");
-      out.innerHTML = "<p>Removed " + idxs.length + " page(s). " + keep.length + " page(s) remain — download started.</p>";
+  }, textToPdfLogic);
+  function parseDeleteSpec(spec, total) {
+    var remove = {}, outOfRange = [], bad = [];
+    String(spec || "").split(",").forEach(function (part) {
+      part = part.trim(); if (!part) return;
+      var mm = /^(\d+)(?:-(\d+))?$/.exec(part);
+      if (!mm) { bad.push(part); return; }
+      var a = +mm[1], b = mm[2] ? +mm[2] : a;
+      for (var i = a; i <= b; i++) { if (i >= 1 && i <= total) remove[i] = 1; else outOfRange.push(i); }
     });
-  }, null);
+    if (bad.length) throw new Error("Could not read: " + bad.join(", ") + " — use pages like 2, 4-6.");
+    return { remove: Object.keys(remove).map(Number).sort(function (x, y) { return x - y; }), outOfRange: outOfRange };
+  }
+  TK.register("delete-pdf-pages", function (root) {
+    var ctl = TK.el('<div class="btn-row"><label class="fld grow"><span>Pages to delete (e.g. 2, 4-6)</span><input class="spec" placeholder="e.g. 2, 4-6"></label></div>');
+    root.appendChild(ctl);
+    var wrap = TK.el("<div></div>"); root.appendChild(wrap);
+    var out = TK.el('<div class="calc-result"></div>'); root.appendChild(out);
+    var btnRow = TK.el('<div class="btn-row"><button type="button" class="btn primary">Delete pages</button></div>');
+    root.appendChild(btnRow);
+    var picked = null;
+    wrap.appendChild(TK.dropzone({ accept: ".pdf,application/pdf", label: "Drop a PDF", onFiles: function (files) {
+      picked = files[0];
+      out.innerHTML = "<p>" + TK.esc(picked.name) + " chosen — set the pages above, then click Delete pages.</p>";
+    } }));
+    btnRow.querySelector("button").addEventListener("click", async function () {
+      try {
+        if (!picked) throw new Error("Drop a PDF first.");
+        if (!window.PDFLib) throw new Error("PDF engine still loading.");
+        var spec = ctl.querySelector(".spec").value;
+        if (!spec.trim()) throw new Error("Enter the pages to delete, e.g. 2, 4-6.");
+        var buf = await picked.arrayBuffer();
+        var doc = await window.PDFLib.PDFDocument.load(buf);
+        var total = doc.getPageCount();
+        var plan = parseDeleteSpec(spec, total);
+        if (!plan.remove.length && !plan.outOfRange.length) throw new Error("Enter the pages to delete, e.g. 2, 4-6.");
+        if (plan.remove.length >= total) throw new Error("That would delete every page.");
+        plan.remove.slice().sort(function (a, b) { return b - a; }).forEach(function (n) { doc.removePage(n - 1); });
+        var bytes = await doc.save();
+        TK.download(new Blob([bytes], { type: "application/pdf" }), picked.name.replace(/\.pdf$/i, "") + "-trimmed.pdf");
+        out.innerHTML = "<p>Removed " + plan.remove.length + " page(s): " + plan.remove.join(", ") + ". " + (total - plan.remove.length) + " page(s) remain — download started.</p>" +
+          (plan.outOfRange.length ? "<p>⚠ These requested pages do not exist in a " + total + "-page file and were ignored: " + plan.outOfRange.join(", ") + ".</p>" : "");
+      } catch (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; }
+    });
+  }, parseDeleteSpec);
   TK.register("reverse-pdf-pages", function (root) {
     pdfTool(root, async function (file, out) {
       if (!window.PDFLib) throw new Error("PDF engine still loading.");
@@ -1925,41 +2600,113 @@
   }, null);
 
   // ── File additions ──
+  var HASHLOGIC = {
+    algorithms: ["SHA-1", "SHA-256", "SHA-384", "SHA-512"],
+    normalizeHash: function (h) { return String(h || "").replace(/\s+/g, "").toLowerCase(); },
+    hashesMatch: function (expected, actual) {
+      var e = HASHLOGIC.normalizeHash(expected);
+      return !!e && e === HASHLOGIC.normalizeHash(actual);
+    },
+    digest: function (algo, buffer) {
+      return crypto.subtle.digest(algo, buffer).then(function (h) {
+        return Array.prototype.map.call(new Uint8Array(h), function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+      });
+    }
+  };
   TK.register("file-hash-checksum", function (root) {
     var wrap = TK.el("<div></div>"); root.appendChild(wrap);
+    var ctl = TK.el('<div class="calc-fields"><label class="fld"><span>Hash algorithm</span><select class="algo">' +
+      HASHLOGIC.algorithms.map(function (a) { return '<option' + (a === "SHA-256" ? " selected" : "") + ">" + a + "</option>"; }).join("") + "</select></label>" +
+      '<label class="fld"><span>Expected hash (optional — paste the checksum published with the download)</span><input type="text" class="expected" placeholder="Paste the expected hash to verify against yours"></label></div>');
+    root.appendChild(ctl);
     var out = TK.el('<div class="calc-result"></div>'); root.appendChild(out);
     wrap.appendChild(TK.dropzone({ label: "Drop a file to hash", onFiles: function (files) {
-      var f = files[0];
-      f.arrayBuffer().then(function (buf) { return TK.sha256(buf); }).then(function (hex) {
-        out.innerHTML = "<p><strong>" + TK.esc(f.name) + "</strong> (" + TK.fmtBytes(f.size) + ")</p><p>SHA-256: <code>" + hex + "</code></p>";
-      });
+      var f = files[0], algo = ctl.querySelector(".algo").value;
+      f.arrayBuffer().then(function (buf) { return HASHLOGIC.digest(algo, buf); }).then(function (hex) {
+        var expected = ctl.querySelector(".expected").value;
+        var verdict = "";
+        if (expected.trim()) verdict = HASHLOGIC.hashesMatch(expected, hex)
+          ? "<p class='big'>✓ Matches — the file's " + algo + " equals the expected hash.</p>"
+          : "<p class='big'>✗ Does not match — the file's hash differs from the expected hash. Do not trust this download.</p>";
+        out.innerHTML = "<p><strong>" + TK.esc(f.name) + "</strong> (" + TK.fmtBytes(f.size) + ")</p><p>" + algo + ": <code>" + hex + "</code></p>" + verdict;
+      }).catch(function (e) { out.innerHTML = '<p class="err">⚠ ' + TK.esc(e.message) + "</p>"; });
     } }));
-  }, null);
+  }, HASHLOGIC);
+  // Multiset line diff (same approach as textDiff in tools-b3-pdf.js):
+  // repeated lines are counted, not set-collapsed.
+  function textDiffB2(a, b) {
+    function normLines(t) { return String(t || "").split("\n").map(function (l) { return l.replace(/\s+/g, " ").trim(); }).filter(Boolean); }
+    var la = normLines(a), lb = normLines(b);
+    function counts(lines) { var c = {}; lines.forEach(function (l) { c[l] = (c[l] || 0) + 1; }); return c; }
+    var cA = counts(la), cB = counts(lb), onlyA = 0, onlyB = 0, linesOnlyA = [], linesOnlyB = [];
+    Object.keys(cA).forEach(function (l) { var d = cA[l] - (cB[l] || 0); if (d > 0) { onlyA += d; if (linesOnlyA.length < 10) linesOnlyA.push(l); } });
+    Object.keys(cB).forEach(function (l) { var d = cB[l] - (cA[l] || 0); if (d > 0) { onlyB += d; if (linesOnlyB.length < 10) linesOnlyB.push(l); } });
+    return { linesA: la.length, linesB: lb.length, onlyInA: onlyA, onlyInB: onlyB, identical: onlyA === 0 && onlyB === 0, linesOnlyInA: linesOnlyA, linesOnlyInB: linesOnlyB };
+  }
   TK.register("file-compare", function (root) {
     var wrap = TK.el("<div></div>"); root.appendChild(wrap);
     var out = TK.el('<div class="calc-result"></div>'); root.appendChild(out);
-    var picked = [];
     wrap.appendChild(TK.dropzone({ multiple: true, label: "Drop exactly two files to compare", onFiles: function (files) {
-      picked = files.slice(0, 2);
+      var picked = files.slice(0, 2);
       if (picked.length < 2) { out.innerHTML = "<p>Pick two files.</p>"; return; }
-      Promise.all(picked.map(function (f) { return f.arrayBuffer().then(function (b) { return TK.sha256(b); }); })).then(function (hashes) {
+      Promise.all(picked.map(function (f) { return f.arrayBuffer().then(function (b) { return TK.sha256(b); }); })).then(async function (hashes) {
         var same = hashes[0] === hashes[1] && picked[0].size === picked[1].size;
-        out.innerHTML = "<p class='big'>" + (same ? "✓ Identical — same size and SHA-256." : "✗ Different files.") + "</p><p>" + TK.esc(picked[0].name) + ": " + hashes[0].slice(0, 24) + "…</p><p>" + TK.esc(picked[1].name) + ": " + hashes[1].slice(0, 24) + "…</p>";
+        var html = "<p class='big'>" + (same ? "✓ Identical — same size and SHA-256." : "✗ Different files.") + "</p>" +
+          '<table class="tbl"><thead><tr><th>File</th><th>Size</th><th>SHA-256</th></tr></thead><tbody>' +
+          picked.map(function (f, i) { return "<tr><td>" + TK.esc(f.name) + "</td><td>" + TK.fmtBytes(f.size) + " (" + f.size + " bytes)</td><td><code>" + hashes[i] + "</code></td></tr>"; }).join("") + "</tbody></table>";
+        // Two text files: offer a line diff as well as the hash verdict.
+        var textLike = picked.every(function (f) { return f.size < 2 * 1024 * 1024 && (/^text\//.test(f.type || "") || /\.(txt|md|csv|tsv|json|log|html?|xml|ya?ml|ini|cfg|js|css|py|java|c|h|cpp|sh)$/i.test(f.name)); });
+        if (textLike && !same) {
+          try {
+            var texts = await Promise.all(picked.map(function (f) { return f.text(); }));
+            var d = textDiffB2(texts[0], texts[1]);
+            html += "<p><strong>Line diff (text):</strong> " + d.linesA + " line(s) in the first file, " + d.linesB + " in the second; " + d.onlyInA + " line(s) only in the first, " + d.onlyInB + " only in the second.</p>" +
+              (d.linesOnlyInA.length ? "<p>Only in " + TK.esc(picked[0].name) + ":</p><pre>" + TK.esc(d.linesOnlyInA.join("\n")) + "</pre>" : "") +
+              (d.linesOnlyInB.length ? "<p>Only in " + TK.esc(picked[1].name) + ":</p><pre>" + TK.esc(d.linesOnlyInB.join("\n")) + "</pre>" : "");
+          } catch (e) { /* hash verdict above still stands */ }
+        }
+        out.innerHTML = html;
       });
     } }));
-  }, null);
+  }, textDiffB2);
+  var DUPLOGIC = {
+    // Group by size first (free): only same-size files can be duplicates,
+    // so only those ever get hashed.
+    sizeGroups: function (files) {
+      var bySize = {};
+      (files || []).forEach(function (f) { (bySize[f.size] = bySize[f.size] || []).push(f); });
+      var groups = {};
+      Object.keys(bySize).forEach(function (sz) { if (bySize[sz].length > 1) groups[sz] = bySize[sz]; });
+      return groups;
+    },
+    reclaimable: function (dupGroups) {
+      return (dupGroups || []).reduce(function (a, g) { return a + g.size * (g.files.length - 1); }, 0);
+    }
+  };
   TK.register("duplicate-file-finder", function (root) {
     var wrap = TK.el("<div></div>"); root.appendChild(wrap);
     var out = TK.el('<div class="calc-result"></div>'); root.appendChild(out);
-    wrap.appendChild(TK.dropzone({ multiple: true, label: "Drop several files — duplicates are matched by content hash", onFiles: function (files) {
-      Promise.all(files.map(function (f) { return f.arrayBuffer().then(function (b) { return TK.sha256(b); }).then(function (h) { return { name: f.name, hash: h, size: f.size }; }); })).then(function (rows) {
-        var groups = {};
-        rows.forEach(function (r) { (groups[r.hash] = groups[r.hash] || []).push(r); });
-        var dups = Object.keys(groups).filter(function (h) { return groups[h].length > 1; });
-        out.innerHTML = dups.length
-          ? dups.map(function (h) { return "<p><strong>Duplicate set (" + TK.fmtBytes(groups[h][0].size) + " each):</strong> " + groups[h].map(function (r) { return TK.esc(r.name); }).join(", ") + "</p>"; }).join("")
-          : "<p>✓ No duplicates found among " + rows.length + " files.</p>";
-      });
+    wrap.appendChild(TK.dropzone({ multiple: true, label: "Drop several files — duplicates are matched by content hash", onFiles: async function (files) {
+      // Size first: files with a unique size cannot be duplicates and are
+      // never read. Candidates are hashed one at a time (not all at once),
+      // so dropping a folder of large videos no longer loads everything
+      // into memory in parallel.
+      var candidates = DUPLOGIC.sizeGroups(files.map(function (f) { return { name: f.name, size: f.size, file: f }; }));
+      var candFiles = [];
+      Object.keys(candidates).forEach(function (sz) { candidates[sz].forEach(function (c) { candFiles.push(c); }); });
+      out.innerHTML = "<p>Checking " + candFiles.length + " same-size candidate(s) of " + files.length + " file(s)…</p>";
+      var byHash = {};
+      for (var i = 0; i < candFiles.length; i++) {
+        var c = candFiles[i];
+        var h = await TK.sha256(await c.file.arrayBuffer());
+        (byHash[h] = byHash[h] || []).push(c);
+      }
+      var dups = Object.keys(byHash).filter(function (h) { return byHash[h].length > 1; })
+        .map(function (h) { return { hash: h, size: byHash[h][0].size, files: byHash[h] }; });
+      var wasted = DUPLOGIC.reclaimable(dups);
+      out.innerHTML = dups.length
+        ? "<p class='big'>" + dups.length + " duplicate set(s) wasting " + TK.fmtBytes(wasted) + ".</p>" + dups.map(function (g) { return "<p><strong>Duplicate set (" + TK.fmtBytes(g.size) + " each):</strong> " + g.files.map(function (r) { return TK.esc(r.name); }).join(", ") + "</p>"; }).join("")
+        : "<p>✓ No duplicates found among " + files.length + " files.</p>";
     } }));
-  }, null);
+  }, DUPLOGIC);
 })();

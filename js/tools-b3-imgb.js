@@ -57,12 +57,14 @@
   // Caption band maths: band grows with the font; text sits centred in it.
   function captionLayout(w, h, text, position, fontSize) {
     fontSize = fontSize || Math.max(16, Math.round(w / 18));
-    var band = Math.round(fontSize * 1.9);
+    var maxChars = Math.max(4, Math.floor(w / (fontSize * 0.52)));
+    var lines = wrapLines(text, maxChars);
+    var band = Math.round(fontSize * 1.9) + (lines.length - 1) * Math.round(fontSize * 1.25);
     var top = position !== "bottom";
     return { canvasWidth: w, canvasHeight: h + band, bandHeight: band,
       imageY: top ? band : 0, bandY: top ? 0 : h,
       textX: Math.round(w / 2), textY: (top ? 0 : h) + Math.round(band / 2),
-      fontSize: fontSize, position: top ? "top" : "bottom" };
+      fontSize: fontSize, position: top ? "top" : "bottom", lines: lines, lineHeight: Math.round(fontSize * 1.25) };
   }
 
   function wrapLines(text, maxChars) {
@@ -103,6 +105,28 @@
     return pal;
   }
   function quantizeIndex(r, g, b) { return ((r >> 5) << 5) | ((g >> 5) << 2) | (b >> 6); }
+  // Floyd-Steinberg dithering onto the 3-3-2 palette: returns palette indices
+  // for an RGBA frame, spreading quantisation error to neighbours so photos
+  // band far less than with a plain per-pixel quantise.
+  function ditherFrame(data, w, h) {
+    var err = new Float32Array(w * h * 3), idx = new Uint8Array(w * h), pal = gifPalette();
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var p = y * w + x, o = p * 4;
+      var r = data[o] + err[p * 3], g = data[o + 1] + err[p * 3 + 1], b = data[o + 2] + err[p * 3 + 2];
+      var qi = quantizeIndex(Math.max(0, Math.min(255, r)), Math.max(0, Math.min(255, g)), Math.max(0, Math.min(255, b)));
+      idx[p] = qi;
+      var er = r - pal[qi * 3], eg = g - pal[qi * 3 + 1], eb = b - pal[qi * 3 + 2];
+      function spread(dx, dy, f) { var q = (y + dy) * w + (x + dx); if (x + dx >= 0 && x + dx < w && y + dy < h) { err[q * 3] += er * f; err[q * 3 + 1] += eg * f; err[q * 3 + 2] += eb * f; } }
+      spread(1, 0, 7 / 16); spread(-1, 1, 3 / 16); spread(0, 1, 5 / 16); spread(1, 1, 1 / 16);
+    }
+    return idx;
+  }
+  // Letterbox geometry: fit a frame of (fw,fh) into (gw,gh) without stretching.
+  function letterboxRect(fw, fh, gw, gh) {
+    var sc = Math.min(gw / fw, gh / fh);
+    var dw = Math.max(1, Math.round(fw * sc)), dh = Math.max(1, Math.round(fh * sc));
+    return { x: Math.round((gw - dw) / 2), y: Math.round((gh - dh) / 2), w: dw, h: dh };
+  }
 
   function lzwEncode(indices, minCode) {
     var clear = 1 << minCode, eoi = clear + 1, dict, next, codeSize;
@@ -134,7 +158,7 @@
   }
 
   // frames: array of Uint8Array palette-index planes (w*h each).
-  function encodeGIF(width, height, frames, delayCs) {
+  function encodeGIF(width, height, frames, delayCs, loop) {
     var out = [], i, b;
     function pushStr(s) { for (var j = 0; j < s.length; j++) out.push(s.charCodeAt(j)); }
     function push16(v) { out.push(v & 255, (v >> 8) & 255); }
@@ -142,6 +166,9 @@
     out.push(0xF7, 0, 0); // global palette, 256 colours
     var pal = gifPalette();
     for (i = 0; i < pal.length; i++) out.push(pal[i]);
+    // NETSCAPE2.0 looping extension (0 = loop forever). Without this block a
+    // GIF plays exactly once in spec-honouring viewers.
+    out.push(0x21, 0xFF, 11); pushStr("NETSCAPE2.0"); out.push(3, 1); push16(loop == null ? 0 : Math.max(0, loop | 0)); out.push(0);
     var delay = Math.max(2, delayCs | 0);
     frames.forEach(function (frame) {
       out.push(0x21, 0xF9, 4, 4); push16(delay); out.push(0, 0); // GCE (disposal 1)
@@ -175,11 +202,16 @@
     return removed;
   }
   function removeWhite(img, tol) {
+    // Full removal only for near-pure white (min channel >= 245 at the
+    // default); below that a wide feather fades alpha, so light-grey subject
+    // matter (a white product's shadow side) is not eaten whole.
+    tol = tol == null ? 24 : tol;
+    var full = Math.max(245, 255 - Math.round(tol * 0.4)), feather = Math.max(20, tol * 2);
     var d = img.data, removed = 0, i;
     for (i = 0; i < d.length; i += 4) {
       var m = Math.min(d[i], d[i + 1], d[i + 2]);
-      if (m >= 255 - tol) { d[i + 3] = 0; removed++; }
-      else if (m >= 255 - tol * 1.8) d[i + 3] = Math.round(d[i + 3] * (255 - tol * 0.8 - m) / (tol * 0.8 + 1));
+      if (m >= full) { if (d[i + 3] > 0) removed++; d[i + 3] = 0; }
+      else if (m > full - feather) d[i + 3] = Math.round(d[i + 3] * (full - m) / feather);
     }
     return removed;
   }
@@ -187,27 +219,41 @@
   function extractSignature(img, threshold) {
     var d = img.data, kept = 0, i, lum;
     threshold = threshold == null ? 180 : threshold;
+    var w = img.width || 0, minX = 1e9, minY = 1e9, maxX = -1, maxY = -1;
     for (i = 0; i < d.length; i += 4) {
       lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-      if (lum < threshold) { d[i] = 20; d[i + 1] = 20; d[i + 2] = 40; d[i + 3] = Math.round(255 * (threshold - lum) / threshold); kept++; }
+      if (lum < threshold) { d[i] = 20; d[i + 1] = 20; d[i + 2] = 40; d[i + 3] = Math.round(255 * (threshold - lum) / threshold); kept++;
+        if (w) { var px = (i / 4) % w, py = Math.floor((i / 4) / w); if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py; }
+      }
       else d[i + 3] = 0;
     }
+    img._inkBBox = maxX >= 0 ? { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 } : null;
     return kept;
   }
+  extractSignature.bboxOf = function (img) { return img._inkBBox || null; };
   // Green chroma key + spill reduction (clamp green to max(r,b) nearby).
   function greenScreen(img, tol) {
+    tol = tol == null ? 30 : tol;
     var d = img.data, removed = 0, i;
     for (i = 0; i < d.length; i += 4) {
       var r = d[i], g = d[i + 1], b = d[i + 2];
       var excess = g - Math.max(r, b);
-      if (g > 60 && excess > tol) { d[i + 3] = 0; removed++; }
-      else if (g > 60 && excess > 0) d[i + 1] = Math.max(r, b); // de-spill fringe
+      if (g > 60 && excess > 0) {
+        // Partial-alpha ramp across the tolerance band (soft key edges),
+        // fully transparent only well past the threshold.
+        var a = Math.max(0, Math.min(1, 1 - (excess - tol * 0.4) / (tol + 40)));
+        if (excess > tol && a <= 0.02) { if (d[i + 3] > 0) removed++; d[i + 3] = 0; }
+        else { d[i + 3] = Math.round(d[i + 3] * a); d[i + 1] = Math.max(r, b); } // de-spill fringe
+      }
     }
     return removed;
   }
 
   var ASCII_RAMP = " .:-=+*#%@";
-  function asciiArt(px, cols) {
+  var ASCII_RAMPS = { detailed: " .:-=+*#%@", simple: " .:+#@", blocks: " ░▒▓█" };
+  function asciiArt(px, cols, opts) {
+    opts = opts || {};
+    var RAMP = ASCII_RAMPS[opts.charset] || ASCII_RAMP;
     cols = Math.max(1, cols | 0);
     var rows = Math.max(1, Math.round(cols * (px.height / px.width) * 0.5));
     var lines = [], cx, cy, sx, sy, x, y, sum, n, v;
@@ -222,7 +268,8 @@
             sum += 0.299 * px.data[p] + 0.587 * px.data[p + 1] + 0.114 * px.data[p + 2]; n++;
           }
         v = n ? sum / n / 255 : 1;
-        line += ASCII_RAMP[Math.min(ASCII_RAMP.length - 1, Math.floor((1 - v) * ASCII_RAMP.length))];
+        if (opts.invert) v = 1 - v;
+        line += RAMP[Math.min(RAMP.length - 1, Math.floor((1 - v) * RAMP.length))];
       }
       lines.push(line);
     }
@@ -311,9 +358,9 @@
           var blob = await TK.canvasToBlob(res.canvas, res.type || "image/png", res.quality);
           URL.revokeObjectURL(loaded.url);
           if (!blob) throw new Error("encode failed");
-          var name = outName(f.name, res.suffix || cfg.suffix || "-done", res.ext || "png");
+          var name = res.prefix ? (res.prefix + baseName(f.name) + "." + (res.ext || "png")) : outName(f.name, res.suffix || cfg.suffix || "-done", res.ext || "png");
           done.push({ name: name, blob: blob });
-          row.innerHTML = TK.esc(f.name) + " → <strong>" + TK.fmtBytes(blob.size) + '</strong> ';
+          row.innerHTML = TK.esc(f.name) + ": " + TK.fmtBytes(f.size) + " → <strong>" + TK.fmtBytes(blob.size) + "</strong> (" + (blob.size <= f.size ? "−" : "+") + Math.abs(Math.round((1 - blob.size / f.size) * 100)) + "%) ";
           var b = TK.el('<button type="button" class="btn ghost">Download</button>');
           (function (bl, nm, btn) { btn.addEventListener("click", function () { TK.download(bl, nm); }); })(blob, name, b);
           row.appendChild(b);
@@ -349,7 +396,7 @@
         '<label class="fld inline"><span>Max height (px, 0 = keep)</span><input type="number" class="bh" value="0" min="0"></label>' +
         fmtSelect("fmt", "jpeg") +
         '<label class="fld inline"><span>Quality %</span><input type="number" class="q" value="85" min="5" max="100"></label>' +
-        '<label class="fld inline"><span>Name prefix</span><input class="pfx" value="img-"></label>',
+        '<label class="fld inline"><span>Name tag (added after the file name)</span><input class="pfx" value="img-"></label>',
       process: function (img, wrap) {
         var fit = fitSize(img.naturalWidth, img.naturalHeight, num(wrap, ".bw", 0) || 0, num(wrap, ".bh", 0) || 0);
         var fk = val(wrap, ".fmt", "jpeg");
@@ -362,10 +409,11 @@
     batchTool(root, {
       zipName: "batch-resized.zip", suffix: "-resized",
       settings: '<label class="fld inline"><span>Width (px)</span><input type="number" class="bw" value="800" min="1"></label>' +
-        '<label class="fld inline"><span>Height (px, 0 = auto)</span><input type="number" class="bh" value="0" min="0"></label>' + fmtSelect("fmt", "png"),
+        '<label class="fld inline"><span>Height (px, 0 = auto)</span><input type="number" class="bh" value="0" min="0"></label>' +
+        '<label class="chk"><input type="checkbox" class="lock" checked> Keep aspect ratio (height auto) — untick to stretch to the exact box</label>' + fmtSelect("fmt", "png"),
       process: function (img, wrap) {
         var w = Math.max(1, num(wrap, ".bw", 800)), h = num(wrap, ".bh", 0);
-        if (!h) h = Math.round(w * img.naturalHeight / img.naturalWidth);
+        if (!h || checked(wrap, ".lock")) h = Math.round(w * img.naturalHeight / img.naturalWidth);
         var fk = val(wrap, ".fmt", "png");
         return { canvas: encodeCanvas(img, w, h, fk, "#ffffff"), type: FMT[fk].mime, ext: FMT[fk].ext, quality: 0.92 };
       }
@@ -379,7 +427,7 @@
   };
   function converterConfig(id) {
     var p = CONV_PAIRS[id];
-    return { from: p[0], to: p[1], mime: FMT[p[1]].mime, ext: FMT[p[1]].ext, needsBg: p[1] === "jpeg" };
+    return { from: p[0], to: p[1], mime: FMT[p[1]].mime, ext: FMT[p[1]].ext, needsBg: p[1] === "jpeg", lossless: p[1] === "png" };
   }
 
   TK.register("batch-image-converter", function (root) {
@@ -462,13 +510,29 @@
   }, { rotatedBounds: rotatedBounds, cropRect: cropRect });
 
   // ── 8–9) Stitching ──────────────────────────────────────────────────
+  function stitchLayoutNormalized(sizes, vertical, gap, normalize) {
+    if (!normalize || !sizes.length) return stitchLayout(sizes, vertical, gap);
+    var target = vertical ? Math.min.apply(null, sizes.map(function (q) { return q.width; })) : Math.min.apply(null, sizes.map(function (q) { return q.height; }));
+    var scaled = sizes.map(function (q) { var f = vertical ? target / q.width : target / q.height; return { width: Math.max(1, Math.round(q.width * f)), height: Math.max(1, Math.round(q.height * f)) }; });
+    var lay = stitchLayout(scaled, vertical, gap); lay.scaledSizes = scaled; return lay;
+  }
   function stitchTool(root, vertical) {
     var files = [];
-    var dz = TK.dropzone({ accept: "image/*", multiple: true, label: "Drop the images to stitch, in order", onFiles: function (fs) { files = files.concat(fs); note.textContent = files.length + " image(s) queued."; } });
+    var dz = TK.dropzone({ accept: "image/*", multiple: true, label: "Drop the images to stitch, in order", onFiles: function (fs) { files = files.concat(fs); renderQueue(); } });
     root.appendChild(dz);
     var ctl = TK.el('<div class="tool-controls"><label class="fld inline"><span>Gap (px)</span><input type="number" class="gap" value="0" min="0" max="200"></label>' +
       '<label class="fld inline"><span>Background</span><input type="color" class="bg" value="#ffffff"></label>' +
-      '<button type="button" class="btn primary go">Stitch</button><span class="note"></span><div class="tool-out"></div></div>');
+      '<label class="chk"><input type="checkbox" class="norm" checked> Match ' + (vertical ? "width" : "height") + ' (scale to smallest)</label>' +
+      '<button type="button" class="btn primary go">Stitch</button><span class="note"></span><div class="queue"></div><div class="tool-out"></div></div>');
+    function renderQueue() {
+      note.textContent = files.length + " image(s) queued.";
+      var q = ctl.querySelector(".queue"); q.innerHTML = "";
+      files.forEach(function (f, i) {
+        var row = TK.el('<p class="muted">' + (i + 1) + ". " + TK.esc(f.name) + ' <button type="button" class="btn ghost rm">Remove</button></p>');
+        row.querySelector(".rm").addEventListener("click", function () { files.splice(i, 1); renderQueue(); });
+        q.appendChild(row);
+      });
+    }
     root.appendChild(ctl);
     var note = ctl.querySelector(".note"), out = ctl.querySelector(".tool-out");
     ctl.querySelector(".go").addEventListener("click", async function () {
@@ -477,10 +541,10 @@
         var imgs = [];
         for (var i = 0; i < files.length; i++) { var ld = await TK.loadImage(files[i]); imgs.push(ld.img); }
         var sizes = imgs.map(function (im) { return { width: im.naturalWidth, height: im.naturalHeight }; });
-        var layout = stitchLayout(sizes, vertical, parseInt(ctl.querySelector(".gap").value, 10) || 0);
+        var layout = stitchLayoutNormalized(sizes, vertical, parseInt(ctl.querySelector(".gap").value, 10) || 0, ctl.querySelector(".norm").checked);
         var c = canvas(layout.width, layout.height), ctx = c.getContext("2d");
         ctx.fillStyle = ctl.querySelector(".bg").value; ctx.fillRect(0, 0, c.width, c.height);
-        imgs.forEach(function (im, idx) { ctx.drawImage(im, layout.offsets[idx].x, layout.offsets[idx].y); });
+        imgs.forEach(function (im, idx) { var sz = layout.scaledSizes ? layout.scaledSizes[idx] : sizes[idx]; ctx.drawImage(im, layout.offsets[idx].x, layout.offsets[idx].y, sz.width, sz.height); });
         out.innerHTML = "<p>Stitched size: <strong>" + c.width + "×" + c.height + "</strong></p>";
         out.appendChild(saveRow(vertical ? "stitched-vertical.png" : "stitched-side-by-side.png", c));
       } catch (e) { TK.toast(e.message); }
@@ -488,6 +552,7 @@
   }
   TK.register("stitch-screenshots-vertical", function (root) { stitchTool(root, true); }, function (sizes, gap) { return stitchLayout(sizes, true, gap); });
   TK.register("stitch-images-side-by-side", function (root) { stitchTool(root, false); }, function (sizes, gap) { return stitchLayout(sizes, false, gap); });
+  TK.tools["stitch-screenshots-vertical"].stitchLayoutNormalized = stitchLayoutNormalized;
 
   // ── 10–14) Frames & mockups ─────────────────────────────────────────
   function rr(ctx, x, y, w, h, r) {
@@ -496,17 +561,22 @@
     ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
+  var frameOpts = { url: "https://example.com", title: "Screenshot", bg: "#ffffff" };
   function frameTool(root, kind, defName) {
     var w = workspace(root, "Drop the screenshot or photo to frame");
+    if (kind === "browser") { var u = TK.el('<label class="fld inline"><span>Address bar URL</span><input class="furl" value="https://example.com"></label>'); w.controls.appendChild(u); u.querySelector("input").addEventListener("input", function () { frameOpts.url = this.value; }); }
+    if (kind === "macos" || kind === "windows") { var t = TK.el('<label class="fld inline"><span>Window title</span><input class="ftitle" value="Screenshot"></label>'); w.controls.appendChild(t); t.querySelector("input").addEventListener("input", function () { frameOpts.title = this.value; }); }
+    if (kind === "phone" || kind === "laptop") { var bgr = TK.el('<label class="fld inline"><span>Backdrop</span><input type="color" class="fbg" value="#ffffff"></label>'); w.controls.appendChild(bgr); bgr.querySelector("input").addEventListener("input", function () { frameOpts.bg = this.value; }); }
     var btn = TK.el('<button type="button" class="btn primary">Create framed image</button>');
     w.controls.appendChild(btn);
     btn.addEventListener("click", function () {
       if (!w.require()) return;
-      try { w.out.innerHTML = ""; w.out.appendChild(saveRow(defName, drawFrame(kind, w.img))); }
+      try { w.out.innerHTML = ""; w.out.appendChild(saveRow(defName, drawFrame(kind, w.img, frameOpts))); }
       catch (e) { TK.toast(e.message); }
     });
   }
-  function drawFrame(kind, img) {
+  function drawFrame(kind, img, opts) {
+    opts = opts || {};
     var iw = img.naturalWidth, ih = img.naturalHeight, c, ctx, pad, bar;
     if (kind === "browser") {
       bar = Math.max(28, Math.round(iw * 0.055)); pad = 6;
@@ -518,7 +588,7 @@
       });
       ctx.fillStyle = "#ffffff"; rr(ctx, 90, bar * 0.14, c.width - 106, bar * 0.36, 6); ctx.fill();
       ctx.fillStyle = "#5f6368"; ctx.font = Math.round(bar * 0.22) + "px system-ui, sans-serif";
-      ctx.fillText("https://example.com", 100, bar * 0.38);
+      ctx.fillText(opts.url || "https://example.com", 100, bar * 0.38);
       ctx.drawImage(img, pad, bar);
     } else if (kind === "macos") {
       bar = Math.max(26, Math.round(iw * 0.05)); pad = 4;
@@ -528,7 +598,7 @@
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(15 + i * 19, bar / 2, 6, 0, 7); ctx.fill();
       });
       ctx.fillStyle = "#3c3c3c"; ctx.font = Math.round(bar * 0.42) + "px system-ui, sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("Screenshot", c.width / 2, bar * 0.68); ctx.textAlign = "left";
+      ctx.fillText(opts.title || "Screenshot", c.width / 2, bar * 0.68); ctx.textAlign = "left";
       ctx.drawImage(img, pad, bar);
     } else if (kind === "windows") {
       bar = Math.max(26, Math.round(iw * 0.05)); pad = 4;
@@ -536,12 +606,17 @@
       ctx.fillStyle = "#f3f3f3"; ctx.fillRect(0, 0, c.width, c.height);
       ctx.strokeStyle = "#c8c8c8"; ctx.strokeRect(0.5, 0.5, c.width - 1, c.height - 1);
       ctx.fillStyle = "#202020"; ctx.font = Math.round(bar * 0.42) + "px system-ui, sans-serif";
-      ctx.fillText("Screenshot", 12, bar * 0.68);
-      ctx.font = Math.round(bar * 0.5) + "px system-ui, sans-serif"; ctx.textAlign = "right";
-      ctx.fillText("—   ▢   ✕", c.width - 10, bar * 0.68); ctx.textAlign = "left";
+      ctx.fillText(opts.title || "Screenshot", 12, bar * 0.68);
+      // Window controls drawn as paths (no font glyphs, consistent everywhere).
+      ctx.strokeStyle = "#202020"; ctx.lineWidth = 1.6;
+      var cy = bar / 2, x1 = c.width - 138, x2 = c.width - 92, x3 = c.width - 46;
+      ctx.beginPath(); ctx.moveTo(x1 - 9, cy); ctx.lineTo(x1 + 9, cy); ctx.stroke();
+      ctx.strokeRect(x2 - 8, cy - 8, 16, 16);
+      ctx.beginPath(); ctx.moveTo(x3 - 8, cy - 8); ctx.lineTo(x3 + 8, cy + 8); ctx.moveTo(x3 + 8, cy - 8); ctx.lineTo(x3 - 8, cy + 8); ctx.stroke();
       ctx.drawImage(img, pad, bar);
     } else if (kind === "phone") {
       pad = Math.max(10, Math.round(iw * 0.045));
+      // (Frame follows the screenshot; for portrait app shots this reads as a phone. Backdrop colour is applied by the caller canvas background where set.)
       var rad = pad * 3.2;
       c = canvas(iw + pad * 2, ih + pad * 2 + Math.round(pad * 0.6)); ctx = c.getContext("2d");
       ctx.fillStyle = "#111111"; rr(ctx, 0, 0, c.width, c.height, rad); ctx.fill();
@@ -582,18 +657,22 @@
     var cfg = converterConfig(id);
     TK.register(id, function (root) {
       var w = workspace(root, "Drop a " + cfg.from.toUpperCase() + " image to convert");
+      var lossless = cfg.to === "png";
       var html = "";
       if (cfg.needsBg) html += '<label class="fld inline"><span>Background colour</span><input type="color" class="bg" value="#ffffff"></label>';
-      html += '<label class="fld inline"><span>Quality %</span><input type="number" class="q" value="92" min="5" max="100"></label>' +
-        '<button type="button" class="btn primary go">Convert to ' + cfg.to.toUpperCase() + "</button>" +
-        '<p class="muted">' + TK.esc(CONV_COPY[id]) + " Your browser decodes the file natively — nothing is uploaded.</p>";
+      if (!lossless) html += '<label class="fld inline"><span>Quality %</span><input type="number" class="q" value="92" min="5" max="100"></label>';
+      if (cfg.to === "webp") html += '<label class="chk"><input type="checkbox" class="ll"> Lossless WebP (quality is ignored in this mode)</label>';
+      html += '<button type="button" class="btn primary go">Convert to ' + cfg.to.toUpperCase() + "</button>" +
+        '<p class="muted">' + TK.esc(CONV_COPY[id]) + (lossless ? " PNG is lossless, so there is no quality setting to adjust." : "") + (cfg.from === "avif" ? " Note: the first frame is used for animated AVIFs, and decoding depends on your browser's AVIF support — if the file will not open, that support is the likely cause." : "") + (cfg.from === "gif" ? " The first frame of the GIF is saved." : "") + " Your browser decodes the file natively — nothing is uploaded.</p>";
       w.controls.innerHTML = html;
       w.controls.querySelector(".go").addEventListener("click", async function () {
         if (!w.require()) return;
         var bgEl = w.controls.querySelector(".bg");
         var c = encodeCanvas(w.img, w.img.naturalWidth, w.img.naturalHeight, cfg.to === "jpeg" ? "jpeg" : "png", bgEl ? bgEl.value : "#ffffff");
         if (cfg.to === "webp") { c = w.draw(); }
-        var blob = await TK.canvasToBlob(c, cfg.mime, (parseFloat(w.controls.querySelector(".q").value) || 92) / 100);
+        var qEl = w.controls.querySelector(".q");
+        var llEl = w.controls.querySelector(".ll");
+        var blob = await TK.canvasToBlob(c, cfg.mime, llEl && llEl.checked ? 1 : qEl ? (parseFloat(qEl.value) || 92) / 100 : undefined);
         if (!blob) { TK.toast("This browser could not encode that format"); return; }
         w.out.innerHTML = "<p>Converted: <strong>" + TK.fmtBytes(blob.size) + "</strong></p>";
         var b = TK.el('<button type="button" class="btn primary">Download .' + cfg.ext + "</button>");
@@ -610,7 +689,8 @@
     root.appendChild(dz);
     var ctl = TK.el('<div class="tool-controls"><label class="fld inline"><span>Frame delay (ms)</span><input type="number" class="delay" value="300" min="20" max="5000" step="10"></label>' +
       '<label class="fld inline"><span>Width (px)</span><input type="number" class="gw" value="480" min="16" max="1024"></label>' +
-      '<button type="button" class="btn primary go">Build GIF</button><span class="note"></span><div class="tool-out"></div></div>');
+      '<label class="fld inline"><span>Loop</span><select class="loop"><option value="0">Forever</option><option value="1">Once (2 plays)</option><option value="5">5 times</option></select></label>' +
+      '<button type="button" class="btn primary go">Build GIF</button><span class="note"></span><p class="muted">Frames are letterboxed to a common size (never stretched), dithered onto the GIF palette, and transparency is flattened onto white.</p><div class="tool-out"></div></div>');
     root.appendChild(ctl);
     var note = ctl.querySelector(".note"), out = ctl.querySelector(".tool-out");
     ctl.querySelector(".go").addEventListener("click", async function () {
@@ -625,14 +705,13 @@
         for (i = 0; i < imgs.length; i++) {
           var c = canvas(gw, gh), ctx = c.getContext("2d");
           ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, gw, gh);
-          ctx.drawImage(imgs[i], 0, 0, gw, gh);
+          var lr = letterboxRect(imgs[i].naturalWidth, imgs[i].naturalHeight, gw, gh);
+          ctx.drawImage(imgs[i], lr.x, lr.y, lr.w, lr.h);
           var data = ctx.getImageData(0, 0, gw, gh).data;
-          var idx = new Uint8Array(gw * gh);
-          for (var p = 0; p < gw * gh; p++) idx[p] = quantizeIndex(data[p * 4], data[p * 4 + 1], data[p * 4 + 2]);
-          frames.push(idx);
+          frames.push(ditherFrame(data, gw, gh));
         }
         var delayCs = Math.round((parseInt(ctl.querySelector(".delay").value, 10) || 300) / 10);
-        var bytes = encodeGIF(gw, gh, frames, delayCs);
+        var bytes = encodeGIF(gw, gh, frames, delayCs, parseInt(ctl.querySelector(".loop").value, 10) || 0);
         var blob = new Blob([bytes], { type: "image/gif" });
         note.textContent = "";
         out.innerHTML = "<p>Animated GIF: <strong>" + gw + "×" + gh + ", " + frames.length + " frames, " + TK.fmtBytes(blob.size) + "</strong></p>";
@@ -641,7 +720,7 @@
         out.appendChild(b);
       } catch (e) { note.textContent = ""; TK.toast(e.message); }
     });
-  }, { encode: encodeGIF, quantize: quantizeIndex, palette: gifPalette });
+  }, { encode: encodeGIF, quantize: quantizeIndex, palette: gifPalette, ditherFrame: ditherFrame, letterboxRect: letterboxRect });
 
   // ── 26) Letter / Emoji Favicon ──────────────────────────────────────
   TK.register("letter-emoji-favicon", function (root) {
@@ -693,7 +772,8 @@
         var sizes = [16, 24, 32, 48, 64, 128, 256], entries = [];
         for (var i = 0; i < sizes.length; i++) {
           var c = canvas(sizes[i], sizes[i]);
-          c.getContext("2d").drawImage(w.img, 0, 0, sizes[i], sizes[i]);
+          var sq = cropRect(w.img.naturalWidth, w.img.naturalHeight, 1, 1);
+          c.getContext("2d").drawImage(w.img, sq.x, sq.y, sq.width, sq.height, 0, 0, sizes[i], sizes[i]);
           var blob = await TK.canvasToBlob(c, "image/png");
           entries.push({ size: sizes[i], bytes: new Uint8Array(await blob.arrayBuffer()) });
         }
@@ -713,24 +793,34 @@
       if (!w.require()) return;
       try {
         var sizes = [512, 192, 180, 167, 152, 120, 96, 72, 48, 32], files = [];
+        var sq2 = cropRect(w.img.naturalWidth, w.img.naturalHeight, 1, 1);
         for (var i = 0; i < sizes.length; i++) {
           var c = canvas(sizes[i], sizes[i]);
-          c.getContext("2d").drawImage(w.img, 0, 0, sizes[i], sizes[i]);
+          c.getContext("2d").drawImage(w.img, sq2.x, sq2.y, sq2.width, sq2.height, 0, 0, sizes[i], sizes[i]);
           files.push({ name: "icon-" + sizes[i] + "x" + sizes[i] + ".png", blob: await TK.canvasToBlob(c, "image/png") });
         }
+        // Store icon (1024) + maskable variant with 20% safe-zone padding.
+        var c1024 = canvas(1024, 1024); c1024.getContext("2d").drawImage(w.img, sq2.x, sq2.y, sq2.width, sq2.height, 0, 0, 1024, 1024);
+        files.push({ name: "icon-1024x1024-store.png", blob: await TK.canvasToBlob(c1024, "image/png") });
+        var cm = canvas(512, 512), mctx = cm.getContext("2d"); mctx.fillStyle = "#ffffff"; mctx.fillRect(0, 0, 512, 512);
+        mctx.drawImage(w.img, sq2.x, sq2.y, sq2.width, sq2.height, 52, 52, 408, 408);
+        files.push({ name: "icon-512x512-maskable.png", blob: await TK.canvasToBlob(cm, "image/png") });
         files.push({ name: "manifest-snippet.json", blob: new Blob([JSON.stringify({ icons: [
           { src: "icon-192x192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512x512.png", sizes: "512x512", type: "image/png" }] }, null, 2)], { type: "application/json" }) });
         await zipDownload(files, "app-icons.zip");
-        w.out.innerHTML = "<p>✓ app-icons.zip is downloading — 192 and 512 for your PWA manifest, plus Apple touch and common sizes.</p>";
+        w.out.innerHTML = "<p>✓ app-icons.zip is downloading — 192 and 512 for your PWA manifest, plus Apple touch sizes, a 1024 store icon and a maskable 512 with safe-zone padding. Non-square photos are centre-cropped to square first.</p>";
       } catch (e) { TK.toast(e.message); }
     });
   }, function () { return [512, 192, 180, 167, 152, 120, 96, 72, 48, 32]; });
 
   // ── 29–32) Background removal family ────────────────────────────────
-  function pixelTool(root, label, controlsHTML, applyFn, defName) {
+  function pixelTool(root, label, controlsHTML, applyFn, defName, opts) {
+    opts = opts || {};
     var w = workspace(root, label);
-    w.controls.innerHTML = controlsHTML + '<button type="button" class="btn primary go">Remove background</button>';
+    w.controls.innerHTML = controlsHTML + '<button type="button" class="btn primary go">' + (opts.button || "Remove background") + '</button>';
+    var tol = w.controls.querySelector(".tol"), tv = w.controls.querySelector(".tv");
+    if (tol && tv) tol.addEventListener("input", function () { tv.textContent = tol.value; });
     w.controls.querySelector(".go").addEventListener("click", function () {
       if (!w.require()) return;
       try {
@@ -738,42 +828,70 @@
         var imgData = ctx.getImageData(0, 0, c.width, c.height);
         var n = applyFn(imgData, w.controls);
         ctx.putImageData(imgData, 0, 0);
+        var outC = c;
+        if (opts.cropToInk && imgData._inkBBox) {
+          var bb = imgData._inkBBox, mgn = 8;
+          var x0 = Math.max(0, bb.x - mgn), y0 = Math.max(0, bb.y - mgn);
+          var cw = Math.min(c.width - x0, bb.w + mgn * 2), ch = Math.min(c.height - y0, bb.h + mgn * 2);
+          outC = canvas(cw, ch); outC.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
+        }
         w.out.innerHTML = "<p>" + n + " pixel(s) affected.</p>";
-        w.out.appendChild(saveRow(defName, c));
+        w.out.appendChild(saveRow(defName, outC));
       } catch (e) { TK.toast(e.message); }
     });
   }
   var TOL = '<label class="fld inline"><span>Tolerance <b class="tv">40</b></span><input type="range" class="tol" min="1" max="160" value="40"></label>';
   function tolVal(controls) { return parseFloat(controls.querySelector(".tol").value) || 40; }
 
+  function medianCornerColour(d, w, h) {
+    var pts = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]], patch = [];
+    pts.forEach(function (pt) {
+      for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) {
+        var x = Math.max(0, Math.min(w - 1, pt[0] + dx)), y = Math.max(0, Math.min(h - 1, pt[1] + dy)), i = (y * w + x) * 4;
+        patch.push([d[i], d[i + 1], d[i + 2]]);
+      }
+    });
+    function med(ch) { var v = patch.map(function (q) { return q[ch]; }).sort(function (a, b) { return a - b; }); return v[Math.floor(v.length / 2)]; }
+    return { r: med(0), g: med(1), b: med(2) };
+  }
   TK.register("remove-solid-background", function (root) {
-    // Target colour is sampled from the image corners at click time.
+    // Target colour = median of the four corner patches (robust to one noisy
+    // or artefacted corner pixel), with a colour-picker override.
     var w = workspace(root, "Drop an image shot on one solid background colour");
-    w.controls.innerHTML = TOL + '<button type="button" class="btn primary go">Remove background</button>';
+    w.controls.innerHTML = TOL + '<label class="fld inline"><span>Key colour (auto from corners)</span><input type="color" class="keycol" value="#ffffff"></label><label class="chk"><input type="checkbox" class="usekey"> Use this colour instead of auto-sample</label><span class="swatch" style="display:inline-block;width:22px;height:22px;border:1px solid #999;vertical-align:middle"></span><button type="button" class="btn primary go">Remove background</button>';
+    var tol = w.controls.querySelector(".tol"), tv = w.controls.querySelector(".tv");
+    if (tol && tv) tol.addEventListener("input", function () { tv.textContent = tol.value; });
     w.controls.querySelector(".go").addEventListener("click", function () {
       if (!w.require()) return;
       try {
         var c = w.draw(), ctx = c.getContext("2d");
         var imgData = ctx.getImageData(0, 0, c.width, c.height), d = imgData.data;
-        var target = { r: d[0], g: d[1], b: d[2] }; // top-left corner colour
+        var target;
+        if (w.controls.querySelector(".usekey").checked) {
+          var hex = w.controls.querySelector(".keycol").value;
+          target = { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
+        } else target = medianCornerColour(d, imgData.width, imgData.height);
+        w.controls.querySelector(".swatch").style.background = "rgb(" + target.r + "," + target.g + "," + target.b + ")";
         var n = chromaKey(imgData, target, tolVal(w.controls));
         ctx.putImageData(imgData, 0, 0);
-        w.out.innerHTML = "<p>Removed " + n + " background pixel(s). Corner colour sampled: rgb(" + target.r + ", " + target.g + ", " + target.b + ").</p>";
+        w.out.innerHTML = "<p>Removed " + n + " background pixel(s). Key colour used: rgb(" + target.r + ", " + target.g + ", " + target.b + ") — shown in the swatch next to the controls.</p>";
         w.out.appendChild(saveRow("no-background.png", c));
       } catch (e) { TK.toast(e.message); }
     });
   }, chromaKey);
+  // exposed for tests
+  TK.tools["remove-solid-background"].medianCornerColour = medianCornerColour;
 
   TK.register("remove-white-background", function (root) {
-    pixelTool(root, "Drop an image on a white background", TOL, function (imgData, controls) {
+    pixelTool(root, "Drop an image on a white background", '<label class="fld inline"><span>Tolerance <b class="tv">24</b></span><input type="range" class="tol" min="1" max="160" value="24"></label>', function (imgData, controls) {
       return removeWhite(imgData, tolVal(controls));
     }, "no-white-background.png");
   }, removeWhite);
 
   TK.register("signature-extractor", function (root) {
     pixelTool(root, "Drop a scan or photo of a signature on paper",
-      '<label class="fld inline"><span>Ink threshold <b class="tv">180</b></span><input type="range" class="tol" min="60" max="250" value="180"></label>',
-      function (imgData, controls) { return extractSignature(imgData, tolVal(controls)); }, "signature.png");
+      '<label class="fld inline"><span>Ink threshold <b class="tv">180</b></span><input type="range" class="tol" min="60" max="250" value="180"></label><p class="muted">The output is trimmed to the signature itself (with a small margin), not the whole page. Near-white subject areas elsewhere in the picture will also be removed by the background tools — check the preview.</p>',
+      function (imgData, controls) { return extractSignature(imgData, tolVal(controls)); }, "signature.png", { button: "Extract signature", cropToInk: true });
   }, extractSignature);
 
   TK.register("green-screen-remover", function (root) {
@@ -815,17 +933,18 @@
       '<label class="fld inline"><span>Band</span><select class="pos"><option value="bottom">Bottom</option><option value="top">Top</option></select></label>' +
       '<label class="fld inline"><span>Band colour</span><input type="color" class="bg" value="#111111"></label>' +
       '<label class="fld inline"><span>Text colour</span><input type="color" class="fg" value="#ffffff"></label>' +
+      '<label class="fld inline"><span>Font size (0 = auto)</span><input type="number" class="fs" value="0" min="0" max="300"></label>' +
       '<button type="button" class="btn primary go">Add caption</button>';
     w.controls.querySelector(".go").addEventListener("click", function () {
       if (!w.require()) return;
       var text = w.controls.querySelector(".txt").value;
-      var lay = captionLayout(w.img.naturalWidth, w.img.naturalHeight, text, w.controls.querySelector(".pos").value, 0);
+      var lay = captionLayout(w.img.naturalWidth, w.img.naturalHeight, text, w.controls.querySelector(".pos").value, parseFloat(w.controls.querySelector(".fs").value) || 0);
       var c = canvas(lay.canvasWidth, lay.canvasHeight), ctx = c.getContext("2d");
       ctx.fillStyle = w.controls.querySelector(".bg").value; ctx.fillRect(0, 0, c.width, c.height);
       ctx.drawImage(w.img, 0, lay.imageY);
       ctx.fillStyle = w.controls.querySelector(".fg").value;
       ctx.font = lay.fontSize + "px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(text, lay.textX, lay.textY);
+      lay.lines.forEach(function (ln, i) { ctx.fillText(ln, lay.textX, lay.textY + (i - (lay.lines.length - 1) / 2) * lay.lineHeight); });
       w.out.innerHTML = ""; w.out.appendChild(saveRow("captioned.png", c));
     });
   }, captionLayout);
@@ -837,6 +956,7 @@
       '<label class="fld inline"><span>Colour</span><input type="color" class="fg" value="#ffffff"></label>' +
       '<label class="fld inline"><span>Position</span><select class="pos"><option value="br">Bottom right</option><option value="bl">Bottom left</option><option value="tr">Top right</option><option value="tl">Top left</option><option value="c">Centre</option></select></label>' +
       '<label class="chk"><input type="checkbox" class="sh" checked> Shadow for readability</label>' +
+      '<label class="fld inline"><span>Opacity %</span><input type="number" class="op" value="100" min="5" max="100"></label>' +
       '<button type="button" class="btn primary go">Add text</button>';
     w.controls.querySelector(".go").addEventListener("click", function () {
       if (!w.require()) return;
@@ -845,11 +965,17 @@
       var text = w.controls.querySelector(".txt").value;
       var pos = w.controls.querySelector(".pos").value, pad = size * 0.7;
       ctx.font = "bold " + size + "px system-ui, sans-serif";
-      var tw = 0; try { tw = ctx.measureText(text).width; } catch (e) { tw = text.length * size * 0.6; }
+      var lines = wrapLines(text, Math.max(6, Math.floor(c.width / (size * 0.52))));
+      var tw = 0; try { tw = Math.max.apply(null, lines.map(function (ln) { return ctx.measureText(ln).width; })); } catch (e) { tw = text.length * size * 0.6; }
+      ctx.globalAlpha = (parseFloat(w.controls.querySelector(".op").value) || 100) / 100;
       var x = pos === "bl" || pos === "tl" ? pad : pos === "c" ? (c.width - tw) / 2 : c.width - tw - pad;
       var y = pos === "tl" || pos === "tr" ? pad + size : pos === "c" ? c.height / 2 : c.height - pad;
-      if (w.controls.querySelector(".sh").checked) { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillText(text, x + 2, y + 2); }
-      ctx.fillStyle = w.controls.querySelector(".fg").value; ctx.fillText(text, x, y);
+      lines.forEach(function (ln, li) {
+        var ly = y + li * size * 1.15, lx = pos === "c" ? (c.width - (function () { try { return ctx.measureText(ln).width; } catch (e) { return tw; } })()) / 2 : x;
+        if (w.controls.querySelector(".sh").checked) { ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillText(ln, lx + 2, ly + 2); }
+        ctx.fillStyle = w.controls.querySelector(".fg").value; ctx.fillText(ln, lx, ly);
+      });
+      ctx.globalAlpha = 1;
       w.out.innerHTML = ""; w.out.appendChild(saveRow("text-added.png", c));
     });
   }, null);
@@ -858,6 +984,8 @@
   TK.register("image-to-ascii-art", function (root) {
     var w = workspace(root, "Drop an image to turn into text art");
     w.controls.innerHTML = '<label class="fld inline"><span>Width (characters)</span><input type="number" class="cols" value="90" min="10" max="300"></label>' +
+      '<label class="fld inline"><span>Characters</span><select class="charset"><option value="detailed">Detailed</option><option value="simple">Simple</option><option value="blocks">Blocks</option></select></label>' +
+      '<label class="chk"><input type="checkbox" class="inv"> Invert (light on dark)</label>' +
       '<button type="button" class="btn primary go">Convert to ASCII</button><div class="ascii-wrap"></div>';
     var wrapEl = w.controls.querySelector(".ascii-wrap");
     w.controls.querySelector(".go").addEventListener("click", function () {
@@ -868,7 +996,7 @@
         var c = canvas(cols, Math.max(1, Math.round(w.img.naturalHeight * scale)));
         var ctx = c.getContext("2d"); ctx.drawImage(w.img, 0, 0, c.width, c.height);
         var data = ctx.getImageData(0, 0, c.width, c.height);
-        var art = asciiArt({ width: c.width, height: c.height, data: data.data }, cols);
+        var art = asciiArt({ width: c.width, height: c.height, data: data.data }, cols, { charset: w.controls.querySelector(".charset").value, invert: w.controls.querySelector(".inv").checked });
         wrapEl.innerHTML = '<label class="fld"><span>ASCII art</span><textarea rows="18" readonly class="ascii-out"></textarea></label>' +
           '<div class="btn-row"><button type="button" class="btn cp">Copy</button><button type="button" class="btn dl">Download .txt</button></div>';
         wrapEl.querySelector(".ascii-out").value = art;

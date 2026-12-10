@@ -293,23 +293,94 @@
     W: ["Warm", "Wild", "Wise"], X: ["Xylophone", "X-ray"],
     Y: ["Yellow", "Young", "Yummy"], Z: ["Zebra", "Zippy", "Zesty"]
   };
-  // mnemonicFor(items[, customWords]) -> {initials, sentence}
-  // customWords (optional, one per item position) replace the bank words.
+  // Curated sentences for the sequences every student actually asks
+  // for — hand-written, grammatical, and the ones teachers use.
+  var CURATED = {
+    "MVEMJSUN": "My Very Excellent Mother Just Served Us Noodles.",
+    "MVEMJSUP": "My Very Excellent Mother Just Served Us Pizza.",
+    "ROYGBIV": "Richard Of York Gave Battle In Vain.",
+    "PEMDAS": "Please Excuse My Dear Aunt Sally.",
+    "BODMAS": "Brackets Open, Divide, Multiply, Add, Subtract — in that order.",
+    "HOMES": "Huron, Ontario, Michigan, Erie, Superior — the five Great Lakes."
+  };
+  // Part-of-speech-tagged bank used to BUILD candidate sentences for
+  // arbitrary lists: pattern [possessive/determiner] [adjective…]
+  // [noun] [verb] [object-noun]… — a real sentence shape, not a string
+  // of first bank words (the old output "My Very Every My Jolly…").
+  var POS_BANK = {
+    det: { M: "My", T: "The", A: "Aunt", O: "Our" },
+    noun: { M: "Mother", G: "Grandma", A: "Aunt", U: "Uncle", K: "King", Q: "Queen", P: "Penguin", D: "Dragon", C: "Captain", T: "Teacher", B: "Brother", S: "Sister", F: "Farmer", L: "Lion", E: "Elephant", H: "Horse", R: "Rabbit", W: "Wizard" },
+    verb: { S: "Served", B: "Baked", G: "Gave", M: "Made", C: "Cooked", F: "Found", K: "Kept", T: "Taught", W: "Welcomed", L: "Loves", H: "Helped", P: "Painted", R: "Rides" },
+    adj: { V: "Very", E: "Excellent", J: "Jolly", S: "Silly", B: "Brave", C: "Clever", H: "Happy", K: "Kind", M: "Merry", N: "Nice", P: "Proud", Q: "Quiet", R: "Rapid", T: "Tiny", W: "Wise", F: "Funny", G: "Gentle", L: "Lucky" },
+    obj: { N: "Noodles", P: "Pizzas", A: "Apples", C: "Cakes", U: "Umbrellas", S: "Sandwiches", B: "Bananas", D: "Dumplings", G: "Grapes", M: "Mangoes", T: "Tarts", L: "Lemons", R: "Rolls", E: "Eggs", O: "Oranges", I: "Icepops" }
+  };
+  function buildSentence(letters) {
+    // Try to fit the letters into a sentence frame:
+    // [det] [adj*] [noun] [verb] [adj*] [obj] (letters in order).
+    var words = [], i = 0, n = letters.length;
+    function take(map) {
+      if (i < n && map[letters[i]]) { words.push(map[letters[i]]); i++; return true; }
+      return false;
+    }
+    take(POS_BANK.det);
+    var guard = 0;
+    while (i < n - 2 && guard++ < n) { if (!take(POS_BANK.adj)) break; }
+    if (!take(POS_BANK.noun)) return null;
+    if (!take(POS_BANK.verb)) return null;
+    guard = 0;
+    while (i < n - 1 && guard++ < n) { if (!take(POS_BANK.adj)) break; }
+    if (!take(POS_BANK.obj)) return null;
+    if (i !== n) return null;
+    return words.join(" ") + ".";
+  }
+  function buildNounPhrase(letters) {
+    // Frame B: [det] [adjective…] [noun] using every letter, e.g.
+    // M V E M -> "My Very Excellent Mother."
+    var words = [], i = 0, n = letters.length;
+    function take(map) {
+      if (i < n && map[letters[i]]) { words.push(map[letters[i]]); i++; return true; }
+      return false;
+    }
+    take(POS_BANK.det);
+    var guard = 0;
+    while (i < n - 1 && guard++ < n) { if (!take(POS_BANK.adj)) break; }
+    if (!take(POS_BANK.noun)) return null;
+    if (i !== n) return null;
+    return words.join(" ") + ".";
+  }
+  // mnemonicFor(items[, customWords]) -> {initials, sentence, candidates}
+  // customWords (optional, one per item position) replace everything.
   function mnemonicFor(items, customWords) {
     var list = toLines(items), custom = Array.isArray(customWords) ? customWords : toLines(customWords || []);
-    var initials = "", words = [];
-    list.forEach(function (item, i) {
+    var initials = "", letters = [];
+    list.forEach(function (item) {
       var m = item.match(/[A-Za-z]/);
       if (!m) return;
-      var letter = m[0].toUpperCase();
-      initials += letter;
-      var own = custom[i] && String(custom[i]).trim();
-      words.push(own || (WORD_BANK[letter] ? WORD_BANK[letter][0] : letter));
+      letters.push(m[0].toUpperCase());
+      initials += m[0].toUpperCase();
     });
-    var sentence = words.join(" ");
-    if (sentence) sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1) + ".";
-    var out = { initials: initials, sentence: sentence };
-    Object.defineProperty(out, "words", { value: words });
+    var hasCustom = custom.some(function (s) { return String(s || "").trim(); });
+    var candidates = [];
+    if (hasCustom) {
+      var words = letters.map(function (L, i) {
+        var own = custom[i] && String(custom[i]).trim();
+        return own || (WORD_BANK[L] ? WORD_BANK[L][0] : L);
+      });
+      candidates.push(words.join(" ") + ".");
+    } else {
+      var key = letters.join("");
+      if (CURATED[key]) candidates.push(CURATED[key]);
+      var built = buildSentence(letters) || buildNounPhrase(letters);
+      if (built && candidates.indexOf(built) === -1) candidates.push(built);
+      // Last resort: bank words, but reordered adjective-first patterns
+      // were tried above; keep the plain bank sentence as a fallback.
+      var plain = letters.map(function (L) { return WORD_BANK[L] ? WORD_BANK[L][0] : L; }).join(" ") + ".";
+      if (candidates.indexOf(plain) === -1) candidates.push(plain);
+    }
+    var sentence = candidates.length ? candidates[0] : "";
+    if (sentence) sentence = sentence.charAt(0).toUpperCase() + sentence.slice(1);
+    var out = { initials: initials, sentence: sentence, candidates: candidates };
+    Object.defineProperty(out, "words", { value: sentence.replace(/\.$/, "").split(" ").filter(Boolean) });
     return out;
   }
   mnemonicFor.mnemonicFor = mnemonicFor;
@@ -338,7 +409,8 @@
       if (!r.initials) { msg.textContent = "⚠ None of those lines start with a letter — add items that begin with A–Z."; out.hidden = true; return; }
       msg.textContent = "";
       wrap.querySelector(".ini").textContent = r.initials;
-      wrap.querySelector(".sent").value = r.sentence;
+      wrap.querySelector(".sent").value = r.sentence +
+        (r.candidates && r.candidates.length > 1 ? "\n\nOther options — copy the one you like best:\n" + r.candidates.slice(1).map(function (c) { return "• " + c; }).join("\n") : "");
       out.hidden = false;
     });
     wrap.querySelector(".go").click();
@@ -448,7 +520,17 @@
       Object.defineProperties(out, { cycles: { value: false }, note: { value: "Add at least one station (a stop in your familiar place)." } });
       return out;
     }
-    it.forEach(function (item, i) { out.push({ station: st[i % st.length], item: item }); });
+    var ACTIONS = ["swollen to the size of a car and bouncing", "melting into a puddle that spells its own name",
+      "wearing a tiny crown and giving a speech", "bursting into a shower of glitter",
+      "growing legs and dancing in circles", "on fire with friendly blue flames that do not burn"];
+    it.forEach(function (item, i) {
+      var station = st[i % st.length];
+      out.push({
+        station: station, item: item,
+        image: "Picture the " + item + " at the " + station + ", " + ACTIONS[i % ACTIONS.length] +
+          " — make it huge, loud and impossible to ignore, and let it touch or block the " + station + " so the two are stuck together in your mind."
+      });
+    });
     var cycles = it.length > st.length;
     Object.defineProperties(out, {
       cycles: { value: cycles },
@@ -480,8 +562,7 @@
       var html = "<p><strong>Your journey through " + TK.esc(place) + ":</strong> walk it in your mind, stop by stop, and build each picture below.</p><ol>" +
         pairs.map(function (p) {
           return "<li><strong>" + TK.esc(p.station) + "</strong> — " + TK.esc(p.item) +
-            '<br><span class="muted">Picture this: the ' + TK.esc(p.item) + " at the " + TK.esc(p.station) +
-            ", blown up huge, moving, and doing something silly — the stranger the scene, the better you will remember it.</span></li>";
+            '<br><span class="muted">' + TK.esc(p.image || "") + "</span></li>";
         }).join("") + "</ol>";
       if (pairs.cycles) html += '<p class="err">⚠ ' + TK.esc(pairs.note) + "</p>";
       html += '<p class="note">Tip: walk the same route, in the same order, every time you revise. To recall the list later, simply take the walk again in your head.</p>';

@@ -3,7 +3,17 @@
   "use strict";
   var F = {
     formatJson: function (t, indent) {
-      return JSON.stringify(JSON.parse(t), null, indent);
+      try { return JSON.stringify(JSON.parse(t), null, indent); }
+      catch (e) {
+        var m = /position (\d+)/i.exec(e.message || "");
+        if (m) {
+          var pos = Number(m[1]), upto = String(t).slice(0, pos);
+          var line = upto.split("\n").length, col = pos - upto.lastIndexOf("\n");
+          var lines = String(t).split("\n");
+          throw new Error(e.message + " (line " + line + ", column " + col + ") — near: " + (lines[line - 1] || "").slice(Math.max(0, col - 22), col + 22));
+        }
+        throw e;
+      }
     },
     minifyJson: function (t) { return JSON.stringify(JSON.parse(t)); },
     b64encode: function (t) {
@@ -51,9 +61,26 @@
       return d;
     },
     baseConvert: function (v, from, to) {
-      var n = parseInt(String(v).trim(), from);
-      if (isNaN(n)) throw new Error("Not a valid base-" + from + " number.");
-      return n.toString(to).toUpperCase();
+      from = Number(from); to = Number(to);
+      if (!(from >= 2 && from <= 36) || !(to >= 2 && to <= 36)) throw new Error("Bases must be between 2 and 36.");
+      var s = String(v).trim();
+      if (!s) throw new Error("Enter a number to convert.");
+      if (/[.eE]/.test(s.replace(/^-/, "")) && /\./.test(s)) throw new Error("Fractions are not supported by this converter — convert the whole-number part only, or use a decimal/binary converter that shows fraction steps. Refusing to drop the fraction silently.");
+      if (s.indexOf(".") >= 0) throw new Error("Fractions are not supported by this converter — refusing to drop the fraction silently.");
+      var neg = false;
+      if (s[0] === "-" || s[0] === "+") { neg = s[0] === "-"; s = s.slice(1); }
+      if (!s) throw new Error("Not a valid base-" + from + " number.");
+      var digits = "0123456789abcdefghijklmnopqrstuvwxyz";
+      var n = 0n, B = BigInt(from);
+      for (var i = 0; i < s.length; i++) {
+        var dv = digits.indexOf(s[i].toLowerCase());
+        if (dv < 0 || dv >= from) throw new Error("Invalid digit '" + s[i] + "' for base " + from + " — digits must be below the base.");
+        n = n * B + BigInt(dv);
+      }
+      if (n === 0n) return "0";
+      var out = "", TB = BigInt(to);
+      while (n > 0n) { out = digits[Number(n % TB)].toUpperCase() + out; n = n / TB; }
+      return (neg ? "-" : "") + out;
     },
     htmlEscape: function (t) {
       return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -71,18 +98,21 @@
       function cell(v) {
         if (v == null) return "";
         var s = typeof v === "object" ? JSON.stringify(v) : String(v);
-        return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       }
-      return keys.join(",") + "\n" + data.map(function (row) { return keys.map(function (k) { return cell(row[k]); }).join(","); }).join("\n");
+      return keys.map(cell).join(",") + "\n" + data.map(function (row) { return keys.map(function (k) { return cell(row[k]); }).join(","); }).join("\n");
     },
     parseCsv: function (t) {
+      var src = String(t == null ? "" : t);
+      if (src.charCodeAt(0) === 0xFEFF) src = src.slice(1);
+      t = src;
       var rows = [], row = [], cur = "", inQ = false;
       for (var i = 0; i < t.length; i++) {
         var c = t[i];
         if (inQ) {
           if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
           else cur += c;
-        } else if (c === '"') inQ = true;
+        } else if (c === '"' && cur === "") inQ = true;
         else if (c === ",") { row.push(cur); cur = ""; }
         else if (c === "\n" || c === "\r") {
           if (c === "\r" && t[i + 1] === "\n") i++;
@@ -98,13 +128,22 @@
     csvToJson: function (t) {
       var rows = F.parseCsv(t);
       if (rows.length < 2) throw new Error("CSV needs a header row plus at least one data row.");
-      var head = rows[0];
+      // Duplicate headers get a suffix instead of silently overwriting.
+      var seenH = Object.create(null);
+      var head = rows[0].map(function (h) {
+        if (seenH[h]) { seenH[h]++; return h + "_" + seenH[h]; }
+        seenH[h] = 1; return h;
+      });
       var out = rows.slice(1).map(function (r) {
         var o = {};
         head.forEach(function (h, i) {
           var v = r[i] == null ? "" : r[i];
-          o[h] = v !== "" && !isNaN(Number(v)) ? Number(v) : v;
+          // Round-trip rule: convert only when the number reads back as the
+          // exact same string, so "007", "1e5" and " 31" stay strings.
+          o[h] = v !== "" && String(Number(v)) === v ? Number(v) : v;
         });
+        // Extra cells beyond the header are kept, not dropped.
+        for (var i = head.length; i < r.length; i++) o["_extra_" + (i - head.length + 1)] = r[i];
         return o;
       });
       return JSON.stringify(out, null, 2);
@@ -112,12 +151,15 @@
     csvToHtml: function (t) {
       var rows = F.parseCsv(t);
       if (!rows.length) throw new Error("No CSV rows found.");
-      var html = "<table>\n";
-      rows.forEach(function (r, i) {
-        var tag = i === 0 ? "th" : "td";
-        html += "  <tr>" + r.map(function (c) { return "<" + tag + ">" + F.htmlEscape(c) + "</" + tag + ">"; }).join("") + "</tr>\n";
-      });
-      return html + "</table>";
+      var width = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+      function rowHtml(r, tag) {
+        var cells = r.slice();
+        while (cells.length < width) cells.push("");
+        return "  <tr>" + cells.map(function (c) { return "<" + tag + ">" + F.htmlEscape(c) + "</" + tag + ">"; }).join("") + "</tr>\n";
+      }
+      var html = "<table>\n<thead>\n" + rowHtml(rows[0], "th") + "</thead>\n<tbody>\n";
+      rows.slice(1).forEach(function (r) { html += rowHtml(r, "td"); });
+      return html + "</tbody>\n</table>";
     }
   };
 
@@ -215,12 +257,21 @@
         var re = new RegExp(wrap.querySelector(".pat").value, wrap.querySelector(".flags").value || "");
         var text = wrap.querySelector(".txt").value;
         var matches = [], m, guard = 0;
-        if (re.global) { while ((m = re.exec(text)) && guard++ < 1000) { matches.push(m[0]); if (m[0] === "") re.lastIndex++; } }
-        else { m = text.match(re); if (m) matches.push(m[0]); }
+        if (re.global) { while ((m = re.exec(text)) && guard++ < 1000) { matches.push(m.length > 1 ? m[0] + "  [groups: " + m.slice(1).map(function (g) { return g === undefined ? "(none)" : g; }).join(" | ") + "]" : m[0]); if (m[0] === "") re.lastIndex++; } }
+        else { m = text.match(re); if (m) matches.push(m.length > 1 ? m[0] + "  [groups: " + m.slice(1).map(function (g) { return g === undefined ? "(none)" : g; }).join(" | ") + "]" : m[0]); }
         mOut.value = matches.join("\n");
         note.textContent = matches.length + " match" + (matches.length === 1 ? "" : "es") + " found.";
+        // Highlight by walking match indices on the RAW text and escaping
+        // segment-by-segment — never run the pattern over escaped HTML.
         var rx = new RegExp(re.source, re.flags.indexOf("g") >= 0 ? re.flags : re.flags + "g");
-        hl.innerHTML = TK.esc(text).replace(rx, function (mm) { return "<mark>" + TK.esc(mm) + "</mark>"; }).replace(/\n/g, "<br>");
+        var html = "", last = 0, mm2, g2 = 0;
+        while ((mm2 = rx.exec(text)) && g2++ < 1000) {
+          html += TK.esc(text.slice(last, mm2.index)) + "<mark>" + TK.esc(mm2[0]) + "</mark>";
+          last = mm2.index + mm2[0].length;
+          if (mm2[0] === "") rx.lastIndex++;
+        }
+        html += TK.esc(text.slice(last));
+        hl.innerHTML = html.replace(/\n/g, "<br>");
       } catch (e) { note.textContent = "⚠ " + e.message; mOut.value = ""; hl.innerHTML = ""; }
     });
   }, null);

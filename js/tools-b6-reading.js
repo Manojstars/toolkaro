@@ -113,13 +113,18 @@
     if (/e$/.test(w) && groups > 1) groups -= 1; // silent trailing e
     return Math.max(1, groups);
   }
-  function difficultyLabel(re) {
-    if (re >= 90) return "Very easy — about age 11";
-    if (re >= 80) return "Easy — about age 12";
-    if (re >= 70) return "Fairly easy — about age 13";
-    if (re >= 60) return "Standard — about age 14–15";
-    if (re >= 50) return "Fairly difficult — about age 16–18";
-    if (re >= 30) return "Difficult — college level";
+  // The label is derived from the CLAMPED grade (audit fix): a raw
+  // grade of -1.4 is a pre-school reader (~age 5), not "about age 11".
+  // US grade g corresponds roughly to age g + 5.
+  function difficultyLabel(re, grade) {
+    var g = Math.max(0, grade || 0);
+    if (g <= 0.5) return "Very easy — about age 5–6";
+    if (g <= 2) return "Very easy — about age " + Math.round(g + 5);
+    if (g <= 4) return "Easy — about age " + Math.round(g + 5);
+    if (g <= 6) return "Fairly easy — about age " + Math.round(g + 5);
+    if (g <= 9) return "Standard — about age " + Math.round(g + 5);
+    if (g <= 12) return "Fairly difficult — about age " + Math.round(g + 5);
+    if (g <= 16) return "Difficult — college level";
     return "Very difficult — university graduate level";
   }
   // difficulty(text) -> {words, sentences, syllables, readingEase, grade, label}
@@ -131,14 +136,19 @@
     var syllables = 0;
     rawWords.forEach(function (w) { syllables += countSyllables(w); });
     var sentences = countSentences(text);
-    if (words === 0) return { words: 0, sentences: 0, syllables: 0, readingEase: 0, grade: 0, label: difficultyLabel(0) };
+    if (words === 0) return { words: 0, sentences: 0, syllables: 0, readingEase: 0, grade: 0, readingEaseDisplay: 0, gradeDisplay: 0, label: difficultyLabel(0, 0) };
     if (sentences === 0) sentences = 1; // one unterminated chunk still reads as a sentence
     var re = 206.835 - 1.015 * (words / sentences) - 84.6 * (syllables / words);
     var fk = 0.39 * (words / sentences) + 11.8 * (syllables / words) - 15.59;
+    // Raw formula values are kept for transparency, but everything a
+    // student is SHOWN is clamped: Reading Ease to 0–100, grade at 0.
+    var reClamped = Math.min(100, Math.max(0, re));
+    var fkClamped = Math.max(0, fk);
     return {
       words: words, sentences: sentences, syllables: syllables,
       readingEase: parseFloat(re.toFixed(1)), grade: parseFloat(fk.toFixed(1)),
-      label: difficultyLabel(re)
+      readingEaseDisplay: parseFloat(reClamped.toFixed(1)), gradeDisplay: parseFloat(fkClamped.toFixed(1)),
+      label: difficultyLabel(reClamped, fkClamped)
     };
   }
 
@@ -154,7 +164,7 @@
     txt.value = "Reading opens doors that stay closed to those who never try. A short passage read each morning can teach a new word, a fresh idea, or a better way to solve an old problem. The habit costs little, yet it pays back for a lifetime.";
     function update() {
       var d = difficulty(txt.value);
-      result.innerHTML = statGrid([["Words", d.words], ["Sentences", d.sentences], ["Syllables", d.syllables], ["Reading Ease", d.readingEase], ["Grade level", d.grade]]);
+      result.innerHTML = statGrid([["Words", d.words], ["Sentences", d.sentences], ["Syllables", d.syllables], ["Reading Ease", d.readingEaseDisplay], ["Grade level", d.gradeDisplay]]);
       verdict.textContent = d.words ? "Plain verdict: " + d.label + ". Higher Reading Ease (out of 100) means easier text; the grade is the US school grade that usually handles it." : "Paste some text to see its scores.";
     }
     txt.addEventListener("input", update); update();

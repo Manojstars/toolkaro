@@ -108,6 +108,43 @@
     return total;
   }
 
+  /* ---------- charge suffix splitter (audit D5/D6) ----------
+     Accepts a trailing ion charge written as +, -, 2+, 3-, ^2-, ^3+ etc.
+     (e.g. "NH4+", "SO4^2-", "Fe3+") and returns the neutral formula plus
+     the signed charge, so the atom counter and oxidation tool can handle
+     ions instead of rejecting the charge characters. */
+  function splitCharge(formula) {
+    if (typeof formula !== "string") throw new Error("Enter a chemical formula, like H2O or Ca(OH)2.");
+    var s = formula.trim().replace(/−/g, "-");
+    function valid(charge) {
+      if (Math.abs(charge) < 1 || Math.abs(charge) > 8) throw new Error("That charge looks wrong — ion charges here run from 1 to 8, written like +, 2- or ^3+.");
+      return charge;
+    }
+    // Unambiguous form: digits after a caret are the charge (SO4^2-, Fe^3+).
+    var mc = s.match(/^(.+)\^(\d*)([+-])$/);
+    if (mc) return { formula: mc[1], charge: valid((mc[3] === "+" ? 1 : -1) * (mc[2] ? parseInt(mc[2], 10) : 1)), hasCharge: true };
+    var ms = s.match(/^(.+)([+-])$/);
+    if (!ms) return { formula: s, charge: 0, hasCharge: false };
+    var sign = ms[2] === "+" ? 1 : -1, rest = ms[1];
+    var md = rest.match(/^(.*?)(\d+)$/);
+    // Plain forms are ambiguous: in NH4+ the 4 is a subscript (charge +1),
+    // in Fe3+ the 3 is the charge. Rule: digits are the charge when what
+    // precedes them is a single element symbol (Fe3+, Cu2+, Al3+);
+    // otherwise the digits stay in the formula and the charge is ±1 —
+    // unless that formula cannot parse at all (CO32-), in which case the
+    // digits are tried as the charge after all.
+    function parses(f) { try { parseFormula(f); return true; } catch (e) { return false; } }
+    if (md && (md[1] in MASS) && parses(md[1])) {
+      return { formula: md[1], charge: valid(sign * parseInt(md[2], 10)), hasCharge: true };
+    }
+    if (parses(rest) || !md) return { formula: rest, charge: sign, hasCharge: true };
+    return { formula: md[1], charge: valid(sign * parseInt(md[2], 10)), hasCharge: true };
+  }
+  function chargeText(charge) {
+    if (charge === 0) return "0 (neutral)";
+    return (charge > 0 ? "+" : "−") + (Math.abs(charge) === 1 ? "" : Math.abs(charge));
+  }
+
   var C = {
     /* 1 — Mole Calculator (object) */
     mole: {
@@ -311,9 +348,10 @@
       return { formula: formula, moles: moles, ratios: ratios, steps: steps };
     },
 
-    /* 9 — Atom and Electron Counter */
+    /* 9 — Atom and Electron Counter (neutral species and ions) */
     count: function (formula) {
-      var parsed = parseFormula(formula);
+      var split = splitCharge(formula);
+      var parsed = parseFormula(split.formula);
       var totalAtoms = 0, totalProtons = 0, steps = [];
       parsed.order.forEach(function (el) {
         totalAtoms += parsed.counts[el];
@@ -321,8 +359,15 @@
         steps.push(el + ": " + parsed.counts[el] + " atom(s), atomic number " + Z[el] + ", so " + parsed.counts[el] + " × " + Z[el] + " = " + (parsed.counts[el] * Z[el]) + " protons.");
       });
       steps.push("Total atoms = " + totalAtoms + ". Total protons = " + totalProtons + ".");
-      steps.push("The species is neutral, so total electrons = total protons = " + totalProtons + ".");
-      return { counts: parsed.counts, totalAtoms: totalAtoms, totalProtons: totalProtons, totalElectrons: totalProtons, steps: steps };
+      var electrons = totalProtons - split.charge;
+      if (split.charge === 0) {
+        steps.push("The species is neutral, so total electrons = total protons = " + totalProtons + ".");
+      } else if (split.charge < 0) {
+        steps.push("The species carries a " + chargeText(split.charge) + " charge, which means " + Math.abs(split.charge) + " extra electron(s): electrons = protons − (charge) = " + totalProtons + " − (" + split.charge + ") = " + electrons + ".");
+      } else {
+        steps.push("The species carries a " + chargeText(split.charge) + " charge, which means " + split.charge + " electron(s) have been removed: electrons = protons − charge = " + totalProtons + " − " + split.charge + " = " + electrons + ".");
+      }
+      return { counts: parsed.counts, totalAtoms: totalAtoms, totalProtons: totalProtons, totalElectrons: electrons, charge: split.charge, steps: steps };
     },
 
     /* 10 — Oxidation Number Calculator */
@@ -330,11 +375,18 @@
       var ASSUMED = { H: 1, O: -2, F: -1, Li: 1, Na: 1, K: 1, Rb: 1, Cs: 1, Be: 2, Mg: 2, Ca: 2, Sr: 2, Ba: 2, Al: 3, Zn: 2, Ag: 1, Cl: -1, Br: -1, I: -1 };
       var GROUP12 = ["Li", "Na", "K", "Rb", "Cs", "Be", "Mg", "Ca", "Sr", "Ba"];
       var HALOGENS = ["F", "Cl", "Br", "I"];
-      var parsed = parseFormula(formula, Object.keys(ASSUMED));
+      // Audit D5: a charge written on the formula itself (NH4+, SO4^2-)
+      // is honoured; the separate charge field is the fallback.
+      var split = splitCharge(formula);
+      var parsed = parseFormula(split.formula, Object.keys(ASSUMED));
       var target = String(element == null ? "" : element).trim();
       if (target.length) target = target.charAt(0).toUpperCase() + target.slice(1).toLowerCase();
       if (!(target in parsed.counts)) throw new Error("'" + target + "' does not appear in that formula — check the element symbol.");
-      var chg = (charge === null || charge === undefined || charge === "") ? 0 : num(charge, "charge");
+      var chgParam = (charge === null || charge === undefined || charge === "") ? 0 : num(charge, "charge");
+      if (split.hasCharge && chgParam !== 0 && chgParam !== split.charge) {
+        throw new Error("The formula says the charge is " + chargeText(split.charge) + " but the charge box says " + chargeText(chgParam) + " — make them agree (or set the box to 0 and let the formula speak).");
+      }
+      var chg = split.hasCharge ? split.charge : chgParam;
       var others = parsed.order.filter(function (el) { return el !== target; });
       var steps = ["Rule: the oxidation numbers in a species add up to its overall charge (" + fmt(chg) + " here)."];
       // Exceptions first.
@@ -581,7 +633,7 @@
   TK.register("atom-and-electron-counter", function (root) {
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Chemical formula</span><input type="text" class="f-formula" value="H2O"></label>' +
-      '<p class="note">Protons and electrons are counted for the neutral species, so total electrons = total protons.</p>' +
+      '<p class="note">Neutral species and ions both work — write an ion with its charge at the end, like Fe3+, NH4+ or SO4^2-. For a neutral species total electrons = total protons; an ion gains or loses electrons by its charge.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");
@@ -600,7 +652,7 @@
     var wrap = TK.el('<div>' +
       '<label class="fld"><span>Chemical formula</span><input type="text" class="f-formula" value="H2SO4"></label>' +
       '<label class="fld"><span>Element to find</span><input type="text" class="f-element" value="S"></label>' +
-      '<label class="fld"><span>Overall charge (0 for a neutral compound)</span><input type="number" class="f-charge" value="0" step="any"></label>' +
+      '<label class="fld"><span>Overall charge (0 for a neutral compound — or just write the charge on the formula, like SO4^2-)</span><input type="number" class="f-charge" value="0" step="any"></label>' +
       '<p class="note">School rules: H +1, O −2, F −1, group 1 metals +1, group 2 metals +2, Al +3, Zn +2, Ag +1, Cl/Br/I −1 — with the metal-hydride, fluorine and peroxide exceptions applied. Peroxides/superoxides and other exceptions beyond the ones listed are out of scope.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);

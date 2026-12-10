@@ -68,13 +68,28 @@
     engineering: "Eng", technology: "Technol", studies: "Stud",
     history: "Hist", economics: "Econ", management: "Manag"
   };
+  // Verified NLM (Medline) abbreviations for well-known journals. Any
+  // title NOT in this table is printed IN FULL — Vancouver/NLM style
+  // forbids inventing an abbreviation (the old vowel-drop/word-map
+  // heuristic fabricated "J Machine Learn", which is not a real
+  // abbreviation for Journal of Machine Learning; the NLM form is
+  // "J Mach Learn", listed here).
+  var JNLM = {
+    "journal of machine learning": "J Mach Learn",
+    "journal of machine learning research": "J Mach Learn Res",
+    "new england journal of medicine": "N Engl J Med",
+    "british medical journal": "BMJ",
+    "journal of the american medical association": "JAMA",
+    "the lancet": "Lancet",
+    "nature": "Nature",
+    "science": "Science",
+    "indian journal of medical research": "Indian J Med Res",
+    "journal of learning science": ""
+  };
   function abbrevJournal(name) {
-    return str(name).split(/\s+/).filter(function (w) {
-      return !/^(of|the|and|in|on|for)$/i.test(w);
-    }).map(function (w) {
-      var k = w.toLowerCase().replace(/[^a-z]/g, "");
-      return JABBR[k] || w;
-    }).join(" ");
+    var key = str(name).toLowerCase().replace(/\s+/g, " ").trim();
+    if (Object.prototype.hasOwnProperty.call(JNLM, key) && JNLM[key]) return JNLM[key];
+    return str(name);
   }
   function doiUrl(doi) {
     var d = str(doi);
@@ -100,6 +115,8 @@
     if (!str(ref.title)) throw new Error("Add the title of the work you are citing.");
     if (!str(ref.year)) throw new Error("Add the year it was published — for example: 2023.");
   }
+  function placeOf(ref) { return str(ref.place || ref.city); }
+  function siteOf(ref) { return str(ref.siteName || ref.site || ref.websiteName || ref.website); }
   function ordinalEd(ed) {
     var e = str(ed);
     if (/^\d+$/.test(e)) {
@@ -142,8 +159,8 @@
     if (type === "journal") {
       out = authors + " (" + ref.year + "). " + sentenceCase(ref.title) + ".";
       if (ref.journal) {
-        out += " " + titleCase(ref.journal);
-        if (ref.volume) out += ", " + ref.volume + (ref.issue ? "(" + ref.issue + ")" : "");
+        out += " *" + titleCase(ref.journal) + "*";
+        if (ref.volume) out += ", *" + ref.volume + "*" + (ref.issue ? "(" + ref.issue + ")" : "");
         if (ref.pages) out += ", " + enDash(ref.pages);
         out += ".";
       }
@@ -232,7 +249,7 @@
     }
     if (type === "book") {
       var b = authorStr + ". " + ref.year + ". *" + titleCase(ref.title) + "*.";
-      if (ref.publisher) b += " " + (ref.place ? ref.place + ": " : "") + ref.publisher + ".";
+      if (ref.publisher) b += " " + (placeOf(ref) ? placeOf(ref) + ": " : "") + ref.publisher + ".";
       return b;
     }
     var c = authorStr + ". " + ref.year + '. "' + titleCase(ref.title) + '." In *' +
@@ -240,7 +257,7 @@
     if (ref.editors && ref.editors.length) c += ", edited by " + ref.editors.map(fullName).join(", ");
     if (ref.pages) c += ", " + enDash(ref.pages);
     c += ".";
-    if (ref.publisher) c += " " + (ref.place ? ref.place + ": " : "") + ref.publisher + ".";
+    if (ref.publisher) c += " " + (placeOf(ref) ? placeOf(ref) + ": " : "") + ref.publisher + ".";
     return c;
   }
 
@@ -343,13 +360,13 @@
     }
     if (type === "book") {
       var b = "[1] " + authorStr + ", *" + titleCase(ref.title) + "*.";
-      if (ref.publisher) b += " " + (ref.place ? ref.place + ": " : "") + ref.publisher + ", ";
+      if (ref.publisher) b += " " + (placeOf(ref) ? placeOf(ref) + ": " : "") + ref.publisher + ", ";
       b += ref.year + ".";
       return b;
     }
     var c = "[1] " + authorStr + ', "' + sentenceCase(ref.title) + '," in *' +
       titleCase(ref.bookTitle || "") + "*";
-    if (ref.publisher) c += ". " + (ref.place ? ref.place + ": " : "") + ref.publisher;
+    if (ref.publisher) c += ". " + (placeOf(ref) ? placeOf(ref) + ": " : "") + ref.publisher;
     c += ", " + ref.year;
     if (ref.pages) c += ", pp. " + enDash(ref.pages);
     c += ".";
@@ -359,7 +376,9 @@
   function bibKey(ref) {
     var last = (ref.authors && ref.authors[0] ? ref.authors[0].last : "ref")
       .toLowerCase().replace(/[^a-z]/g, "");
-    var word = str(ref.title).split(/\s+/)[0].toLowerCase().replace(/[^a-z]/g, "");
+    var words = str(ref.title).toLowerCase().replace(/[^a-z\s]/g, "").split(/\s+/).filter(Boolean)
+      .filter(function (w) { return ["a", "an", "the"].indexOf(w) === -1; });
+    var word = words.length ? words[0] : "";
     return last + str(ref.year) + word;
   }
   function bibAuthors(authors) {
@@ -434,7 +453,7 @@
     if (st === "mla") {
       authorStr = authors.length ? joinAnd(invertedFirst(authors)) + ". " : "";
       var m = authorStr + '"' + titleCase(ref.title) + '."';
-      if (ref.siteName) m += " " + titleCase(ref.siteName);
+      if (siteOf(ref)) m += " " + titleCase(siteOf(ref));
       if (ref.year) m += ", " + ref.year;
       if (ref.url) m += ", " + ref.url;
       m += ".";
@@ -444,7 +463,7 @@
     if (st === "chicago") {
       authorStr = authors.length ? joinAnd(invertedFirst(authors)) + ". " : "";
       var ch = authorStr + '"' + titleCase(ref.title) + '."';
-      if (ref.siteName) ch += " " + titleCase(ref.siteName);
+      if (siteOf(ref)) ch += " " + titleCase(siteOf(ref));
       if (ref.year) ch += ", " + ref.year;
       if (ref.url) ch += ". " + ref.url;
       ch += ".";
@@ -453,7 +472,7 @@
     if (st === "harvard") {
       authorStr = authors.length ? harvardAuthors(authors) + " " : "";
       var h = authorStr + "(" + (str(ref.year) || "n.d.") + ") '" + sentenceCase(ref.title) + "'.";
-      if (ref.siteName) h += " " + titleCase(ref.siteName) + ".";
+      if (siteOf(ref)) h += " " + titleCase(siteOf(ref)) + ".";
       if (ref.url) h += " Available at: " + ref.url;
       if (ref.accessDate) h += " (Accessed: " + ref.accessDate + ")";
       if (ref.url) h += ".";
@@ -464,7 +483,7 @@
         return a.first ? a.last + " " + initialsBare(a.first) : a.last;
       }).join(", ") + ". " : "";
       v += sentenceCase(ref.title) + ".";
-      if (ref.siteName) v += " " + ref.siteName + ".";
+      if (siteOf(ref)) v += " " + siteOf(ref) + ".";
       if (ref.year) v += " " + ref.year + ".";
       if (ref.url) v += " Available from: " + ref.url;
       if (ref.accessDate) v += " (accessed " + ref.accessDate + ")";
@@ -476,7 +495,7 @@
         return a.first ? initials(a.first) + " " + a.last : a.last;
       }).join(", ") + ". " : "";
       ie += '"' + sentenceCase(ref.title) + '."';
-      if (ref.siteName) ie += " " + titleCase(ref.siteName);
+      if (siteOf(ref)) ie += " " + titleCase(siteOf(ref));
       if (ref.year) ie += ", " + ref.year;
       if (ref.url) ie += ". [Online]. Available: " + ref.url;
       if (ref.accessDate) ie += " (accessed " + ref.accessDate + ")";
@@ -486,9 +505,9 @@
     // APA (default)
     var a = "";
     if (authors.length) a = apaAuthors(authors) + " ";
-    else if (ref.siteName) a = titleCase(ref.siteName) + ". ";
+    else if (siteOf(ref)) a = titleCase(siteOf(ref)) + ". ";
     a += "(" + (str(ref.date) || str(ref.year) || "n.d.") + "). " + sentenceCase(ref.title) + ".";
-    if (ref.siteName && authors.length) a += " " + titleCase(ref.siteName) + ".";
+    if (siteOf(ref) && authors.length) a += " " + titleCase(siteOf(ref)) + ".";
     if (ref.url) a += " " + ref.url;
     return a;
   }
@@ -646,7 +665,7 @@
     formatHarvard);
 
   TK.register("vancouver-citation-generator",
-    styleTool(formatVancouver, "Vancouver style, used in medicine and science. Journal names are shortened the standard way; page ranges are shortened too (112–129 becomes 112-9)."),
+    styleTool(formatVancouver, "Vancouver style, used in medicine and science. Only journals in our small verified NLM abbreviation table are shortened (Journal of Machine Learning → J Mach Learn); every other journal name is printed in full rather than abbreviated by guesswork. Page ranges are shortened too (112–129 becomes 112-9)."),
     formatVancouver);
 
   TK.register("ieee-citation-generator",

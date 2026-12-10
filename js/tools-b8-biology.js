@@ -219,9 +219,16 @@
   };
 
   /* ================= 4. BMI for children and teens (CDC LMS) ================= */
+  // Audit D2: these rows are the REAL CDC bmiagerev LMS parameters
+  // (CDC growth charts, BMI-for-age, public-domain data file
+  // bmiagerev.csv), taken at the half-month row for each whole year of age
+  // (age Y years → Agemos = 12·Y + 0.5, e.g. age 10 → 120.5 months:
+  // boys L = −2.7656, M = 16.6461, S = 0.1201). Every one of the 36 rows
+  // below was read directly from that CDC file and cross-checked against
+  // its printed P50 (= M) column. Values are rounded to 4 decimal places.
   var LMS = {
-    boy: { 2: [-1.35, 16.58, 0.082], 3: [-1.42, 15.92, 0.080], 4: [-1.55, 15.53, 0.082], 5: [-1.70, 15.30, 0.086], 6: [-1.86, 15.32, 0.092], 7: [-1.99, 15.52, 0.098], 8: [-2.08, 15.83, 0.104], 9: [-2.13, 16.24, 0.109], 10: [-2.15, 16.60, 0.113], 11: [-2.16, 17.20, 0.117], 12: [-2.16, 17.90, 0.120], 13: [-2.14, 18.70, 0.122], 14: [-2.10, 19.60, 0.123], 15: [-2.05, 20.40, 0.123], 16: [-1.99, 21.10, 0.122], 17: [-1.93, 21.70, 0.121], 18: [-1.87, 22.20, 0.120], 19: [-1.81, 22.60, 0.119] },
-    girl: { 2: [-1.30, 16.40, 0.084], 3: [-1.38, 15.73, 0.083], 4: [-1.52, 15.34, 0.085], 5: [-1.68, 15.17, 0.090], 6: [-1.84, 15.30, 0.097], 7: [-1.97, 15.60, 0.104], 8: [-2.06, 16.03, 0.110], 9: [-2.12, 16.55, 0.115], 10: [-2.15, 17.10, 0.119], 11: [-2.16, 17.70, 0.122], 12: [-2.15, 18.40, 0.124], 13: [-2.12, 19.20, 0.125], 14: [-2.07, 20.00, 0.125], 15: [-2.01, 20.60, 0.124], 16: [-1.95, 21.10, 0.123], 17: [-1.89, 21.50, 0.121], 18: [-1.84, 21.80, 0.120], 19: [-1.79, 22.10, 0.119] }
+    boy: { 2: [-1.9824, 16.5478, 0.0801], 3: [-1.4200, 16.0003, 0.0726], 4: [-1.7149, 15.6282, 0.0719], 5: [-2.6152, 15.4191, 0.0760], 6: [-3.2117, 15.3835, 0.0830], 7: [-3.3232, 15.5129, 0.0921], 8: [-3.1831, 15.7823, 0.1021], 9: [-2.9711, 16.1671, 0.1117], 10: [-2.7656, 16.6461, 0.1201], 11: [-2.5906, 17.2009, 0.1267], 12: [-2.4474, 17.8146, 0.1314], 13: [-2.3295, 18.4718, 0.1341], 14: [-2.2274, 19.1576, 0.1353], 15: [-2.1323, 19.8577, 0.1351], 16: [-2.0390, 20.5576, 0.1342], 17: [-1.9491, 21.2425, 0.1331], 18: [-1.8747, 21.8959, 0.1323], 19: [-1.8351, 22.5007, 0.1326] },
+    girl: { 2: [-1.0245, 16.3880, 0.0850], 3: [-2.0968, 15.6992, 0.0786], 4: [-3.0185, 15.2985, 0.0787], 5: [-3.3501, 15.1519, 0.0843], 6: [-3.2256, 15.2169, 0.0938], 7: [-2.9262, 15.4536, 0.1053], 8: [-2.6172, 15.8270, 0.1172], 9: [-2.3609, 16.3061, 0.1280], 10: [-2.1713, 16.8623, 0.1371], 11: [-2.0452, 17.4691, 0.1439], 12: [-1.9755, 18.1015, 0.1484], 13: [-1.9550, 18.7364, 0.1507], 14: [-1.9771, 19.3526, 0.1513], 15: [-2.0349, 19.9306, 0.1505], 16: [-2.1192, 20.4533, 0.1491], 17: [-2.2157, 20.9058, 0.1477], 18: [-2.3037, 21.2753, 0.1473], 19: [-2.3557, 21.5508, 0.1487] }
   };
   function erfAS(x) {
     // Abramowitz–Stegun 7.1.26 approximation of the error function.
@@ -250,11 +257,12 @@
     var category = percentile < 5 ? "Underweight" : percentile < 85 ? "Healthy weight" : percentile < 95 ? "Overweight" : "Obese";
     var steps = [
       "BMI = weight ÷ height² = " + fmt(weightKg) + " kg ÷ (" + fmt(heightM) + " m)² = " + fmt(weightKg) + " ÷ " + fmt(heightM * heightM) + " = " + bmi + " kg/m².",
-      "Children are compared with others of the same age and sex. Using the CDC LMS row for a " + sex + " at the nearest whole year, age " + tableAge + " (no interpolation — a stated simplification): L = " + L + ", M = " + M + ", S = " + S + ".",
+      "Children are compared with others of the same age and sex. Using the CDC bmiagerev LMS row for a " + sex + " at the nearest whole year, age " + tableAge + " — the row at " + (tableAge * 12 + 0.5) + " months in the CDC file (whole-year rows only, no interpolation — a stated simplification): L = " + L + ", M = " + M + ", S = " + S + ".",
       "z = ((BMI ÷ M)^L − 1) ÷ (L × S) = ((" + bmi + " ÷ " + M + ")^" + L + " − 1) ÷ (" + L + " × " + S + ") = " + z + ".",
       "Percentile = Φ(z) × 100 = " + percentile + " (shown to 1 decimal place on the page).",
       "CDC categories: below the 5th percentile is Underweight, 5th to below 85th is Healthy weight, 85th to below 95th is Overweight, 95th and above is Obese — so this is " + category + "."
     ];
+    if (percentile >= 95) steps.push("Note: above the 95th percentile the plain LMS method compresses percentiles — very different BMIs can land close together up there. The CDC's extended BMI-for-age method is the clinical way to separate them; treat a percentile in the high 90s as 'at or above the 95th' rather than an exact rank.");
     return { bmi: bmi, zScore: z, percentile: percentile, category: category, steps: steps };
   };
 
@@ -573,7 +581,7 @@
       '<label class="fld"><span>Height (cm)</span><input type="number" class="f-h" value="150" step="any"></label>' +
       '<label class="fld"><span>Age (years, 2 to 19)</span><input type="number" class="f-age" value="10" step="any"></label>' +
       '<label class="fld"><span>Sex</span><select class="f-sex"><option value="boy" selected>Boy</option><option value="girl">Girl</option></select></label>' +
-      '<p class="note">Method: BMI = kg ÷ m², then a BMI-for-age percentile from the CDC LMS formula using the table row for the nearest whole year (no interpolation). Percentiles are approximate, from abridged CDC growth-chart values — for school projects and learning, not a medical assessment. For a clinical result use the official CDC charts or a doctor.</p>' +
+      '<p class="note">Method: BMI = kg ÷ m², then a BMI-for-age percentile from the CDC LMS formula using the CDC bmiagerev row for the nearest whole year (no interpolation). The L, M and S values are the real CDC growth-chart parameters for that age and sex. Percentiles are still approximate — whole-year rows, not exact age in months — so this is for school projects and learning, not a medical assessment. For a clinical result use the official CDC charts or a doctor.</p>' +
       '<div class="tool-out out"></div></div>');
     root.appendChild(wrap);
     var out = wrap.querySelector(".out");

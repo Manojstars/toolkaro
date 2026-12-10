@@ -217,10 +217,14 @@
   }, { stripJpeg: stripJpeg, stripPng: stripPng, parse: parseExif });
 
   /* ── Text encryption: AES-256-GCM + PBKDF2 ─────────────────── */
-  var ITER = 150000;
-  function deriveKey(password, salt) {
+  // PBKDF2 iterations: 600,000 is current OWASP guidance for PBKDF2-SHA256.
+  // The token format carries no iteration count, so decryption tries the
+  // current 600,000 rounds first and falls back to the legacy 150,000 —
+  // tokens written by older versions keep decrypting.
+  var ITER = 600000, ITER_OLD = 150000;
+  function deriveKey(password, salt, iterations) {
     return crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]).then(function (base) {
-      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations || ITER, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
     });
   }
   function encryptText(plain, password) {
@@ -237,17 +241,20 @@
   }
   function decryptText(token, password) {
     token = String(token || "").trim();
-    if (token.indexOf("TK1.") !== 0) return Promise.reject(new Error("That token was not produced by ToolKaro Encrypt Text (it should start with TK1.)."));
+    if (token.indexOf("TK1.") !== 0 && token.indexOf("TK2.") !== 0) return Promise.reject(new Error("That token was not produced by ToolKaro Encrypt Text (it should start with TK1.)."));
     var all;
     try { all = unb64(token.slice(4)); } catch (e) { return Promise.reject(new Error("That token is not valid base64.")); }
     if (all.length < 29) return Promise.reject(new Error("That token is truncated."));
-    return deriveKey(password, all.subarray(0, 16)).then(function (key) {
-      return crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(16, 28) }, key, all.subarray(28));
-    }).then(function (pt) {
+    function attempt(iterations) {
+      return deriveKey(password, all.subarray(0, 16), iterations).then(function (key) {
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: all.subarray(16, 28) }, key, all.subarray(28));
+      });
+    }
+    return attempt(ITER).catch(function () { return attempt(ITER_OLD); }).then(function (pt) {
       return new TextDecoder().decode(pt);
     }).catch(function () { throw new Error("Decryption failed — wrong password or a corrupted token."); });
   }
-  var cryptoLogic = { encrypt: encryptText, decrypt: decryptText, iterations: ITER };
+  var cryptoLogic = { encrypt: encryptText, decrypt: decryptText, iterations: ITER, legacyIterations: ITER_OLD };
   function textCryptoTool(root, mode) {
     var wrap = TK.el('<div><label class="fld"><span>' + (mode === "enc" ? "Message to encrypt" : "ToolKaro token (starts with TK1.)") + '</span><textarea class="inp" rows="6"></textarea></label>' +
       '<label class="fld"><span>Password</span><input type="password" class="pw" autocomplete="new-password"></label>' +
@@ -271,7 +278,7 @@
   }
   function keyPairUi(root, fixedAlgo) {
     var algos = fixedAlgo || [
-      { v: "rsa2048", t: "RSA-OAEP · 2048-bit" }, { v: "rsa4096", t: "RSA-OAEP · 4096-bit" },
+      { v: "rsa2048", t: "RSA-OAEP · 2048-bit (for encryption)" }, { v: "rsa4096", t: "RSA-OAEP · 4096-bit (for encryption)" },
       { v: "ec256", t: "ECDSA · P-256" }, { v: "ec384", t: "ECDSA · P-384" }, { v: "ed25519", t: "Ed25519 (if supported)" }
     ];
     var wrap = TK.el('<div><div class="btn-row"><label class="fld inline"><span>Algorithm</span><select class="algo">' +
@@ -313,9 +320,9 @@
   TK.register("key-pair-generator", function (root) { keyPairUi(root); }, { pem: pemEncode, fingerprint: fingerprint });
   TK.register("rsa-key-generator", function (root) {
     keyPairUi(root, [
-      { v: "rsa2048", t: "RSA-OAEP · 2048-bit" }, { v: "rsa3072", t: "RSA-OAEP · 3072-bit" }, { v: "rsa4096", t: "RSA-OAEP · 4096-bit" }
+      { v: "rsa2048", t: "RSA-OAEP · 2048-bit (for encryption)" }, { v: "rsa3072", t: "RSA-OAEP · 3072-bit (for encryption)" }, { v: "rsa4096", t: "RSA-OAEP · 4096-bit (for encryption)" }
     ]);
-    var note = TK.el('<p class="note">Keys are generated as true RSA key pairs with exponent 65537 by WebCrypto. 4096-bit generation can take a few seconds.</p>');
+    var note = TK.el('<p class="note">Keys are generated as RSA-OAEP key pairs (for encryption/decryption) with exponent 65537 by WebCrypto. If you need an RSA key for signing (JWTs, code signing), use the Key Pair Generator\'s ECDSA/Ed25519 options or an RSA-PSS tool — an OAEP key cannot sign. 4096-bit generation can take a few seconds. This page is kept for convenience; the Key Pair Generator offers the same RSA sizes plus more algorithms.</p>');
     root.appendChild(note);
   }, { pem: pemEncode, fingerprint: fingerprint });
 
@@ -343,7 +350,7 @@
     var chk = new Uint8Array(4); new DataView(chk.buffer).setUint32(0, check);
     var blockParts = [chk, chk, sshStrText(alg)].concat(privFields.map(sshStr), [sshStrText(comment || "")]);
     var block = concatBytes(blockParts);
-    var padLen = (8 - (block.length % 8)) % 8;
+    var padLen = 8 - (block.length % 8); // OpenSSH padding is 1–8 bytes; 8 when already aligned
     var pad = new Uint8Array(padLen);
     for (var i = 0; i < padLen; i++) pad[i] = i + 1;
     block = concatBytes([block, pad]);

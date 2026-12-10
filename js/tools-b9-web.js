@@ -255,40 +255,51 @@
     if (!v) throw new Error("Enter " + label + " for this action.");
     return v;
   }
+  function shellQuote(s) {
+    // Single-quote for POSIX shells: the only safe general quoting.
+    // Embedded single quotes become '\'' (close, escaped quote, reopen).
+    return "'" + String(s).replace(/'/g, "'\\''") + "'";
+  }
+  function checkBranch(b) {
+    // Subset of git check-ref-format rules.
+    if (/^-/.test(b) || /\.\.|\.lock$|[~^:?*[\\]|\s|;|&|\||\$|`/.test(b) || b.indexOf("/") === 0 || /\/$/.test(b) || b === "@")
+      throw new Error("That is not a safe/valid branch name — branch names cannot contain spaces, shell characters ($ ` ; & |), ~ ^ : ? * [ \\ or '..', cannot end in .lock or /, and cannot start with '-'.");
+    return b;
+  }
   function gitCommand(action, opts) {
     opts = opts || {};
     switch (action) {
       case "clone": {
         var url = needOpt(opts, "url", "the repository URL");
-        return { command: "git clone " + url, explain: "Copies the remote repository at that URL into a new folder on your machine, including its full history." };
+        return { command: "git clone " + shellQuote(url), explain: "Copies the remote repository at that URL into a new folder on your machine, including its full history." };
       }
       case "create-branch": {
-        var b1 = needOpt(opts, "branch", "a branch name");
-        return { command: "git checkout -b " + b1, explain: "Creates a new branch called " + b1 + " and switches to it. The newer equivalent is: git switch -c " + b1 };
+        var b1 = checkBranch(needOpt(opts, "branch", "a branch name"));
+        return { command: "git checkout -b " + shellQuote(b1), explain: "Creates a new branch called " + b1 + " and switches to it. The newer equivalent is: git switch -c " + b1 + ". Names are single-quoted so shell characters can never break out of the argument." };
       }
       case "switch-branch": {
-        var b2 = needOpt(opts, "branch", "a branch name");
-        return { command: "git switch " + b2, explain: "Switches your working folder to the existing branch " + b2 + ". (Older tutorials use git checkout " + b2 + " for the same job.)" };
+        var b2 = checkBranch(needOpt(opts, "branch", "a branch name"));
+        return { command: "git switch " + shellQuote(b2), explain: "Switches your working folder to the existing branch " + b2 + ". (Older tutorials use git checkout " + b2 + " for the same job.)" };
       }
       case "commit": {
-        var msg = needOpt(opts, "message", "a commit message").replace(/"/g, '\\"');
-        return { command: 'git commit -m "' + msg + '"', explain: "Records the changes you have staged (with git add) as a new commit with that message. Double quotes inside the message are escaped automatically." };
+        var msg = needOpt(opts, "message", "a commit message");
+        return { command: "git commit -m " + shellQuote(msg), explain: "Records the changes you have staged (with git add) as a new commit with that message. The message is single-quoted with embedded single quotes escaped as '\\'', so $, backticks and double quotes inside it can NOT execute or expand when you paste this command." };
       }
       case "push": {
-        var b3 = opts.branch ? String(opts.branch).trim() : "main";
-        return { command: "git push origin " + b3, explain: "Uploads your local commits on branch " + b3 + " to the remote called origin, so other people can see them." };
+        var b3 = opts.branch ? checkBranch(String(opts.branch).trim()) : "main";
+        return { command: "git push origin " + shellQuote(b3), explain: "Uploads your local commits on branch " + b3 + " to the remote called origin, so other people can see them." };
       }
       case "pull":
         return { command: "git pull", explain: "Downloads new commits from the remote and merges them into your current branch, bringing your copy up to date." };
       case "merge": {
-        var b4 = needOpt(opts, "branch", "a branch name");
-        return { command: "git merge " + b4, explain: "Brings the commits from branch " + b4 + " into the branch you are currently on. Switch to the target branch first." };
+        var b4 = checkBranch(needOpt(opts, "branch", "a branch name"));
+        return { command: "git merge " + shellQuote(b4), explain: "Brings the commits from branch " + b4 + " into the branch you are currently on. Switch to the target branch first." };
       }
       case "undo-last-commit":
         return { command: "git reset --soft HEAD~1", explain: "Undoes your last commit but keeps all its changes staged, so you can edit them and commit again. Nothing is deleted — that is what \"soft\" means here." };
       case "discard-file-changes": {
         var f = needOpt(opts, "file", "a file path");
-        return { command: "git checkout -- " + f, explain: "Throws away the uncommitted changes in " + f + " and restores the last committed version. This cannot be undone, so be sure first. (Newer Git: git restore " + f + ".)" };
+        return { command: "git checkout -- " + shellQuote(f), explain: "Throws away the uncommitted changes in " + f + " and restores the last committed version. This cannot be undone, so be sure first. (Newer Git: git restore " + f + ".)" };
       }
       case "view-log":
         return { command: "git log --oneline", explain: "Shows the commit history, one commit per line with its short id and message. Press q to leave the list." };
@@ -297,7 +308,7 @@
       case "add-remote": {
         var name = opts.name ? String(opts.name).trim() : "origin";
         var rurl = needOpt(opts, "url", "the repository URL");
-        return { command: "git remote add " + name + " " + rurl, explain: "Registers the remote repository at that URL under the short name " + name + ", so git push and git pull know where to talk to." };
+        return { command: "git remote add " + shellQuote(name) + " " + shellQuote(rurl), explain: "Registers the remote repository at that URL under the short name " + name + ", so git push and git pull know where to talk to." };
       }
       default:
         throw new Error("Unknown action \"" + action + "\" — choose clone, create-branch, switch-branch, commit, push, pull, merge, undo-last-commit, discard-file-changes, view-log, stash or add-remote.");

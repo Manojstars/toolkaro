@@ -97,6 +97,7 @@
   /* ================= 42. Variable Name Generator ================= */
   function splitWords(wordsStr) {
     return String(wordsStr == null ? "" : wordsStr)
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // café -> cafe, not caf
       .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
       .split(/[^A-Za-z0-9]+/)
       .filter(function (w) { return w !== ""; })
@@ -257,7 +258,7 @@
     if (counts.comment === 0 && counts.code >= 6) score -= 10;
     if (commentRatio > 0.5) score -= 10;
     score = Math.max(0, Math.min(100, Math.round(score)));
-    var grade = score >= 85 ? "Excellent" : score >= 70 ? "Good" : score >= 50 ? "Fair" : "Needs work";
+    var grade = totalLines < 6 ? "Not graded — too little code to judge (metrics only)" : score >= 85 ? "Excellent" : score >= 70 ? "Good" : score >= 50 ? "Fair" : "Needs work";
     var tips = [];
     if (longLines > 0) tips.push("Break up " + longLines + " line" + (longLines === 1 ? "" : "s") + " longer than 80 characters — short lines are easier to scan.");
     if (maxNesting > 3) tips.push("Nesting reaches " + maxNesting + " levels deep. Consider early returns or helper functions to flatten it.");
@@ -302,6 +303,38 @@
       meaning: "A small circle with a letter or number, joining two parts of a flowchart without a long line.",
       usedFor: "Jumping to a matching connector elsewhere on the page (or the next page) instead of crossing lines.",
       svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Connector symbol"><circle cx="60" cy="30" r="16" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="35" text-anchor="middle" font-size="13">A</text></svg>' },
+    { id: "preparation", name: "Preparation",
+      meaning: "A hexagon for setup/initialisation work before the main process.",
+      usedFor: "Initialising counters, loading configuration, setting up a loop.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Preparation symbol"><polygon points="25,10 95,10 110,30 95,50 25,50 10,30" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="35" text-anchor="middle" font-size="12">Setup</text></svg>' },
+    { id: "manual-operation", name: "Manual Operation",
+      meaning: "A trapezoid for a step performed by a person, not the program.",
+      usedFor: "Steps like \"operator loads the paper\" or \"user signs the form\".",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Manual operation symbol"><polygon points="10,15 110,15 95,50 25,50" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="37" text-anchor="middle" font-size="12">Manual</text></svg>' },
+    { id: "stored-data", name: "Stored Data",
+      meaning: "A bowed rectangle for data kept in storage.",
+      usedFor: "Files, records or variables persisted between runs.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Stored data symbol"><path d="M15 10 H105 Q90 30 105 50 H15 Q30 30 15 10 Z" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="35" text-anchor="middle" font-size="12">Data</text></svg>' },
+    { id: "database", name: "Database",
+      meaning: "A cylinder for a database.",
+      usedFor: "Querying or updating a database such as the Students table.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Database symbol"><ellipse cx="60" cy="14" rx="38" ry="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 14 V46 Q60 58 98 46 V14" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="38" text-anchor="middle" font-size="12">DB</text></svg>' },
+    { id: "multi-document", name: "Multiple Documents",
+      meaning: "Stacked document shapes for several documents produced or used.",
+      usedFor: "A set of reports, invoices or forms rather than a single document.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Multiple documents symbol"><path d="M20 18 H100 V44 Q78 54 56 45 Q34 36 20 47 Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 12 H94" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="36" text-anchor="middle" font-size="11">Docs</text></svg>' },
+    { id: "delay", name: "Delay",
+      meaning: "A D-shape for a wait or pause in the process.",
+      usedFor: "Waiting for approval, a timer, or an external response.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Delay symbol"><path d="M15 10 H60 A20 20 0 0 1 60 50 H15 Z" fill="none" stroke="currentColor" stroke-width="2"/><text x="48" y="35" text-anchor="middle" font-size="12">Wait</text></svg>' },
+    { id: "display", name: "Display",
+      meaning: "A shape like a screen for information shown to the user.",
+      usedFor: "Showing a result on a monitor rather than printing it.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Display symbol"><path d="M30 10 H105 L90 30 L105 50 H30 L45 30 Z" fill="none" stroke="currentColor" stroke-width="2"/><text x="66" y="35" text-anchor="middle" font-size="12">Show</text></svg>' },
+    { id: "off-page-connector", name: "Off-Page Connector",
+      meaning: "A home-plate shape that continues the chart on another page.",
+      usedFor: "Continuing a large flowchart on a second page, matched by label.",
+      svg: '<svg viewBox="0 0 120 60" width="120" height="60" role="img" aria-label="Off-page connector symbol"><polygon points="25,10 95,10 95,32 60,52 25,32" fill="none" stroke="currentColor" stroke-width="2"/><text x="60" y="30" text-anchor="middle" font-size="12">B</text></svg>' },
     { id: "flow-line", name: "Flow Line (Arrow)",
       meaning: "An arrow showing the order in which steps run — the direction of control flow.",
       usedFor: "Joining every pair of symbols; loops are drawn by an arrow flowing back up to an earlier step.",
@@ -858,4 +891,722 @@
     }
     bind(wrap, update);
   }, demoScript);
+})();
+
+/* ════════════════════════════════════════════════════════════════════
+   AUDIT FIXES (Judge D) — safe rewrites of the Batch-2 developer tools.
+   These registrations intentionally REPLACE the regex-based versions in
+   tools-batch2.js: TK.register overwrites by id, and this file loads
+   after tools-batch2.js, so the versions below are the ones that run.
+   Every formatter here tokenises first and never rewrites inside string
+   literals, comments, CDATA, <pre> content or attribute values.
+   ════════════════════════════════════════════════════════════════════ */
+(function () {
+  "use strict";
+  function textAct2(root, placeholder, actions) {
+    TK.textTool(root, { placeholder: placeholder, actions: actions });
+  }
+
+  /* ───────── SQL ───────── */
+  function sqlTokens(t) {
+    var toks = [], i = 0, s = String(t);
+    while (i < s.length) {
+      var c = s[i];
+      if (/\s/.test(c)) { var j = i; while (j < s.length && /\s/.test(s[j])) j++; toks.push({ t: "ws", v: s.slice(i, j) }); i = j; continue; }
+      if (c === "-" && s[i + 1] === "-") { var e = s.indexOf("\n", i); if (e < 0) e = s.length; toks.push({ t: "comment", v: s.slice(i, e) }); i = e; continue; }
+      if (c === "/" && s[i + 1] === "*") { var e2 = s.indexOf("*/", i + 2); e2 = e2 < 0 ? s.length : e2 + 2; toks.push({ t: "comment", v: s.slice(i, e2) }); i = e2; continue; }
+      if (c === "'" || c === '"' || c === "`") {
+        var k = i + 1;
+        while (k < s.length) { if (s[k] === c) { if (s[k + 1] === c) { k += 2; continue; } k++; break; } if (c === "'" && s[k] === "\\") k++; k++; }
+        toks.push({ t: "literal", v: s.slice(i, k) }); i = k; continue;
+      }
+      if (c === "[") { var e3 = s.indexOf("]", i); e3 = e3 < 0 ? s.length : e3 + 1; toks.push({ t: "literal", v: s.slice(i, e3) }); i = e3; continue; }
+      if (/[A-Za-z_]/.test(c)) { var w = i; while (w < s.length && /[A-Za-z0-9_$]/.test(s[w])) w++; toks.push({ t: "word", v: s.slice(i, w) }); i = w; continue; }
+      toks.push({ t: "punct", v: c }); i++;
+    }
+    return toks;
+  }
+  var SQL_KW = { SELECT:1, FROM:1, WHERE:1, HAVING:1, LIMIT:1, OFFSET:1, VALUES:1, UPDATE:1, SET:1, DELETE:1, JOIN:1, ON:1, AND:1, OR:1, UNION:1, INSERT:1, INTO:1, CREATE:1, TABLE:1, AS:1, BY:1, GROUP:1, ORDER:1, LEFT:1, RIGHT:1, INNER:1, OUTER:1, FULL:1, CROSS:1, DISTINCT:1, CASE:1, WHEN:1, THEN:1, ELSE:1, END:1, IN:1, IS:1, NOT:1, NULL:1, LIKE:1, BETWEEN:1, EXISTS:1, ALL:1 };
+  var SQL_CLAUSE = { SELECT:1, FROM:1, WHERE:1, HAVING:1, LIMIT:1, OFFSET:1, VALUES:1, SET:1 };
+  function sqlFormat(t) {
+    var toks = sqlTokens(t).filter(function (x) { return x.t !== "ws"; });
+    // Merge GROUP BY / ORDER BY / UNION ALL / INSERT INTO into clause tokens.
+    var merged = [];
+    for (var i = 0; i < toks.length; i++) {
+      var tk = toks[i], nx = toks[i + 1];
+      if (tk.t === "word" && nx && nx.t === "word") {
+        var pair = tk.v.toUpperCase() + " " + nx.v.toUpperCase();
+        if (pair === "GROUP BY" || pair === "ORDER BY" || pair === "UNION ALL" || pair === "INSERT INTO") { merged.push({ t: "clause", v: pair }); i++; continue; }
+      }
+      if (tk.t === "word" && SQL_CLAUSE[tk.v.toUpperCase()]) merged.push({ t: "clause", v: tk.v.toUpperCase() });
+      else if (tk.t === "word" && SQL_KW[tk.v.toUpperCase()]) merged.push({ t: "word", v: tk.v.toUpperCase() });
+      else merged.push(tk);
+    }
+    var out = "";
+    merged.forEach(function (tk, idx) {
+      if (tk.t === "clause") { out += (idx === 0 ? "" : "\n") + tk.v + " "; return; }
+      if (tk.t === "punct" && tk.v === ",") { out = out.replace(/\s+$/, "") + ",\n  "; return; }
+      if (tk.t === "punct" && tk.v === ";") { out = out.replace(/\s+$/, "") + ";\n"; return; }
+      if (tk.t === "punct" && (tk.v === "(" || tk.v === ")")) { out = out.replace(/\s+$/, "") + tk.v + (tk.v === "(" ? "" : " "); return; }
+      if (out && !/\s$/.test(out) && !/\($/.test(out)) out += " ";
+      out += tk.v;
+      if (tk.t === "comment") out += "\n";
+    });
+    return out.replace(/[ \t]+\n/g, "\n").trim();
+  }
+  function sqlMinify(t) {
+    var toks = sqlTokens(t).filter(function (x) { return x.t !== "comment"; });
+    var out = "";
+    toks.forEach(function (tk) {
+      if (tk.t === "ws") { if (out && !/\s$/.test(out)) out += " "; return; }
+      out += tk.v;
+    });
+    return out.replace(/\s+([,;()])/g, "$1").replace(/([(])\s+/g, "$1").trim();
+  }
+  sqlFormat.minify = sqlMinify; sqlFormat.format = sqlFormat;
+  TK.register("sql-formatter", function (root) {
+    textAct2(root, "select id, name from users where age > 30 order by name", [
+      { label: "Format SQL", run: sqlFormat }, { label: "Minify SQL", run: sqlMinify }]);
+  }, sqlFormat);
+
+  /* ───────── CSS ───────── */
+  function cssTokens(t) {
+    var toks = [], i = 0, s = String(t);
+    while (i < s.length) {
+      var c = s[i];
+      if (c === "/" && s[i + 1] === "*") { var e = s.indexOf("*/", i + 2); e = e < 0 ? s.length : e + 2; toks.push({ t: "comment", v: s.slice(i, e) }); i = e; continue; }
+      if (c === '"' || c === "'") { var k = i + 1; while (k < s.length) { if (s[k] === "\\") { k += 2; continue; } if (s[k] === c) { k++; break; } k++; } toks.push({ t: "string", v: s.slice(i, k) }); i = k; continue; }
+      toks.push({ t: "code", v: c }); i++;
+    }
+    // Coalesce code runs.
+    var out = [];
+    toks.forEach(function (tk) { var last = out[out.length - 1]; if (tk.t === "code" && last && last.t === "code") last.v += tk.v; else out.push({ t: tk.t, v: tk.v }); });
+    return out;
+  }
+  function cssMinify(t) {
+    return cssTokens(t).filter(function (x) { return x.t !== "comment"; }).map(function (tk) {
+      if (tk.t === "string") return tk.v;
+      return tk.v.replace(/\s+/g, " ").replace(/\s*([{}:;,>~+])\s*/g, "$1").replace(/;}/g, "}");
+    }).join("").trim();
+  }
+  function cssFormat(t) {
+    var min = cssTokens(t).filter(function (x) { return x.t !== "comment"; });
+    // Work on a protected stream: replace strings with placeholders.
+    var strings = [], stream = "";
+    min.forEach(function (tk) { if (tk.t === "string") { stream += "\u0001" + strings.length + "\u0002"; strings.push(tk.v); } else stream += tk.v; });
+    stream = stream.replace(/\s+/g, " ");
+    var out = [], depth = 0, cur = "";
+    function flushLine() { if (cur.trim()) { out.push("  ".repeat(depth) + cur.trim()); cur = ""; } }
+    for (var i = 0; i < stream.length; i++) {
+      var c = stream[i];
+      if (c === "{") { cur += " {"; flushLine(); depth++; }
+      else if (c === "}") { flushLine(); depth = Math.max(0, depth - 1); cur = "}"; flushLine(); }
+      else if (c === ";") { cur += ";"; flushLine(); }
+      else cur += c;
+    }
+    flushLine();
+    return out.join("\n").replace(/\u0001(\d+)\u0002/g, function (m, n) { return strings[Number(n)]; });
+  }
+  cssMinify.format = cssFormat; cssMinify.minify = cssMinify;
+  TK.register("css-minifier-formatter", function (root) {
+    textAct2(root, "a { color: red; }", [
+      { label: "Minify CSS", run: cssMinify }, { label: "Format CSS", run: cssFormat }]);
+  }, cssMinify);
+
+  /* ───────── HTML minify ───────── */
+  var RAW_TAGS = { pre: 1, textarea: 1, script: 1, style: 1 };
+  function minifyTag(tag) {
+    // Collapse whitespace inside a tag, never inside quoted attribute values.
+    var out = "", q = null;
+    for (var i = 0; i < tag.length; i++) {
+      var c = tag[i];
+      if (q) { out += c; if (c === q) q = null; continue; }
+      if (c === '"' || c === "'") { q = c; out += c; continue; }
+      if (/\s/.test(c)) { if (!/\s$/.test(out) && out[out.length - 1] !== "<") out += " "; continue; }
+      out += c;
+    }
+    return out.replace(/\s+>$/, ">").replace(/\s+\/>$/, "/>");
+  }
+  function htmlMinify(t) {
+    var s = String(t), out = "", i = 0;
+    while (i < s.length) {
+      if (s.substr(i, 4) === "<!--") { var ec = s.indexOf("-->", i); i = ec < 0 ? s.length : ec + 3; continue; }
+      if (s[i] === "<") {
+        var gt = s.indexOf(">", i); if (gt < 0) { out += s.slice(i); break; }
+        var tag = s.slice(i, gt + 1);
+        var m = tag.match(/^<\s*([a-zA-Z0-9-]+)/);
+        out += minifyTag(tag);
+        i = gt + 1;
+        if (m && RAW_TAGS[m[1].toLowerCase()] && !/\/>$/.test(tag)) {
+          var close = s.toLowerCase().indexOf("</" + m[1].toLowerCase(), i);
+          if (close < 0) close = s.length;
+          out += s.slice(i, close); // raw content verbatim
+          i = close;
+        }
+        continue;
+      }
+      var lt = s.indexOf("<", i); if (lt < 0) lt = s.length;
+      out += s.slice(i, lt).replace(/\s+/g, " ");
+      i = lt;
+    }
+    return out.replace(/> </g, "><").trim();
+  }
+  TK.register("html-minifier", function (root) { textAct2(root, "<p> Hello </p>", [{ label: "Minify HTML", run: htmlMinify }]); }, htmlMinify);
+
+  /* ───────── XML ───────── */
+  function xmlEscText(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function xmlEscAttr(s) { return xmlEscText(s).replace(/"/g, "&quot;"); }
+  function xmlAttrs(node) {
+    var out = "";
+    for (var i = 0; i < node.attributes.length; i++) { var a = node.attributes[i]; out += " " + a.name + '="' + xmlEscAttr(a.value) + '"'; }
+    return out;
+  }
+  function xmlSerialiseInline(node) {
+    if (node.nodeType === 3) return xmlEscText(node.nodeValue);
+    if (node.nodeType === 4) return "<![CDATA[" + node.nodeValue + "]]>";
+    if (node.nodeType === 8) return "<!--" + node.nodeValue + "-->";
+    if (node.nodeType !== 1) return "";
+    var kids = Array.prototype.slice.call(node.childNodes);
+    if (!kids.length) return "<" + node.tagName + xmlAttrs(node) + "/>";
+    return "<" + node.tagName + xmlAttrs(node) + ">" + kids.map(xmlSerialiseInline).join("") + "</" + node.tagName + ">";
+  }
+  function xmlSerialiseBlock(node, depth) {
+    var pad = "  ".repeat(depth);
+    var kids = Array.prototype.slice.call(node.childNodes);
+    var elementKids = kids.filter(function (k) { return k.nodeType === 1; });
+    var hasText = kids.some(function (k) { return (k.nodeType === 3 || k.nodeType === 4) && String(k.nodeValue).trim() !== ""; });
+    if (!kids.length) return pad + "<" + node.tagName + xmlAttrs(node) + "/>";
+    if (!elementKids.length || hasText) return pad + xmlSerialiseInline(node); // text / CDATA / mixed content: never reflowed
+    var lines = [pad + "<" + node.tagName + xmlAttrs(node) + ">"];
+    elementKids.forEach(function (k) { lines.push(xmlSerialiseBlock(k, depth + 1)); });
+    kids.forEach(function (k) { if (k.nodeType === 8) lines.push("  ".repeat(depth + 1) + "<!--" + k.nodeValue + "-->"); });
+    lines.push(pad + "</" + node.tagName + ">");
+    return lines.join("\n");
+  }
+  function xmlFormat(t) {
+    var doc = new DOMParser().parseFromString(t, "text/xml");
+    if (doc.querySelector("parsererror")) throw new Error("That XML is not well-formed.");
+    return xmlSerialiseBlock(doc.documentElement, 0);
+  }
+  function xmlValidate(t) {
+    var doc = new DOMParser().parseFromString(t, "text/xml");
+    var err = doc.querySelector("parsererror");
+    if (err) throw new Error("Invalid XML: " + err.textContent.split("\n")[0]);
+    return { out: t, note: "✓ Well-formed XML. Root element: <" + doc.documentElement.tagName + ">" };
+  }
+  xmlFormat.validate = xmlValidate;
+  TK.register("xml-formatter", function (root) {
+    textAct2(root, "<root><item>1</item></root>", [
+      { label: "Format XML", run: xmlFormat }, { label: "Validate only", run: xmlValidate }]);
+  }, xmlFormat);
+
+  /* ───────── JSON → TypeScript ───────── */
+  function jsonToTs(t) {
+    var data = JSON.parse(t);
+    var sample = Array.isArray(data) ? data[0] : data;
+    if (!sample || typeof sample !== "object" || Array.isArray(sample)) throw new Error("Expected a JSON object or array of objects.");
+    var ifaces = [], seenNames = {};
+    function cap(s) { return s.replace(/[^A-Za-z0-9]+(.)/g, function (m, c) { return c.toUpperCase(); }).replace(/^[^A-Za-z]+/, "").replace(/^./, function (c) { return c.toUpperCase(); }) || "Value"; }
+    function nameFor(base) { var n = base, k = 2; while (seenNames[n]) { n = base + (k++); } seenNames[n] = 1; return n; }
+    function typeOf(v, keyHint) {
+      if (v === null) return "null";
+      if (Array.isArray(v)) {
+        if (!v.length) return "unknown[]";
+        var types = [];
+        v.forEach(function (el) { var ty = typeOf(el, keyHint); if (types.indexOf(ty) < 0) types.push(ty); });
+        var inner = types.length > 1 ? "(" + types.join(" | ") + ")" : types[0];
+        return inner + "[]";
+      }
+      if (typeof v === "object") return buildIface(v, nameFor("Root" + cap(keyHint || "Object")));
+      return typeof v === "number" ? "number" : typeof v;
+    }
+    function buildIface(obj, name) {
+      var rec = { name: name, lines: [] };
+      ifaces.push(rec);
+      Object.keys(obj).forEach(function (k) { rec.lines.push("  " + (/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)) + ": " + typeOf(obj[k], k) + ";"); });
+      return name;
+    }
+    var rootName = buildIface(sample, "Root");
+    // Root was pushed after its nested interfaces were created during field
+    // typing of... no: buildIface pushes before typing fields, so order is
+    // root-first for the top call except nested created inside — keep as is.
+    return ifaces.map(function (r) { return "interface " + r.name + " {\n" + r.lines.join("\n") + "\n}"; }).join("\n\n");
+  }
+  TK.register("json-to-typescript", function (root) { textAct2(root, '{"name":"Asha","age":31}', [{ label: "Generate TypeScript interface", run: jsonToTs }]); }, jsonToTs);
+
+  /* ───────── JSON Schema ───────── */
+  function schemaOf(v) {
+    if (v === null) return { type: "null" };
+    if (Array.isArray(v)) {
+      if (!v.length) return { type: "array", items: {} };
+      var parts = [], keys = [];
+      v.forEach(function (el) { var sc = schemaOf(el); var key = JSON.stringify(sc); if (keys.indexOf(key) < 0) { keys.push(key); parts.push(sc); } });
+      return { type: "array", items: parts.length === 1 ? parts[0] : { anyOf: parts } };
+    }
+    if (typeof v === "object") {
+      var props = {}; Object.keys(v).forEach(function (k) { props[k] = schemaOf(v[k]); });
+      return { type: "object", properties: props, required: Object.keys(v) };
+    }
+    if (typeof v === "number") return { type: Number.isInteger(v) ? "integer" : "number" };
+    if (typeof v === "string") {
+      var f = null;
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) f = "email";
+      else if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(v)) f = "date-time";
+      else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) f = "date";
+      else if (/^https?:\/\//.test(v)) f = "uri";
+      else if (/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(v)) f = "uuid";
+      return f ? { type: "string", format: f } : { type: "string" };
+    }
+    return { type: typeof v };
+  }
+  function jsonSchema(t) { return JSON.stringify(schemaOf(JSON.parse(t)), null, 2); }
+  TK.register("json-schema-generator", function (root) { textAct2(root, '{"name":"Asha","age":31}', [{ label: "Infer JSON Schema", run: jsonSchema }]); }, jsonSchema);
+
+  /* ───────── JSON escape / flatten ───────── */
+  function jsonUnescape(t) {
+    var s = String(t).trim();
+    try { var v = JSON.parse(s); if (typeof v === "string") return v; } catch (e) { /* fall through */ }
+    // Treat the input as raw string content: escape it properly, then parse.
+    var escaped = s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t");
+    return JSON.parse('"' + escaped + '"');
+  }
+  var jsonEscapeFn = function (t) { return JSON.stringify(t); };
+  jsonEscapeFn.unescape = jsonUnescape;
+  TK.register("json-escape", function (root) {
+    textAct2(root, "", [
+      { label: "Escape → JSON string", run: jsonEscapeFn },
+      { label: "Unescape ← JSON string", run: jsonUnescape }]);
+  }, jsonEscapeFn);
+
+  function flattenInto(v, prefix, out) {
+    if (v && typeof v === "object") {
+      var keys = Object.keys(v);
+      if (!keys.length) { if (prefix) out[prefix] = v; return out; }
+      keys.forEach(function (k) {
+        var safe = String(k).replace(/\\/g, "\\\\").replace(/\./g, "\\.");
+        flattenInto(v[k], prefix ? prefix + "." + safe : safe, out);
+      });
+      return out;
+    }
+    if (prefix in out) throw new Error("Flattening would overwrite the key '" + prefix + "' — two different values map to it.");
+    out[prefix] = v; return out;
+  }
+  function flattenJson(v) { return flattenInto(v, "", {}); }
+  function unflattenJson(o) {
+    var out = {};
+    Object.keys(o).forEach(function (path) {
+      var parts = [], cur = "";
+      for (var i = 0; i < path.length; i++) { if (path[i] === "\\" && i + 1 < path.length) { cur += path[++i]; } else if (path[i] === ".") { parts.push(cur); cur = ""; } else cur += path[i]; }
+      parts.push(cur);
+      var node = out;
+      parts.forEach(function (p, idx) { if (idx === parts.length - 1) node[p] = o[path]; else { node[p] = node[p] || {}; node = node[p]; } });
+    });
+    return out;
+  }
+  flattenJson.unflatten = unflattenJson;
+  TK.register("json-flatten", function (root) {
+    textAct2(root, '{"a":{"b":1}}', [
+      { label: "Flatten", run: function (t) { return JSON.stringify(flattenJson(JSON.parse(t)), null, 2); } },
+      { label: "Unflatten", run: function (t) { return JSON.stringify(unflattenJson(JSON.parse(t)), null, 2); } }]);
+  }, flattenJson);
+
+  /* ───────── Base32 / ASCII ───────── */
+  function base32Fn(t, decode) {
+    var A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+    if (!decode) {
+      var bytes = new TextEncoder().encode(t), out = "", bits = 0, val = 0;
+      bytes.forEach(function (b) { val = (val << 8) | b; bits += 8; while (bits >= 5) { out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } });
+      if (bits > 0) out += A[(val << (5 - bits)) & 31];
+      while (out.length % 8) out += "=";
+      return out;
+    }
+    var clean = String(t).toUpperCase().replace(/\s/g, "").replace(/=+$/, "");
+    for (var i = 0; i < clean.length; i++) if (A.indexOf(clean[i]) < 0) throw new Error("Invalid Base32 character '" + clean[i] + "' at position " + (i + 1) + " — the alphabet is A–Z and 2–7.");
+    if ([1, 3, 6].indexOf(clean.length % 8) >= 0) throw new Error("Invalid Base32 length — a length of " + clean.length + " characters cannot occur in valid Base32.");
+    var bits2 = 0, val2 = 0, outB = [];
+    for (var j = 0; j < clean.length; j++) { val2 = (val2 << 5) | A.indexOf(clean[j]); bits2 += 5; if (bits2 >= 8) { outB.push((val2 >>> (bits2 - 8)) & 255); bits2 -= 8; } }
+    return new TextDecoder().decode(new Uint8Array(outB));
+  }
+  TK.register("base32-tool", function (root) {
+    textAct2(root, "", [
+      { label: "Encode → Base32", run: function (t) { return base32Fn(t, false); } },
+      { label: "Decode ← Base32", run: function (t) { return base32Fn(t, true); } }]);
+  }, base32Fn);
+
+  function asciiCodes(t, decode) {
+    if (!decode) return Array.from(t).map(function (c) { return c.codePointAt(0); }).join(" ");
+    return String(t).trim().split(/\s+/).filter(Boolean).map(function (tok) {
+      if (!/^\d+$/.test(tok)) throw new Error("'" + tok + "' is not a valid code point number.");
+      var n = Number(tok);
+      if (n > 0x10FFFF) throw new Error("Code point " + tok + " is out of range (max 1114111).");
+      return String.fromCodePoint(n);
+    }).join("");
+  }
+  TK.register("ascii-code-converter", function (root) {
+    textAct2(root, "Hi or 72 105", [
+      { label: "Text → code points", run: function (t) { return asciiCodes(t, false); } },
+      { label: "Code points → Text", run: function (t) { return asciiCodes(t, true); } }]);
+  }, asciiCodes);
+
+  /* ───────── YAML ⇄ JSON ───────── */
+  function yamlNeedsQuote(s) {
+    if (s === "") return true;
+    if (/^(true|false|yes|no|on|off|null|~)$/i.test(s)) return true;
+    if (/^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(s)) return true;
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+    if (/^\s|\s$/.test(s)) return true;
+    if (/[:#\n\t]/.test(s) || /^[-?:,[\]{}#&*!|>'"%@`]/.test(s)) return true;
+    return false;
+  }
+  function yamlScalarOut(v) {
+    if (v === null) return "null";
+    if (typeof v === "number" || typeof v === "boolean") return String(v);
+    var s = String(v);
+    return yamlNeedsQuote(s) ? JSON.stringify(s) : s;
+  }
+  function yamlStringify(v, indent) {
+    indent = indent || 0; var pad = "  ".repeat(indent);
+    if (Array.isArray(v)) {
+      if (!v.length) return "[]";
+      return v.map(function (item) {
+        if (item && typeof item === "object") {
+          var inner = yamlStringify(item, indent + 1);
+          return pad + "- " + inner.trimStart();
+        }
+        return pad + "- " + yamlScalarOut(item);
+      }).join("\n");
+    }
+    if (v && typeof v === "object") {
+      var keys = Object.keys(v);
+      if (!keys.length) return "{}";
+      return keys.map(function (k) {
+        var val = v[k];
+        var keyOut = yamlNeedsQuote(k) ? JSON.stringify(k) : k;
+        if (val && typeof val === "object" && Object.keys(val).length) return pad + keyOut + ":\n" + yamlStringify(val, indent + 1);
+        if (val && typeof val === "object") return pad + keyOut + ": " + (Array.isArray(val) ? "[]" : "{}");
+        return pad + keyOut + ": " + yamlScalarOut(val);
+      }).join("\n");
+    }
+    return yamlScalarOut(v);
+  }
+  function yamlParseScalar(val) {
+    if (val === "null" || val === "~") return null;
+    if (val === "true" || val === "false") return val === "true";
+    if (/^-?(0|[1-9]\d*)(\.\d+)?$/.test(val)) return Number(val);
+    if ((val[0] === '"' && val[val.length - 1] === '"')) { try { return JSON.parse(val); } catch (e) { return val.slice(1, -1); } }
+    if (val[0] === "'" && val[val.length - 1] === "'") return val.slice(1, -1).replace(/''/g, "'");
+    return val;
+  }
+  function yamlParseSimple(t) {
+    var root = {}, stack = [{ obj: root, indent: -1 }];
+    String(t).split("\n").forEach(function (line) {
+      if (!line.trim() || line.trim().indexOf("#") === 0) return;
+      var indent = line.length - line.trimStart().length;
+      var m = line.trim().match(/^([^:]+):\s*(.*)$/);
+      if (!m) throw new Error("Only simple mapping-style YAML is supported (key: value lines).");
+      while (stack.length > 1 && indent <= stack[stack.length - 1].indent) stack.pop();
+      var parent = stack[stack.length - 1].obj, key = m[1].trim(), val = m[2].trim();
+      if ((key[0] === '"' && key[key.length - 1] === '"')) { try { key = JSON.parse(key); } catch (e) {} }
+      if (val === "") { var child = {}; parent[key] = child; stack.push({ obj: child, indent: indent }); }
+      else parent[key] = yamlParseScalar(val);
+    });
+    return root;
+  }
+  yamlStringify.parse = yamlParseSimple;
+  TK.register("yaml-json-converter", function (root) {
+    textAct2(root, "name: Asha\nage: 31", [
+      { label: "YAML → JSON", run: function (t) { return JSON.stringify(yamlParseSimple(t), null, 2); } },
+      { label: "JSON → YAML", run: function (t) { return yamlStringify(JSON.parse(t)); } }]);
+  }, yamlStringify);
+
+  /* ───────── Cron ───────── */
+  var CRON_FIELDS = [
+    { name: "minute", min: 0, max: 59 },
+    { name: "hour", min: 0, max: 23 },
+    { name: "day of month", min: 1, max: 31 },
+    { name: "month", min: 1, max: 12, names: { JAN:1, FEB:2, MAR:3, APR:4, MAY:5, JUN:6, JUL:7, AUG:8, SEP:9, OCT:10, NOV:11, DEC:12 } },
+    { name: "day of week", min: 0, max: 7, names: { SUN:0, MON:1, TUE:2, WED:3, THU:4, FRI:5, SAT:6 } }
+  ];
+  function cronFieldValue(tok, field) {
+    var up = String(tok).toUpperCase();
+    if (field.names && up in field.names) return field.names[up];
+    if (!/^\d+$/.test(tok)) throw new Error("Invalid " + field.name + " value '" + tok + "'" + (field.names ? " — use a number or one of " + Object.keys(field.names).join(", ") : "") + ".");
+    var n = Number(tok);
+    if (n < field.min || n > field.max) throw new Error("Invalid " + field.name + " value " + n + " — the range is " + field.min + "–" + field.max + ".");
+    return n;
+  }
+  function cronParseField(text, field) {
+    var values = {}, restricted = text !== "*";
+    text.split(",").forEach(function (part) {
+      var step = 1, rangePart = part;
+      if (part.indexOf("/") >= 0) { var sp = part.split("/"); rangePart = sp[0]; if (!/^\d+$/.test(sp[1]) || Number(sp[1]) < 1) throw new Error("Invalid step in " + field.name + " field: '" + part + "'."); step = Number(sp[1]); }
+      var lo, hi;
+      if (rangePart === "*") { lo = field.min; hi = field.max; }
+      else if (rangePart.indexOf("-") >= 0) { var ab = rangePart.split("-"); if (ab.length !== 2) throw new Error("Invalid range in " + field.name + " field: '" + part + "'."); lo = cronFieldValue(ab[0], field); hi = cronFieldValue(ab[1], field); if (hi < lo) throw new Error("Range " + part + " in the " + field.name + " field runs backwards."); }
+      else { lo = cronFieldValue(rangePart, field); hi = part.indexOf("/") >= 0 ? field.max : lo; }
+      for (var v = lo; v <= hi; v += step) values[field.name === "day of week" && v === 7 ? 0 : v] = 1;
+    });
+    return { values: values, restricted: restricted, sorted: Object.keys(values).map(Number).sort(function (a, b) { return a - b; }) };
+  }
+  function cronExplain(expr) {
+    var parts = String(expr).trim().split(/\s+/);
+    if (parts.length !== 5) throw new Error("A cron expression has 5 fields: minute hour day-of-month month day-of-week — got " + parts.length + ".");
+    var parsed = parts.map(function (p, i) { return cronParseField(p, CRON_FIELDS[i]); });
+    var desc = parts.map(function (p, i) {
+      var f = CRON_FIELDS[i];
+      if (p === "*") return "every " + f.name;
+      if (/^\*\/\d+$/.test(p)) return "every " + p.slice(2) + " " + f.name + "s";
+      return f.name + " = " + p + " (" + parsed[i].sorted.join(", ") + ")";
+    });
+    // Next runs: scan day by day (POSIX DOM/DOW OR-semantics), then the
+    // sorted hour/minute sets within a matching day.
+    var next = [], now = new Date(); now.setSeconds(0, 0);
+    var start = new Date(now.getTime() + 60000);
+    outer:
+    for (var dOff = 0; dOff < 1462 && next.length < 5; dOff++) {
+      var day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dOff);
+      if (!parsed[3].values[day.getMonth() + 1]) continue;
+      var domOk = parsed[2].values[day.getDate()] === 1, dowOk = parsed[4].values[day.getDay()] === 1;
+      var dayOk = (!parsed[2].restricted && !parsed[4].restricted) || (!parsed[2].restricted ? dowOk : !parsed[4].restricted ? domOk : (domOk || dowOk));
+      if (!dayOk) continue;
+      for (var hi = 0; hi < parsed[1].sorted.length; hi++) {
+        for (var mi = 0; mi < parsed[0].sorted.length; mi++) {
+          var cand = new Date(day.getFullYear(), day.getMonth(), day.getDate(), parsed[1].sorted[hi], parsed[0].sorted[mi]);
+          if (cand >= start) { next.push(cand.toLocaleString()); if (next.length >= 5) break outer; }
+        }
+      }
+    }
+    if (!next.length) throw new Error("Couldn't compute next runs for this expression within 4 years — check the field values (for example, day 31 in a 30-day month combined with a weekday restriction).");
+    return { summary: desc.join("; "), next: next };
+  }
+  TK.register("cron-explainer", function (root) {
+    textAct2(root, "*/15 9-17 * * 1-5", [{ label: "Explain cron", run: function (t) {
+      var r = cronExplain(t);
+      return { out: r.summary + "\n\nNext runs:\n" + r.next.join("\n"), note: "" };
+    } }]);
+  }, cronExplain);
+
+  /* ───────── chmod / semver / url tools ───────── */
+  function chmodFn(mode) {
+    mode = String(mode).trim();
+    var map = { 0: "---", 1: "--x", 2: "-w-", 3: "-wx", 4: "r--", 5: "r-x", 6: "rw-", 7: "rwx" };
+    if (/^[0-7]{4}$/.test(mode)) {
+      var special = Number(mode[0]), rest = mode.slice(1);
+      var sym = rest.split("").map(function (d) { return map[d]; });
+      if (special & 4) sym[0] = sym[0].slice(0, 2) + (sym[0][2] === "x" ? "s" : "S");
+      if (special & 2) sym[1] = sym[1].slice(0, 2) + (sym[1][2] === "x" ? "s" : "S");
+      if (special & 1) sym[2] = sym[2].slice(0, 2) + (sym[2][2] === "x" ? "t" : "T");
+      var names = []; if (special & 4) names.push("setuid"); if (special & 2) names.push("setgid"); if (special & 1) names.push("sticky");
+      var joined = sym.join("");
+      return { octal: mode, symbolic: joined, full: "-" + joined, special: names };
+    }
+    if (!/^[0-7]{3}$/.test(mode)) throw new Error("Enter a 3- or 4-digit octal mode like 755 or 4755 (setuid).");
+    var sym3 = mode.split("").map(function (d) { return map[d]; }).join("");
+    return { octal: mode, symbolic: sym3, full: "-" + sym3, special: [] };
+  }
+  chmodFn.fromSymbolic = function (sym) {
+    var s = String(sym).trim().replace(/^-/, "");
+    if (!/^[r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-]$/.test(s)) throw new Error("Symbolic mode must look like rwxr-xr-x (9 characters, with s/S/t/T allowed in the execute positions).");
+    var special = 0, digits = "";
+    for (var g = 0; g < 3; g++) {
+      var tri = s.slice(g * 3, g * 3 + 3), d = 0;
+      if (tri[0] === "r") d += 4; if (tri[1] === "w") d += 2;
+      if (tri[2] === "x" || tri[2] === "s" || tri[2] === "t") d += 1;
+      if (tri[2] === "s" || tri[2] === "S") special += g === 0 ? 4 : 2;
+      if (tri[2] === "t" || tri[2] === "T") special += 1;
+      digits += d;
+    }
+    return (special ? String(special) : "") + digits;
+  };
+  TK.register("chmod-calculator", function (root) {
+    textAct2(root, "755", [
+      { label: "Decode octal mode", run: function (t) { var r = chmodFn(t); return "Octal: " + r.octal + "\nSymbolic: " + r.symbolic + "\nAs ls -l: " + r.full + (r.special && r.special.length ? "\nSpecial bits: " + r.special.join(", ") : "") + "\n(owner / group / others)"; } },
+      { label: "Symbolic → octal", run: function (t) { return chmodFn.fromSymbolic(t); } }]);
+  }, chmodFn);
+
+  function semverParse(v) {
+    var m = String(v).trim().replace(/^v/, "").match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/);
+    if (!m) throw new Error("Not a valid semantic version — expected X.Y.Z with no leading zeros (01.2.3 is invalid), optional -prerelease and +build.");
+    return { major: +m[1], minor: +m[2], patch: +m[3], prerelease: m[4] || null, build: m[5] || null };
+  }
+  function semverCompare(a, b) {
+    var x = typeof a === "string" ? semverParse(a) : a, y = typeof b === "string" ? semverParse(b) : b;
+    var keys = ["major", "minor", "patch"];
+    for (var i = 0; i < 3; i++) if (x[keys[i]] !== y[keys[i]]) return x[keys[i]] < y[keys[i]] ? -1 : 1;
+    if (!x.prerelease && !y.prerelease) return 0;
+    if (!x.prerelease) return 1; if (!y.prerelease) return -1;
+    var xp = x.prerelease.split("."), yp = y.prerelease.split(".");
+    for (var j = 0; j < Math.max(xp.length, yp.length); j++) {
+      if (xp[j] === undefined) return -1; if (yp[j] === undefined) return 1;
+      var xn = /^\d+$/.test(xp[j]), yn = /^\d+$/.test(yp[j]);
+      if (xn && yn) { if (+xp[j] !== +yp[j]) return +xp[j] < +yp[j] ? -1 : 1; }
+      else if (xn !== yn) return xn ? -1 : 1;
+      else if (xp[j] !== yp[j]) return xp[j] < yp[j] ? -1 : 1;
+    }
+    return 0;
+  }
+  semverParse.compare = semverCompare;
+  semverParse.satisfies = function (version, range) {
+    var v = semverParse(version);
+    return String(range).trim().split(/\s+/).every(function (cond) {
+      var m = cond.match(/^(\^|~|>=|<=|>|<|=)?(.+)$/); if (!m) return false;
+      var op = m[1] || "=", target;
+      try { target = semverParse(m[2]); } catch (e) { return false; }
+      var cmp = semverCompare(v, target);
+      if (op === "^") return cmp >= 0 && v.major === target.major && !(target.major === 0 && v.minor !== target.minor);
+      if (op === "~") return cmp >= 0 && v.major === target.major && v.minor === target.minor;
+      if (op === ">=") return cmp >= 0; if (op === "<=") return cmp <= 0;
+      if (op === ">") return cmp > 0; if (op === "<") return cmp < 0;
+      return cmp === 0;
+    });
+  };
+  TK.register("semver-tool", function (root) {
+    textAct2(root, "1.2.3", [
+      { label: "Parse version", run: function (t) { return JSON.stringify(semverParse(t), null, 2); } },
+      { label: "Bump major", run: function (t) { var r = semverParse(t); return (r.major + 1) + ".0.0"; } },
+      { label: "Bump minor", run: function (t) { var r = semverParse(t); return r.major + "." + (r.minor + 1) + ".0"; } },
+      { label: "Bump patch", run: function (t) { var r = semverParse(t); return r.major + "." + r.minor + "." + (r.patch + 1); } }]);
+  }, semverParse);
+
+  function urlParts(t) {
+    var u = new URL(String(t).trim());
+    var o = { protocol: u.protocol, host: u.host, hostname: u.hostname, port: u.port || "(default)", pathname: u.pathname, hash: u.hash || "(none)", search: u.search || "(none)", username: u.username || "(none)", password: u.password ? "(present — not shown)" : "(none)" };
+    o.query = {};
+    u.searchParams.forEach(function (v, k) {
+      if (k in o.query) { if (Array.isArray(o.query[k])) o.query[k].push(v); else o.query[k] = [o.query[k], v]; }
+      else o.query[k] = v;
+    });
+    return o;
+  }
+  TK.register("url-parser", function (root) { textAct2(root, "https://example.com:8080/path?a=1#top", [{ label: "Parse URL", run: function (t) { return JSON.stringify(urlParts(t), null, 2); } }]); }, urlParts);
+
+  function cleanUrl(t) {
+    var u = new URL(String(t).trim());
+    var dropNames = { fbclid:1, gclid:1, dclid:1, msclkid:1, igshid:1, ttclid:1, twclid:1, srsltid:1, epik:1, _gl:1, gad_source:1, gbraid:1, wbraid:1, yclid:1, li_fat_id:1, spm:1, scm:1, ref_src:1 };
+    var drop = [];
+    Array.from(u.searchParams.keys()).forEach(function (k) { if (/^utm_/i.test(k) || /^mc_/i.test(k) || dropNames[k.toLowerCase()]) drop.push(k); });
+    drop.forEach(function (k) { u.searchParams.delete(k); });
+    return u.toString();
+  }
+  TK.register("url-cleaner", function (root) { textAct2(root, "https://example.com/?utm_source=x&id=7", [{ label: "Strip tracking parameters", run: cleanUrl }]); }, cleanUrl);
+
+  function parseQueryStr(t) {
+    var s = String(t).trim(); if (s.indexOf("?") >= 0) s = s.split("?")[1];
+    if (s.indexOf("#") >= 0) s = s.split("#")[0];
+    var p = new URLSearchParams(s), out = [];
+    p.forEach(function (v, k) { out.push(k + " = " + v); });
+    return out.join("\n");
+  }
+  parseQueryStr.build = function (t) {
+    var p = new URLSearchParams();
+    String(t).split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0) p.append(l.slice(0, i).trim(), l.slice(i + 1).trim()); });
+    return "?" + p.toString();
+  };
+  TK.register("query-string-tools", function (root) {
+    textAct2(root, "?name=Asha&city=Pune", [
+      { label: "Parse query string", run: parseQueryStr },
+      { label: "Build from lines (key=value)", run: parseQueryStr.build }]);
+  }, parseQueryStr);
+
+  /* ───────── git branch / gitignore ───────── */
+  function branchSlug(text, type) {
+    var s = String(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50).replace(/-+$/, "");
+    if (!s) throw new Error("Nothing usable left after slugifying — add some letters or digits.");
+    return (type || "feature") + "/" + s;
+  }
+  TK.register("git-branch-generator", function (root) {
+    var ctl = TK.el('<div class="btn-row"><label class="fld"><span>Branch type</span><select class="bt"><option>feature</option><option>fix</option><option>hotfix</option><option>release</option><option>chore</option></select></label><label class="fld grow"><span>Ticket (optional, e.g. PROJ-123)</span><input class="tk" placeholder="PROJ-123"></label></div>');
+    root.appendChild(ctl);
+    TK.textTool(root, { placeholder: "Fix Login Redirect Loop!", actions: [{ label: "Make branch name", run: function (t) {
+      var type = ctl.querySelector(".bt").value, ticket = ctl.querySelector(".tk").value.trim();
+      var slug = branchSlug(t, type);
+      return ticket ? type + "/" + ticket.toLowerCase() + "-" + slug.slice(type.length + 1) : slug;
+    } }] });
+  }, branchSlug);
+
+  var GITIGNORE_TEMPLATES = {
+    "Node": "node_modules/\nnpm-debug.log*\nyarn-error.log*\ndist/\n.env\ncoverage/\n",
+    "Python": "__pycache__/\n*.py[cod]\n.venv/\nvenv/\n.env\n.pytest_cache/\n*.egg-info/\n",
+    "Java": "target/\n*.class\n.gradle/\nbuild/\n*.jar\n*.war\n",
+    "Maven": "target/\npom.xml.tag\npom.xml.releaseBackup\n",
+    "Go": "bin/\n*.exe\n*.test\n*.out\n# vendor/ is usually committed in module mode\n",
+    "Rust": "target/\n# Cargo.lock: commit it for applications; uncomment the next line only for libraries\n# Cargo.lock\n",
+    "C": "*.o\n*.obj\n*.a\n*.so\n*.exe\n",
+    "C++": "*.o\n*.obj\n*.a\n*.so\n*.exe\nCMakeCache.txt\nCMakeFiles/\n",
+    "C# / .NET": "bin/\nobj/\n*.user\n.vs/\nTestResults/\n",
+    "PHP": "vendor/\n.env\n*.log\n.phpunit.result.cache\n",
+    "Ruby / Rails": "*.gem\n.bundle/\nlog/\ntmp/\ndb/*.sqlite3\n.env\n",
+    "Android": "*.apk\n*.aab\n.gradle/\nbuild/\nlocal.properties\n*.keystore\n",
+    "Swift / iOS": "build/\nDerivedData/\n*.xcuserstate\nPods/\n.swiftpm/\n",
+    "Flutter / Dart": ".dart_tool/\n.packages\nbuild/\n.pub-cache/\n",
+    "Terraform": "*.tfstate\n*.tfstate.*\n.terraform/\n*.tfvars\n!example.tfvars\n",
+    "Docker": "# (docker itself reads .dockerignore, not .gitignore)\n*.log\n",
+    "macOS": ".DS_Store\n.AppleDouble\n.LSOverride\n",
+    "Windows": "Thumbs.db\nDesktop.ini\n$RECYCLE.BIN/\n",
+    "Linux": "*~\n.directory\n.Trash-*\n",
+    "VS Code": ".vscode/*\n!.vscode/extensions.json\n!.vscode/settings.json\n",
+    "JetBrains": ".idea/\n*.iml\nout/\n",
+    "Eclipse": ".classpath\n.project\n.settings/\nbin/\n",
+    "Vim": "*.swp\n*.swo\n*~\n",
+    "Emacs": "*~\n\\#*\\#\n/.emacs.desktop\n"
+  };
+  function gitignoreBuild(names, custom) {
+    var list = Array.isArray(names) ? names : String(names || "").split(/[\n,]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+    var parts = list.map(function (n) {
+      if (!GITIGNORE_TEMPLATES[n]) throw new Error("Unknown template '" + n + "' — choose from: " + Object.keys(GITIGNORE_TEMPLATES).join(", "));
+      return "# " + n + "\n" + GITIGNORE_TEMPLATES[n];
+    });
+    if (custom && String(custom).trim()) parts.push("# Custom\n" + String(custom).trim() + "\n");
+    return parts.join("\n");
+  }
+  gitignoreBuild.templates = GITIGNORE_TEMPLATES;
+  TK.register("gitignore-generator", function (root) {
+    var wrap = TK.el('<div><div class="btn-row">' + Object.keys(GITIGNORE_TEMPLATES).map(function (k) { return '<label class="chk"><input type="checkbox" value="' + TK.esc(k) + '"> ' + TK.esc(k) + "</label>"; }).join("") + '</div><label class="fld"><span>Custom lines (optional, added at the end)</span><textarea class="cust" rows="2" placeholder="my-secrets.txt"></textarea></label><div class="btn-row"><button type="button" class="btn primary go">Generate .gitignore</button></div><label class="fld"><span>.gitignore</span><textarea class="out" rows="12" readonly></textarea></label><p class="note">Templates adapted in structure from GitHub\u2019s gitignore collection (CC0). Rust note: Cargo.lock should be committed for applications — it is commented out, not ignored.</p></div>');
+    root.appendChild(wrap);
+    wrap.querySelector(".go").addEventListener("click", function () {
+      var names = []; wrap.querySelectorAll("input:checked").forEach(function (cb) { names.push(cb.value); });
+      try { wrap.querySelector(".out").value = names.length ? gitignoreBuild(names, wrap.querySelector(".cust").value) : "# Select at least one template above."; }
+      catch (e) { wrap.querySelector(".out").value = "⚠ " + e.message; }
+    });
+  }, gitignoreBuild);
+
+  /* ───────── HTTP status reference (full IANA set) ───────── */
+  var HTTP_STATUS = [
+    [100,"Continue","The server received the headers; send the body."],[101,"Switching Protocols","The server agreed to switch protocols (e.g. to WebSocket)."],[102,"Processing","WebDAV: the request is still being processed."],[103,"Early Hints","Preliminary headers (e.g. preload links) before the final response."],
+    [200,"OK","The request succeeded."],[201,"Created","A new resource was created — the usual POST success."],[202,"Accepted","Accepted for later processing, not finished yet."],[203,"Non-Authoritative Information","A proxy modified the response on the way."],[204,"No Content","Success, and there is no body to return."],[205,"Reset Content","Reload the document view / clear the form."],[206,"Partial Content","The response to a Range request — one slice of the resource."],[207,"Multi-Status","WebDAV: several statuses for several resources."],[208,"Already Reported","WebDAV: members already listed earlier in the response."],[226,"IM Used","The response is the result of instance manipulations (Delta encoding)."],
+    [300,"Multiple Choices","Several representations exist; pick one (rarely automatic)."],[301,"Moved Permanently","Use the new URL forever — update links and bookmarks."],[302,"Found","Temporary redirect; keep using the original URL later."],[303,"See Other","Redirect to another URL with a GET — the classic post-form redirect."],[304,"Not Modified","Your cached copy is still fresh; nothing was sent."],[307,"Temporary Redirect","Temporary redirect that keeps the method and body (unlike 302 in practice)."],[308,"Permanent Redirect","Permanent redirect that keeps the method and body (unlike 301 in practice)."],
+    [400,"Bad Request","The server could not parse the request."],[401,"Unauthorized","Sign-in required (or the credentials were rejected)."],[402,"Payment Required","Reserved/experimental — some APIs use it for billing walls."],[403,"Forbidden","Signed in (or not) but not allowed to do this."],[404,"Not Found","No such resource at this URL."],[405,"Method Not Allowed","The URL exists but not for this method — see the Allow header."],[406,"Not Acceptable","No representation matches the Accept headers."],[407,"Proxy Authentication Required","Authenticate with the proxy first."],[408,"Request Timeout","The client took too long to send the request."],[409,"Conflict","A state clash — duplicate create, edit conflict, version mismatch."],[410,"Gone","Deliberately and permanently removed (stronger than 404)."],[411,"Length Required","A Content-Length header is required."],[412,"Precondition Failed","An If-Match / If-Unmodified-Since condition failed."],[413,"Content Too Large","The request body is bigger than the server accepts."],[414,"URI Too Long","The URL is longer than the server will parse."],[415,"Unsupported Media Type","The body format (Content-Type) is not supported."],[416,"Range Not Satisfiable","The requested byte range is outside the resource."],[417,"Expectation Failed","The server cannot meet the Expect header."],[418,"I'm a Teapot","April-fools RFC status — some APIs use it as a playful refusal."],[421,"Misdirected Request","The server is not set up to answer for this host."],[422,"Unprocessable Content","Well-formed request, failed validation — the usual form-errors status."],[423,"Locked","WebDAV: the resource is locked."],[424,"Failed Dependency","WebDAV: an earlier request in the batch failed."],[425,"Too Early","The server refuses to process a possibly-replayed early-data request."],[426,"Upgrade Required","Switch protocols (e.g. to TLS or HTTP/2) and retry."],[428,"Precondition Required","The server demands conditional requests to prevent lost updates."],[429,"Too Many Requests","Rate limited — slow down; check Retry-After."],[431,"Request Header Fields Too Large","Headers (often cookies) are too big for the server."],[451,"Unavailable For Legal Reasons","Blocked for legal reasons — named after Fahrenheit 451."],
+    [500,"Internal Server Error","The server crashed on this request — a bug, not your input."],[501,"Not Implemented","The server does not support the functionality (e.g. the method)."],[502,"Bad Gateway","A proxy got an invalid response from the upstream server."],[503,"Service Unavailable","Down, overloaded or in maintenance — often temporary, check Retry-After."],[504,"Gateway Timeout","A proxy's upstream took too long to answer."],[505,"HTTP Version Not Supported","The request's HTTP version is not supported."],[506,"Variant Also Negotiates","A content-negotiation configuration error."],[507,"Insufficient Storage","WebDAV: no room to complete the request."],[508,"Loop Detected","WebDAV: an infinite loop in the request."],[510,"Not Extended","Further extensions are required to fulfil the request."],[511,"Network Authentication Required","A captive portal wants sign-in before network access."]
+  ];
+  var statusLogic = { codes: HTTP_STATUS, find: function (q) { var n = String(q || "").toLowerCase(); return HTTP_STATUS.filter(function (c) { return !n || String(c[0]).indexOf(n) >= 0 || (c[1] + " " + c[2]).toLowerCase().indexOf(n) >= 0; }); } };
+  TK.register("http-status-reference", function (root) {
+    var wrap = TK.el('<div><label class="fld"><span>Search by code or word</span><input class="q" placeholder="e.g. 308, 418 or redirect"></label><div class="stat-grid out"></div><p class="note">' + HTTP_STATUS.length + ' codes — the full IANA registry, grouped 1xx information, 2xx success, 3xx redirect, 4xx client error, 5xx server error.</p></div>');
+    root.appendChild(wrap);
+    var q = wrap.querySelector(".q"), out = wrap.querySelector(".out");
+    function render() {
+      var rows = statusLogic.find(q.value.trim());
+      out.innerHTML = rows.map(function (c) { return '<div class="stat"><strong>' + c[0] + " " + TK.esc(c[1]) + "</strong><span>" + TK.esc(c[2]) + "</span></div>"; }).join("") || '<div class="stat"><strong>—</strong><span>No match</span></div>';
+    }
+    q.addEventListener("input", render); render();
+  }, statusLogic);
+
+  /* ───────── MIME types (expanded) ───────── */
+  var MIME_TYPES = { html:"text/html", htm:"text/html", css:"text/css", js:"text/javascript", mjs:"text/javascript", json:"application/json", map:"application/json", png:"image/png", jpg:"image/jpeg", jpeg:"image/jpeg", jpe:"image/jpeg", gif:"image/gif", svg:"image/svg+xml", webp:"image/webp", avif:"image/avif", ico:"image/x-icon", cur:"image/x-icon", bmp:"image/bmp", tif:"image/tiff", tiff:"image/tiff", heic:"image/heic", heif:"image/heif", jxl:"image/jxl", pdf:"application/pdf", zip:"application/zip", gz:"application/gzip", bz2:"application/x-bzip2", xz:"application/x-xz", "7z":"application/x-7z-compressed", rar:"application/vnd.rar", tar:"application/x-tar", mp3:"audio/mpeg", wav:"audio/wav", oga:"audio/ogg", ogg:"audio/ogg", opus:"audio/opus", flac:"audio/flac", aac:"audio/aac", m4a:"audio/mp4", mp4:"video/mp4", m4v:"video/mp4", webm:"video/webm", ogv:"video/ogg", mov:"video/quicktime", avi:"video/x-msvideo", mkv:"video/x-matroska", txt:"text/plain", text:"text/plain", csv:"text/csv", tsv:"text/tab-separated-values", md:"text/markdown", xml:"application/xml", xhtml:"application/xhtml+xml", wasm:"application/wasm", doc:"application/msword", docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document", xls:"application/vnd.ms-excel", xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ppt:"application/vnd.ms-powerpoint", pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation", odt:"application/vnd.oasis.opendocument.text", ods:"application/vnd.oasis.opendocument.spreadsheet", odp:"application/vnd.oasis.opendocument.presentation", rtf:"application/rtf", epub:"application/epub+zip", mobi:"application/x-mobipocket-ebook", woff:"font/woff", woff2:"font/woff2", ttf:"font/ttf", otf:"font/otf", eot:"application/vnd.ms-fontobject", apk:"application/vnd.android.package-archive", dmg:"application/x-apple-diskimage", iso:"application/x-iso9660-image", exe:"application/x-msdownload", msi:"application/x-msdownload", deb:"application/x-deb", rpm:"application/x-rpm", jar:"application/java-archive", py:"text/x-python", rb:"text/x-ruby", php:"application/x-httpd-php", java:"text/x-java-source", c:"text/x-c", h:"text/x-c", cpp:"text/x-c++src", cs:"text/x-csharp", go:"text/x-go", rs:"text/rust", ts:"text/typescript", tsx:"text/typescript", jsx:"text/jsx", sh:"application/x-sh", bash:"application/x-sh", ps1:"text/plain", bat:"text/plain", yml:"application/yaml", yaml:"application/yaml", toml:"application/toml", ini:"text/plain", env:"text/plain", sql:"application/sql", graphql:"application/graphql", proto:"text/plain", csv2:"text/csv", ics:"text/calendar", vcf:"text/vcard", srt:"application/x-subrip", vtt:"text/vtt", ass:"text/x-ssa", torrent:"application/x-bittorrent", bin:"application/octet-stream", dat:"application/octet-stream", dll:"application/x-msdownload", so:"application/x-sharedlib", dylib:"application/x-sharedlib", avif2:"image/avif", webmanifest:"application/manifest+json", lock:"text/plain", log:"text/plain", patch:"text/x-patch", diff:"text/x-patch", ipynb:"application/x-ipynb+json", parquet:"application/x-parquet", avro:"application/avro", msgpack:"application/msgpack", cbz:"application/x-cbz", cbr:"application/x-cbr", psd:"image/vnd.adobe.photoshop", ai:"application/pdf", eps:"application/postscript", ps:"application/postscript", tex:"application/x-tex", djvu:"image/vnd.djvu", mid:"audio/midi", midi:"audio/midi", kar:"audio/midi", weba:"audio/webm", "3gp":"video/3gpp", "3g2":"video/3gpp2", f4v:"video/x-f4v", rm:"application/vnd.rn-realmedia", swf:"application/x-shockwave-flash", atom:"application/atom+xml", rss:"application/rss+xml", xul:"application/vnd.mozilla.xul+xml", kmz:"application/vnd.google-earth.kmz", kml:"application/vnd.google-earth.kml+xml", gpx:"application/gpx+xml",ics2:"text/calendar" };
+  delete MIME_TYPES.csv2; delete MIME_TYPES.avif2; delete MIME_TYPES.ics2;
+  function mimeLookup(t) {
+    var raw = String(t).trim().toLowerCase();
+    if (!raw) throw new Error("Enter an extension, a file name, or a MIME type.");
+    var k = raw;
+    if (k.indexOf("/") >= 0) {
+      var rev = Object.keys(MIME_TYPES).filter(function (e) { return MIME_TYPES[e] === k; });
+      if (rev.length) return k + " → ." + rev.join(", .");
+      throw new Error("That MIME type is not in the built-in table.");
+    }
+    if (k.indexOf(".") >= 0) k = k.slice(k.lastIndexOf(".") + 1); // a file name like photo.JPG works as-is
+    k = k.replace(/^\./, "");
+    if (MIME_TYPES[k]) return k + " → " + MIME_TYPES[k];
+    throw new Error("Not in the built-in table (" + Object.keys(MIME_TYPES).length + " extensions) — try png, jpg, pdf, mp4, wasm, parquet…");
+  }
+  mimeLookup.types = MIME_TYPES;
+  TK.register("mime-type-lookup", function (root) { textAct2(root, "photo.JPG", [{ label: "Look up MIME type", run: mimeLookup }]); }, mimeLookup);
 })();

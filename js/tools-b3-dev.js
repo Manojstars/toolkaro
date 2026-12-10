@@ -3,7 +3,7 @@
 "use strict";
 function esc(s){return TK.esc(s);}
 function b64enc(t){var b=new TextEncoder().encode(t),s="";b.forEach(function(x){s+=String.fromCharCode(x);});return btoa(s);}
-function b64dec(t){var bin=atob(String(t).replace(/\s/g,""));var b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);}
+function b64dec(t){var clean=String(t).replace(/\s/g,"");if(clean.length%4===1||/[^A-Za-z0-9+/=]/.test(clean)||(clean.indexOf("=")>=0&&!/={1,2}$/.test(clean)))throw new Error("Invalid Base64: check the length (must be a multiple of 4 with padding) and that only A-Z, a-z, 0-9, + / and = padding are used.");var bin;try{bin=atob(clean);}catch(e){throw new Error("Invalid Base64 input: "+e.message);}var b=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return new TextDecoder().decode(b);}
 function b64urlEncStr(s){return b64enc(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
 function b64urlDecStr(s){s=String(s).replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return b64dec(s);}
 function hexToRgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(function(c){return c+c;}).join("");var n=parseInt(h,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255};}
@@ -13,9 +13,21 @@ function hslToRgb(h,s,l){h=((h%360)+360)%360/360;s/=100;l/=100;if(s===0){var v=M
 function luminance(r,g,b){function f(c){c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);}return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);}
 function contrastRatio(a,b){var c1=hexToRgb(a),c2=hexToRgb(b);var l1=luminance(c1.r,c1.g,c1.b),l2=luminance(c2.r,c2.g,c2.b);var hi=Math.max(l1,l2),lo=Math.min(l1,l2);return Math.round((hi+0.05)/(lo+0.05)*100)/100;}
 function mdRender(t){
- function inl(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\[([^\]]+)\]\(([^)]+)\)/g,'<a href="$2">$1</a>');}
+ function inl(s){return esc(s).replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\[([^\]]+)\]\(((?:[^()]|\([^()]*\))+)\)/g,function(m,text,url){url=url.trim();if(/^\s*(javascript|data|vbscript):/i.test(url))return text+" ("+url.replace(/[<>"']/g,"")+" — link blocked for safety)";return '<a href="'+url.replace(/"/g,"%22")+'">'+text+"</a>";});} // balanced one level of parens in the URL; dangerous schemes are not linked
  var out=[],inList=false,inCode=false,codeBuf=[];
- String(t).split("\n").forEach(function(l){
+ var mdLines=String(t).split("\n");
+ for(var mi=0;mi<mdLines.length;mi++){
+  var ml=mdLines[mi];
+  if(/^\s*\|.*\|\s*$/.test(ml)&&mi+1<mdLines.length&&/^\s*\|[\s:|-]+\|\s*$/.test(mdLines[mi+1])&&/-/.test(mdLines[mi+1])){
+   if(inList){out.push("</ul>");inList=false;}
+   var cells=function(row){return row.trim().replace(/^\||\|$/g,"").split("|").map(function(x){return inl(x.trim());});};
+   var head=cells(ml);mi++;
+   var bodyRows=[];while(mi+1<mdLines.length&&/^\s*\|.*\|\s*$/.test(mdLines[mi+1])){mi++;bodyRows.push(cells(mdLines[mi]));}
+   out.push("<table><thead><tr>"+head.map(function(h){return "<th>"+h+"</th>";}).join("")+"</tr></thead><tbody>"+bodyRows.map(function(r){return "<tr>"+r.map(function(c){return "<td>"+c+"</td>";}).join("")+"</tr>";}).join("")+"</tbody></table>");
+   continue;
+  }
+ }
+ mdLines.forEach(function(l){
   if(/^```/.test(l)){if(inCode){out.push("<pre><code>"+esc(codeBuf.join("\n"))+"</code></pre>");codeBuf=[];inCode=false;}else inCode=true;return;}
   if(inCode){codeBuf.push(l);return;}
   var m;
@@ -34,12 +46,12 @@ function intToIp(n){return[(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join("."
 function parseCidr(c){var m=String(c).trim().match(/^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2})$/);if(!m)throw new Error("Enter CIDR like 192.168.1.0/24");var bits=+m[2];if(bits<0||bits>32)throw new Error("Prefix must be 0-32");var ip=ipToInt(m[1]);var mask=bits===0?0:(0xFFFFFFFF<<(32-bits))>>>0;return{ip:ip,bits:bits,mask:mask,net:(ip&mask)>>>0};}
 // ---------- Regex patterns library ----------
 var REGEX_PATTERNS=[
- {name:"Email address",pattern:"[^\\s@]+@[^\\s@]+\\.[^\\s@]+",desc:"Matches a simple email shape — a local part, @, domain and a dot-TLD. Good for form hints, not full RFC validation."},
+ {name:"Email address",pattern:"[^\\s@]+@[^\\s@]+\\.[^\\s@]+",desc:"Matches a simple email shape only. It does NOT catch: quoted local parts, internationalised addresses, missing-TLD intranet addresses, or addresses that look right but have no mailbox. Use it for form hints, never as proof an address exists."},
  {name:"URL (http/https)",pattern:"https?:\\/\\/[^\\s]+",desc:"Matches http or https URLs up to the next whitespace."},
- {name:"IPv4 address",pattern:"\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b",desc:"Matches four dot-separated number groups. Range-check octets separately if you need strict validity."},
+ {name:"IPv4 address",pattern:"\\b(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\b",desc:"Range-checked: every octet is 0-255, so 999.999.999.999 does NOT match (the old \\d{1,3} version blessed it)."},
  {name:"Date YYYY-MM-DD",pattern:"\\d{4}-\\d{2}-\\d{2}",desc:"Matches an ISO-style calendar date with zero-padded month and day."},
  {name:"Time HH:MM (24h)",pattern:"(?:[01]\\d|2[0-3]):[0-5]\\d",desc:"Matches a 24-hour clock time from 00:00 to 23:59."},
- {name:"Hex colour",pattern:"#[0-9a-fA-F]{6}\\b",desc:"Matches a six-digit hex colour such as #FF5C38."},
+ {name:"Hex colour",pattern:"#[0-9a-fA-F]{3,4}\\b|#[0-9a-fA-F]{6}\\b|#[0-9a-fA-F]{8}\\b",desc:"Matches 3, 4, 6 or 8-digit hex colours (#RGB, #RGBA, #RRGGBB, #RRGGBBAA) such as #FF5C38."},
  {name:"Slug",pattern:"^[a-z0-9]+(?:-[a-z0-9]+)*$",desc:"Lowercase words joined by single hyphens — the shape used in URL slugs."},
  {name:"Username",pattern:"^[a-zA-Z0-9_]{3,16}$",desc:"Three to sixteen letters, digits or underscores."},
  {name:"Strong password",pattern:"^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,}$",desc:"At least eight characters with lower, upper, digit and symbol — enforced with lookaheads."},
@@ -70,7 +82,7 @@ TK.register("regex-patterns-library",function(root){
 // ---------- Encoders (six dedicated pages) ----------
 TK.register("base64-encoder",function(root){TK.textTool(root,{placeholder:"Text to encode…",live:true,actions:[{label:"Encode to Base64",run:b64enc}]});},b64enc);
 TK.register("base64-decoder",function(root){TK.textTool(root,{placeholder:"Paste Base64…",live:true,actions:[{label:"Decode from Base64",run:b64dec}]});},b64dec);
-function urlEnc(t){return encodeURIComponent(t);} function urlDec(t){return decodeURIComponent(t);}
+function urlEnc(t){return encodeURIComponent(t);} function urlDec(t){try{return decodeURIComponent(t);}catch(e){throw new Error("Malformed percent-encoding (a bare % or bad %XX sequence): "+e.message);}}
 TK.register("url-encoder-tool",function(root){TK.textTool(root,{live:true,actions:[{label:"Encode URL component",run:urlEnc},{label:"Encode full URL",run:function(t){return encodeURI(t);}}]});},urlEnc);
 TK.register("url-decoder-tool",function(root){TK.textTool(root,{live:true,actions:[{label:"Decode URL component",run:urlDec},{label:"Decode full URL",run:function(t){return decodeURI(t);}}]});},urlDec);
 function htmlEnc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
@@ -78,7 +90,7 @@ function htmlDec(t){var ta=document.createElement("textarea");ta.innerHTML=t;ret
 TK.register("html-encoder-tool",function(root){TK.textTool(root,{live:true,actions:[{label:"Encode HTML entities",run:htmlEnc}]});},htmlEnc);
 TK.register("html-decoder-tool",function(root){TK.textTool(root,{live:true,actions:[{label:"Decode HTML entities",run:htmlDec}]});},htmlDec);
 // ---------- Unix timestamp ----------
-function tsConvert(v){var n=Number(v);if(!isFinite(n))throw new Error("Enter a numeric timestamp.");var ms=Math.abs(n)<1e11?n*1000:n;var d=new Date(ms);if(isNaN(d.getTime()))throw new Error("Timestamp out of range.");return{sec:Math.floor(d.getTime()/1000),ms:d.getTime(),iso:d.toISOString(),utc:d.toUTCString(),local:d.toString()};}
+function tsConvert(v){var n=Number(v);if(!isFinite(n)){var dp=Date.parse(String(v));if(isNaN(dp))throw new Error("Enter a numeric timestamp or a valid ISO date.");n=dp;return{sec:Math.floor(n/1000),ms:n,iso:new Date(n).toISOString(),utc:new Date(n).toUTCString(),local:new Date(n).toString()};}var ms=Math.abs(n)<1e11?n*1000:n;var d=new Date(ms);if(isNaN(d.getTime()))throw new Error("Timestamp out of range.");return{sec:Math.floor(d.getTime()/1000),ms:d.getTime(),iso:d.toISOString(),utc:d.toUTCString(),local:d.toString()};}
 TK.register("unix-timestamp-tool",function(root){
  var wrap=TK.el('<div><div class="stat-grid"><div class="stat"><strong class="now-s">–</strong><span>Current epoch (seconds)</span></div><div class="stat"><strong class="now-ms">–</strong><span>Current epoch (milliseconds)</span></div></div><label class="fld"><span>Timestamp (seconds or milliseconds) or ISO date</span><input class="v" placeholder="1765000000"></label><div class="btn-row"><button type="button" class="btn primary go">Convert</button></div><div class="calc-result res"></div></div>');
  root.appendChild(wrap);
@@ -87,7 +99,7 @@ TK.register("unix-timestamp-tool",function(root){
  wrap.querySelector(".go").addEventListener("click",function(){var v=wrap.querySelector(".v").value.trim();var res=wrap.querySelector(".res");try{var r=isNaN(Number(v))?tsConvert(new Date(v).getTime()):tsConvert(v);res.innerHTML="<p><strong>ISO:</strong> "+esc(r.iso)+"</p><p><strong>UTC:</strong> "+esc(r.utc)+"</p><p><strong>Local:</strong> "+esc(r.local)+"</p><p><strong>Seconds:</strong> "+r.sec+" &nbsp; <strong>Milliseconds:</strong> "+r.ms+"</p>";}catch(e){res.innerHTML='<p class="err">⚠ '+esc(e.message)+"</p>";}});
 },tsConvert);
 // ---------- YAML formatter (common subset) ----------
-function yamlScalar(v){if(v==="")return v;if(/^(true|false)$/i.test(v))return v.toLowerCase();if(/^-?\d+(\.\d+)?$/.test(v))return v;return v;}
+function yamlScalar(v){if(v==="")return v;if(/^(true|false)$/i.test(v))return v.toLowerCase();if(/^-?(0|[1-9]\d*)(\.\d+)?$/.test(v)&&!/^-?\d+\.\d*0$/.test(v))return v;if(/^-?\d/.test(v))return JSON.stringify(v);return v;} // numeric-looking values that are not canonical numbers (00123, 1.20) stay quoted so their type/text survives
 function yamlFormat(t){
  var lines=String(t).replace(/\t/g,"  ").split("\n");var out=[];
  lines.forEach(function(raw){
@@ -127,7 +139,7 @@ function parseUA(ua){
  if(/Edg\//.test(ua))browser="Microsoft Edge";else if(/OPR\/|Opera/.test(ua))browser="Opera";else if(/Chrome\//.test(ua)&&!/Edg/.test(ua))browser="Google Chrome";else if(/Firefox\//.test(ua))browser="Mozilla Firefox";else if(/Safari\//.test(ua)&&!/Chrome/.test(ua))browser="Apple Safari";else if(/MSIE|Trident/.test(ua))browser="Internet Explorer";
  var os="Unknown";if(/Windows NT 10/.test(ua))os="Windows 10/11";else if(/Windows/.test(ua))os="Windows";else if(/Android/.test(ua))os="Android";else if(/iPhone|iPad|iPod/.test(ua))os="iOS";else if(/Mac OS X/.test(ua))os="macOS";else if(/Linux/.test(ua))os="Linux";
  var device=/Mobile|Android.*Mobile|iPhone/.test(ua)?"Mobile":(/iPad|Tablet/.test(ua)?"Tablet":"Desktop");
- var engine=/AppleWebKit/.test(ua)?"WebKit / Blink family":(/Gecko\//.test(ua)?"Gecko":"Unknown");
+ var engine=/Edg\/|Chrome\/|OPR\//.test(ua)?"Blink (Chromium)":(/Firefox\//.test(ua)?"Gecko":(/AppleWebKit/.test(ua)?"WebKit":(/Gecko\//.test(ua)?"Gecko":"Unknown"))); // Safari is WebKit, full stop — Blink is the Chromium fork
  var ver=(ua.match(/(?:Chrome|Firefox|Safari|Edg|Version)\/([\d.]+)/)||[])[1]||"";
  return{browser:browser,version:ver,os:os,device:device,engine:engine,raw:ua};
 }
@@ -150,7 +162,7 @@ TK.register("keyboard-inspector",function(root){
 function textToBinary(t){return Array.from(new TextEncoder().encode(t)).map(function(b){return("0000000"+b.toString(2)).slice(-8);}).join(" ");}
 function binaryToText(t){var bits=String(t).replace(/\s/g,"");if(/[^01]/.test(bits))throw new Error("Binary input may only contain 0 and 1.");if(bits.length%8)throw new Error("Binary length must be a multiple of 8.");var b=[];for(var i=0;i<bits.length;i+=8)b.push(parseInt(bits.substr(i,8),2));return new TextDecoder().decode(new Uint8Array(b));}
 function textToOctal(t){return Array.from(new TextEncoder().encode(t)).map(function(b){return("00"+b.toString(8)).slice(-3);}).join(" ");}
-function octalToText(t){var parts=String(t).trim().split(/\s+/).filter(Boolean);var b=parts.map(function(p){if(/[^0-7]/.test(p))throw new Error("Invalid octal digit in: "+p);return parseInt(p,8);});return new TextDecoder().decode(new Uint8Array(b));}
+function octalToText(t){var parts=String(t).trim().split(/\s+/).filter(Boolean);var b=parts.map(function(p){if(/[^0-7]/.test(p))throw new Error("Invalid octal digit in: "+p);var v=parseInt(p,8);if(v>255)throw new Error("Octal group "+p+" is "+v+", which is larger than one byte (max 377 octal / 255) — split it into byte-sized groups.");return v;});return new TextDecoder().decode(new Uint8Array(b));}
 TK.register("text-binary-converter",function(root){TK.textTool(root,{actions:[{label:"Text → Binary",run:textToBinary},{label:"Binary → Text",run:binaryToText}]});},{textToBinary:textToBinary,binaryToText:binaryToText,encode:textToBinary,decode:binaryToText});
 TK.register("text-octal-converter",function(root){TK.textTool(root,{actions:[{label:"Text → Octal",run:textToOctal},{label:"Octal → Text",run:octalToText}]});},{textToOctal:textToOctal,octalToText:octalToText,encode:textToOctal,decode:octalToText});
 // ---------- JSONPath tester (real subset) ----------
@@ -287,6 +299,10 @@ var HTTP_HEADERS=[
  ["X-Content-Type-Options","nosniff stops browsers guessing a different content type."],
  ["Strict-Transport-Security","Tells browsers to use HTTPS for future visits to the site."]
 ];
+HTTP_HEADERS.push(
+ ["Accept-Language","Languages the client prefers for the response."],["Accept-Charset","Character sets the client can handle (largely historical)."],["Connection","Controls whether the connection stays open after this transaction."],["Content-Encoding","Compression applied to the body, e.g. gzip or br."],["Content-Disposition","Tells the browser to download (attachment) or display (inline) the body, with a filename."],["Date","When the message was sent."],["Expires","When the response is considered stale (older caching header)."],["Pragma","Legacy cache control, e.g. no-cache."],["Trailer","Headers that follow a chunked body."],["Transfer-Encoding","How the body is framed on the wire, e.g. chunked."],["Upgrade","Asks to switch protocols, e.g. to a WebSocket."],["Via","Proxies the message passed through."],["Warning","Extra information about the message status (deprecated but still seen)."],
+ ["Access-Control-Allow-Methods","Methods allowed for cross-origin requests."],["Access-Control-Allow-Headers","Headers allowed in cross-origin requests."],["Access-Control-Max-Age","How long a preflight result may be cached."],["Access-Control-Expose-Headers","Response headers scripts may read cross-origin."],["Vary","Response headers that change the stored variant, e.g. Accept-Encoding."],["Age","Seconds the response has been in a proxy cache."],["Allow","Methods a resource supports — sent with 405 responses."],["Server","Software the origin server identifies itself as."],["X-Frame-Options","Whether the page may be framed (clickjacking protection)."],["X-XSS-Protection","Legacy browser XSS filter toggle."],["Referrer-Policy","How much referrer information to send."],["Content-Security-Policy","Rules for which sources a page may load content from."],["Cross-Origin-Opener-Policy","Isolates the browsing context from cross-origin windows."],["Cross-Origin-Resource-Policy","Who may embed this resource."],["Permissions-Policy","Which browser features the page may use."],["If-Modified-Since","Conditional request: only send if changed since this date."],["If-Match","Conditional request: only proceed if the ETag matches."],["Range","Request only part of a resource (used for resumable downloads and media)."],["If-Range","Range request conditional on the resource not having changed."],["TE","Transfer encodings the client accepts."],["Forwarded","The original client/proxy chain (standardised X-Forwarded-For)."],["X-Forwarded-For","Client IP as seen through proxies (de facto standard)."],["X-Forwarded-Host","Original host through a proxy."],["X-Forwarded-Proto","Original protocol (http/https) through a proxy."],["X-Request-ID","Correlation ID for tracing a request across services."],["WWW-Authenticate","Authentication scheme the server demands — sent with 401."],["Proxy-Authenticate","Authentication demanded by a proxy — sent with 407."],["Authorization (Basic)","Base64 user:password — only safe over HTTPS."],["Authorization (Bearer)","An access token, common for APIs and OAuth 2.0."],["DNT","Legacy Do Not Track preference."],["Sec-Fetch-Site","Fetch metadata: same-origin, same-site, cross-site or none."],["Sec-Fetch-Mode","Fetch metadata: the request mode, e.g. navigate or cors."],["Sec-CH-UA","Client hint: browser brand list."],["Priority","Request importance hint (u=0 is highest)."],["Link","Relationships to other resources, e.g. preload or canonical."],["Set-Cookie (attributes)","Secure, HttpOnly, SameSite and Max-Age attributes ride on Set-Cookie."],["Clear-Site-Data","Tells the browser to clear cookies/storage for the site."],["Alt-Svc","Advertises the same service on another protocol, e.g. HTTP/3."],["Early-Data","Marks a request sent in TLS early data (0-RTT)."],["Save-Data","Client asks for lighter responses to save data."],["Device-Memory","Client hint: approximate device RAM in GB."]
+);
 TK.register("http-headers-reference",function(root){
  var wrap=TK.el('<div><label class="fld"><span>Search headers</span><input class="q"></label><table class="ref-table"><thead><tr><th>Header</th><th>What it does</th></tr></thead><tbody class="tb"></tbody></table></div>');root.appendChild(wrap);
  function draw(){var q=wrap.querySelector(".q").value.toLowerCase();wrap.querySelector(".tb").innerHTML=HTTP_HEADERS.filter(function(r){return !q||(r[0]+" "+r[1]).toLowerCase().indexOf(q)>=0;}).map(function(r){return"<tr><td><code>"+esc(r[0])+"</code></td><td>"+esc(r[1])+"</td></tr>";}).join("");}
@@ -314,6 +330,9 @@ var GIT_CMDS=[
  ["git tag v1.0.0","Mark the current commit with a version tag."],
  ["git remote -v","List configured remotes and their URLs."]
 ];
+GIT_CMDS.push(
+ ["git switch -c <branch>","Create a branch and switch to it (modern checkout -b)."],["git checkout -b <branch>","Create and switch to a branch (older spelling)."],["git branch -d <branch>","Delete a merged branch."],["git branch -a","List local and remote-tracking branches."],["git log --graph --oneline --all","Draw the branch graph for all branches."],["git log -p","History with the full diff of each commit."],["git show <sha>","Show one commit and its diff."],["git blame <file>","Who last changed each line of a file."],["git bisect start","Binary-search history for the commit that introduced a bug."],["git revert <sha>","Undo a commit by creating a new opposite commit (safe for shared branches)."],["git reset --hard HEAD","Discard all uncommitted changes — destructive."],["git clean -fd","Delete untracked files and folders — destructive."],["git stash list","List stashed change sets."],["git stash pop","Re-apply the newest stash and drop it."],["git stash apply","Re-apply a stash but keep it in the list."],["git remote add <name> <url>","Register a new remote."],["git remote remove <name>","Remove a remote."],["git push -u origin <branch>","Push and set the upstream for future bare git push/pull."],["git push --tags","Push all local tags."],["git fetch --prune","Fetch and drop remote-tracking branches deleted upstream."],["git pull --rebase","Fetch, then replay local commits on top of upstream."],["git merge --no-ff <branch>","Force a merge commit even when a fast-forward is possible."],["git rebase -i HEAD~3","Interactively edit the last 3 commits."],["git cherry-pick --no-commit <sha>","Apply a commit's changes without committing them."],["git tag -a v1.0 -m \"msg\"","Create an annotated tag."],["git describe --tags","Name the most recent reachable tag."],["git diff HEAD","All changes (staged and unstaged) versus HEAD."],["git diff <a>..<b>","Changes between two commits or branches."],["git restore --staged <file>","Unstage a file, keeping its changes."],["git rm <file>","Delete a file and stage the deletion."],["git mv <old> <new>","Rename a tracked file."],["git config --global user.name","Set the name recorded on your commits."],["git config --list","Show every configuration value and its source."],["git init -b main","Create a repo whose first branch is main."],["git clone --depth 1 <url>","Shallow clone — latest snapshot only, much faster for big repos."],["git submodule update --init","Fetch and check out recorded submodules."],["git worktree add <path> <branch>","Check out another branch in a second folder."],["git shortlog -sn","Commit counts per author."],["git reflog","History of where HEAD has pointed — the recovery tool."],["git fsck","Check the object database for corruption."],["git gc","Garbage-collect and pack the repository."],["git archive HEAD","Export a snapshot tar/zip without history."],["git switch --detach <sha>","Inspect an old commit in detached HEAD state."]
+);
 TK.register("git-command-reference",function(root){
  var wrap=TK.el('<div><label class="fld"><span>Search commands</span><input class="q"></label><table class="ref-table"><thead><tr><th>Command</th><th>What it does</th></tr></thead><tbody class="tb"></tbody></table></div>');root.appendChild(wrap);
  function draw(){var q=wrap.querySelector(".q").value.toLowerCase();wrap.querySelector(".tb").innerHTML=GIT_CMDS.filter(function(r){return !q||(r[0]+" "+r[1]).toLowerCase().indexOf(q)>=0;}).map(function(r){return"<tr><td><code>"+esc(r[0])+"</code></td><td>"+esc(r[1])+"</td></tr>";}).join("");}
@@ -326,26 +345,26 @@ TK.register("ascii-table-tool",function(root){
  root.appendChild(TK.el('<div><p class="note">The full 7-bit ASCII set, codes 0–127, generated programmatically.</p><table class="ref-table"><thead><tr><th>Dec</th><th>Hex</th><th>Oct</th><th>Bin</th><th>Char</th></tr></thead><tbody>'+rows+"</tbody></table></div>"));
 },asciiRow);
 // ---------- Commit builder / GitHub parser ----------
-function buildCommit(o){var head=o.type+(o.scope?"("+o.scope+")":"")+(o.breaking?"!":"")+": "+o.description;var parts=[head];if(o.body)parts.push("",o.body);if(o.breaking&&o.breakingNote)parts.push("","BREAKING CHANGE: "+o.breakingNote);else if(o.breaking)parts.push("","BREAKING CHANGE: "+o.description);if(o.footer)parts.push("",o.footer);return parts.join("\n");}
+function buildCommit(o){if(!o.description||!String(o.description).trim())throw new Error("A description is required — \"feat: \" with nothing after it is not a valid commit.");if(o.scope&&!/^[A-Za-z0-9._/-]+$/.test(o.scope))throw new Error("Scope may only contain letters, digits, dot, dash, underscore and slash.");var head=o.type+(o.scope?"("+o.scope+")":"")+(o.breaking?"!":"")+": "+o.description;var parts=[head];if(o.body)parts.push("",o.body);if(o.breaking&&o.breakingNote)parts.push("","BREAKING CHANGE: "+o.breakingNote);else if(o.breaking)parts.push("","BREAKING CHANGE: "+o.description);if(o.footer)parts.push("",o.footer);return parts.join("\n");}
 TK.register("conventional-commit-builder",function(root){
  var wrap=TK.el('<div><div class="btn-row"><label class="fld"><span>Type</span><select class="t"><option>feat</option><option>fix</option><option>docs</option><option>style</option><option>refactor</option><option>perf</option><option>test</option><option>build</option><option>ci</option><option>chore</option><option>revert</option></select></label><label class="fld grow"><span>Scope (optional)</span><input class="s" placeholder="auth"></label><label class="chk"><input type="checkbox" class="br"> Breaking</label></div><label class="fld"><span>Description (imperative, lowercase, no full stop)</span><input class="d" placeholder="add token refresh"></label><label class="fld"><span>Body (optional)</span><textarea class="b" rows="3"></textarea></label><label class="fld"><span>Commit message</span><textarea class="out" rows="5" readonly></textarea></label></div>');root.appendChild(wrap);
  function up(){wrap.querySelector(".out").value=buildCommit({type:wrap.querySelector(".t").value,scope:wrap.querySelector(".s").value.trim(),description:wrap.querySelector(".d").value.trim()||"describe the change",body:wrap.querySelector(".b").value.trim(),breaking:wrap.querySelector(".br").checked});}
  wrap.addEventListener("input",up);wrap.addEventListener("change",up);up();
 },buildCommit);
-function parseGithubUrl(u){var m=String(u).trim().match(/github\.com\/([^\/]+)\/([^\/\s#?]+)(?:\/(?:tree|blob)\/([^\/]+)(?:\/(.*))?)?/);if(!m)throw new Error("Not a recognisable GitHub URL.");return{owner:m[1],repo:m[2].replace(/\.git$/,""),branch:m[3]||null,path:m[4]||null};}
+function parseGithubUrl(u){var s=String(u).trim();var m=s.match(/github\.com\/([^\/]+)\/([^\/\s#?]+)(?:\/(.*))?$/);if(!m)throw new Error("Not a recognisable GitHub URL.");var rest=(m[3]||"").split(/[?#]/)[0];var seg=rest?rest.split("/"):[];var out={owner:m[1],repo:m[2].replace(/\.git$/,""),branch:null,path:null,page:seg[0]||"repo home"};if(seg[0]==="tree"||seg[0]==="blob"){out.page=seg[0];out.branch=seg[1]||null;out.path=seg.slice(2).join("/")||null;out.branchNote="Branch is the first segment after "+seg[0]+" — ambiguous if the branch name itself contains slashes (e.g. feature/login).";}else if(["issues","pull","pulls","releases","actions","wiki","settings","commits","tags"].indexOf(seg[0])>=0){out.page=seg[0];out.path=rest;}return out;}
 TK.register("github-url-parser",function(root){TK.textTool(root,{placeholder:"https://github.com/owner/repo/blob/main/src/app.js",actions:[{label:"Parse GitHub URL",run:function(t){return JSON.stringify(parseGithubUrl(t),null,2);}}]});},parseGithubUrl);
 // ---------- SQL / CSV generators ----------
-function sqlVal(v){if(v===null||v===undefined||v==="")return"NULL";if(typeof v==="number")return String(v);if(typeof v==="boolean")return v?"1":"0";return"'"+String(v).replace(/'/g,"''")+"'";}
+function sqlVal(v){if(v===null||v===undefined)return"NULL";if(typeof v==="number")return String(v);if(typeof v==="boolean")return v?"1":"0";if(typeof v==="object")return"'"+JSON.stringify(v).replace(/'/g,"''")+"'";return"'"+String(v).replace(/'/g,"''")+"'";} // objects/arrays are JSON-encoded, never "[object Object]"
 function jsonToSqlInsert(jsonText,table){
  var data=JSON.parse(jsonText);if(!Array.isArray(data)||!data.length)throw new Error("Expected a JSON array of objects.");
- table=table||"my_table";var cols=Object.keys(data[0]);
+ table=String(table||"my_table").trim();if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(table))throw new Error("Table name must be a plain identifier (letters, digits, underscore, not starting with a digit) — it is inserted into the SQL unquoted.");var cols=[];data.forEach(function(r){if(!r||typeof r!=="object"||Array.isArray(r))throw new Error("Every row must be a JSON object.");Object.keys(r).forEach(function(k){if(cols.indexOf(k)<0)cols.push(k);});}); // union of columns across ALL rows; missing values become NULL
  return data.map(function(row){return"INSERT INTO "+table+" ("+cols.join(", ")+") VALUES ("+cols.map(function(c){return sqlVal(row[c]);}).join(", ")+");";}).join("\n");
 }
 TK.register("json-to-sql-insert",function(root){
  var ctl=TK.el('<div class="btn-row"><label class="fld grow"><span>Table name</span><input class="tb" value="users"></label></div>');root.appendChild(ctl);
  TK.textTool(root,{placeholder:'[{"id":1,"name":"Asha"}]',actions:[{label:"Generate INSERT statements",run:function(t){return jsonToSqlInsert(t,ctl.querySelector(".tb").value.trim()||"my_table");}}]});
 },jsonToSqlInsert);
-function buildSqlInsert(table,columns,rows){return rows.map(function(r){return"INSERT INTO "+table+" ("+columns.join(", ")+") VALUES ("+r.map(function(v){if(v===""||v===null)return"NULL";return isNaN(Number(v))||String(v).trim()===""?sqlVal(v):String(Number(v));}).join(", ")+");";}).join("\n");}
+function buildSqlInsert(table,columns,rows){return rows.map(function(r){return"INSERT INTO "+table+" ("+columns.join(", ")+") VALUES ("+r.map(function(v){if(v===""||v===null||v===undefined)return"NULL";return sqlVal(String(v));}).join(", ")+");";}).join("\n");} // every value is quoted as text by default, so 007 stays '007' — numbers are never guessed
 TK.register("sql-insert-generator",function(root){
  var wrap=TK.el('<div><label class="fld"><span>Table name</span><input class="tb" value="users"></label><label class="fld"><span>Columns (comma separated)</span><input class="cols" value="id, name, city"></label><label class="fld"><span>Rows (one per line, comma separated)</span><textarea class="rows" rows="4">1, Asha, Pune\n2, Ravi, Goa</textarea></label><div class="btn-row"><button type="button" class="btn primary go">Generate INSERTs</button></div><label class="fld"><span>SQL</span><textarea class="out" rows="6" readonly></textarea></label></div>');root.appendChild(wrap);
  wrap.querySelector(".go").addEventListener("click",function(){var cols=wrap.querySelector(".cols").value.split(",").map(function(s){return s.trim();}).filter(Boolean);var rows=wrap.querySelector(".rows").value.split("\n").filter(function(l){return l.trim();}).map(function(l){return l.split(",").map(function(s){return s.trim();});});wrap.querySelector(".out").value=buildSqlInsert(wrap.querySelector(".tb").value.trim()||"my_table",cols,rows);});
@@ -368,22 +387,32 @@ TK.register("mock-csv-generator",function(root){
 },mockCsv);
 // ---------- HTML formatter + playgrounds ----------
 function htmlFormat(t){
- var s=String(t).replace(/>\s+</g,"><").trim();var depth=0;var voidTags={area:1,base:1,br:1,col:1,embed:1,hr:1,img:1,input:1,link:1,meta:1,param:1,source:1,track:1,wbr:1};
- var parts=s.split(/(?=<)/).filter(function(x){return x.trim();});
- return parts.map(function(part){
-  var trimmed=part.trim();var isClose=/^<\//.test(trimmed);if(isClose)depth=Math.max(0,depth-1);
-  var line="  ".repeat(depth)+trimmed;
-  var m=trimmed.match(/^<([a-zA-Z0-9-]+)/);var selfClose=/\/>$/.test(trimmed)||(m&&voidTags[m[1].toLowerCase()])||/^<!/.test(trimmed);
-  if(!isClose&&!selfClose&&!/<\//.test(trimmed.slice(1)))depth++;
-  return line;
- }).join("\n");
+ var INLINE={a:1,b:1,i:1,em:1,strong:1,span:1,code:1,small:1,sub:1,sup:1,mark:1,abbr:1,time:1,u:1,s:1};
+ var VOID={area:1,base:1,br:1,col:1,embed:1,hr:1,img:1,input:1,link:1,meta:1,param:1,source:1,track:1,wbr:1};
+ // Protect <pre>…</pre> blocks verbatim.
+ var pres=[];var s=String(t).replace(/<pre[\s\S]*?<\/pre>/gi,function(m){pres.push(m);return "\u0001PRE"+(pres.length-1)+"\u0002";});
+ var toks=s.match(/<[^>]+>|[^<]+/g)||[];
+ var lines=[],depth=0,cur=null;
+ function flush(){if(cur!==null){lines.push("  ".repeat(Math.max(0,depth))+cur);cur=null;}}
+ toks.forEach(function(tok){
+  if(tok[0]!=="<"){var txt=tok.replace(/\s+/g," ");if(txt.trim()==="")return;if(cur===null)cur=txt.trim();else cur+=txt;return;}
+  var m=tok.match(/^<\/?\s*([a-zA-Z0-9-]+)/);var name=m?m[1].toLowerCase():"";var isClose=/^<\//.test(tok);
+  if(INLINE[name]){if(cur===null)cur=tok;else cur+=tok;return;}
+  if(isClose){flush();depth=Math.max(0,depth-1);cur=tok;flush();return;}
+  flush();cur=tok;
+  var selfClose=/\/>$/.test(tok)||VOID[name]||/^<!/.test(tok);
+  flush();if(!selfClose)depth++;
+ });
+ flush();
+ return lines.join("\n").replace(/\u0001PRE(\d+)\u0002/g,function(mm,n){return pres[Number(n)];});
 }
 TK.register("html-formatter-tool",function(root){TK.textTool(root,{placeholder:"<div><p>Hello</p></div>",actions:[{label:"Format HTML",run:htmlFormat}]});},htmlFormat);
 TK.register("html-css-js-playground",function(root){
- var wrap=TK.el('<div><label class="fld"><span>HTML</span><textarea class="h" rows="4"><h1>Hello</h1><p>Edit me.</p></textarea></label><label class="fld"><span>CSS</span><textarea class="c" rows="3">h1 { color: teal; }</textarea></label><label class="fld"><span>JavaScript</span><textarea class="j" rows="3">console.log("hi");</textarea></label><div class="btn-row"><button type="button" class="btn primary go">Run preview</button></div><iframe class="pv" title="preview" style="width:100%;height:220px;border:1px solid #ccc;background:#fff"></iframe></div>');root.appendChild(wrap);
- function go(){var doc="<!doctype html><html><head><style>"+wrap.querySelector(".c").value+"</style></head><body>"+wrap.querySelector(".h").value+"<script>"+wrap.querySelector(".j").value.replace(/<\/script>/gi,"<\\/script>")+"<\/script></body></html>";wrap.querySelector(".pv").srcdoc=doc;}
+ var wrap=TK.el('<div><label class="fld"><span>HTML</span><textarea class="h" rows="4"><h1>Hello</h1><p>Edit me.</p></textarea></label><label class="fld"><span>CSS</span><textarea class="c" rows="3">h1 { color: teal; }</textarea></label><label class="fld"><span>JavaScript</span><textarea class="j" rows="3">console.log("hi");</textarea></label><div class="btn-row"><button type="button" class="btn primary go">Run preview</button></div><iframe class="pv" title="preview" style="width:100%;height:220px;border:1px solid #ccc;background:#fff"></iframe><label class="fld"><span>Console output (from the preview)</span><textarea class="logs" rows="4" readonly></textarea></label></div>');root.appendChild(wrap);
+ function go(){var bridge='<script>var F=function(a){try{return typeof a==="object"?JSON.stringify(a):String(a);}catch(e){return String(a);}};["log","error","warn","info"].forEach(function(k){var o=console[k];console[k]=function(){try{parent.postMessage({tklog:k+": "+Array.prototype.map.call(arguments,F).join(" ")},"*");}catch(e){}if(o)o.apply(console,arguments);};});window.addEventListener("error",function(e){parent.postMessage({tklog:"error: "+e.message},"*");});<\/script>';var doc="<!doctype html><html><head><style>"+wrap.querySelector(".c").value+"</style></head><body>"+wrap.querySelector(".h").value+bridge+"<script>"+wrap.querySelector(".j").value.replace(/<\/script>/gi,"<\\/script>")+"<\/script></body></html>";wrap.querySelector(".pv").srcdoc=doc;}
  wrap.querySelector(".go").addEventListener("click",go);go();
-},function(o){return"<!doctype html><style>"+(o.css||"")+"</style>"+(o.html||"");});
+ window.addEventListener("message",function(e){if(e.data&&e.data.tklog){var lg=wrap.querySelector(".logs");if(lg)lg.value+=(lg.value?"\n":"")+e.data.tklog;}});
+},function(o){return"<!doctype html><html><head><style>"+(o.css||"")+"</style></head><body>"+(o.html||"")+"<script>"+String(o.js||"").replace(/<\/script>/gi,"<\\/script>")+"<\/script></body></html>";});
 function cssPlaygroundCss(o){return"background: "+o.bg+";\ncolor: "+o.color+";\nfont-size: "+o.size+"px;\nborder-radius: "+o.radius+"px;\npadding: "+o.padding+"px;";}
 TK.register("css-playground-tool",function(root){
  var wrap=TK.el('<div><div class="btn-row"><label class="fld"><span>Background</span><input type="color" class="bg" value="#0f766e"></label><label class="fld"><span>Text colour</span><input type="color" class="fg" value="#ffffff"></label><label class="fld"><span>Font size</span><input type="range" class="fs" min="12" max="48" value="22"></label><label class="fld"><span>Radius</span><input type="range" class="rd" min="0" max="40" value="12"></label></div><div class="pv" style="text-align:center">Live preview box</div><label class="fld"><span>CSS</span><textarea class="out" rows="6" readonly></textarea></label></div>');root.appendChild(wrap);
@@ -393,11 +422,11 @@ TK.register("css-playground-tool",function(root){
 TK.register("javascript-playground-tool",function(root){
  var wrap=TK.el('<div><label class="fld"><span>JavaScript</span><textarea class="code" rows="7">console.log("Hello from the playground");\nconsole.log(2 + 3);</textarea></label><div class="btn-row"><button type="button" class="btn primary go">Run</button></div><label class="fld"><span>Console output</span><textarea class="out" rows="6" readonly></textarea></label></div>');root.appendChild(wrap);
  wrap.querySelector(".go").addEventListener("click",function(){
-  var logs=[];var fake={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));},error:function(){logs.push("ERROR: "+Array.prototype.map.call(arguments,String).join(" "));},warn:function(){logs.push("WARN: "+Array.prototype.map.call(arguments,String).join(" "));}};
-  try{new Function("console",wrap.querySelector(".code").value)(fake);}catch(e){logs.push("⚠ "+e.message);}
+  var logs=[];var fmtv=function(a){if(typeof a==="string")return a;try{return JSON.stringify(a);}catch(e){return String(a);}};var fake={};["log","error","warn","info"].forEach(function(k){fake[k]=function(){logs.push((k==="log"?"":k.toUpperCase()+": ")+Array.prototype.map.call(arguments,fmtv).join(" "));};});
+  try{var ret=new Function("console",wrap.querySelector(".code").value)(fake);if(ret!==undefined)logs.push("-> "+fmtv(ret));}catch(e){logs.push("⚠ "+e.message);}
   wrap.querySelector(".out").value=logs.join("\n");
  });
-},function(code){var logs=[];var fake={log:function(){logs.push(Array.prototype.map.call(arguments,String).join(" "));}};new Function("console",code)(fake);return logs;});
+},function(code){function fmtv(a){if(typeof a==="string")return a;try{return JSON.stringify(a);}catch(e){return String(a);}}var logs=[];var fake={};["log","error","warn","info"].forEach(function(k){fake[k]=function(){logs.push((k==="log"?"":k.toUpperCase()+": ")+Array.prototype.map.call(arguments,fmtv).join(" "));};});var ret=new Function("console",code)(fake);if(ret!==undefined)logs.push("-> "+fmtv(ret));return logs;});
 function regexSplit(text,pattern,flags){var re=new RegExp(pattern,flags||"");return String(text).split(re);}
 TK.register("regex-splitter-tool",function(root){
  var ctl=TK.el('<div class="btn-row"><label class="fld grow"><span>Split pattern</span><input class="pat" value="\\s*,\\s*"></label><label class="fld"><span>Flags</span><input class="fl" value="" size="4"></label></div>');root.appendChild(ctl);
@@ -455,6 +484,7 @@ TK.register("ip-range-to-cidr",function(root){
 },ipRangeToCidr);
 function ipv6Expand(ip){
  var s=String(ip).trim().toLowerCase();if(s.indexOf(":")<0)throw new Error("Not an IPv6 address.");
+ var v4m=s.match(/^(.*:)(\d+)\.(\d+)\.(\d+)\.(\d+)$/);if(v4m){var o=v4m.slice(2).map(Number);if(o.some(function(x){return x<0||x>255;}))throw new Error("Bad IPv4 part in IPv6 address.");s=v4m[1]+((o[0]<<8|o[1]).toString(16))+":"+((o[2]<<8|o[3]).toString(16));} // ::ffff:192.168.1.1 etc.
  var halves=s.split("::");if(halves.length>2)throw new Error("Only one :: is allowed.");
  var left=halves[0]?halves[0].split(":"):[],right=halves.length===2&&halves[1]?halves[1].split(":"):[];
  if(halves.length===1&&left.length!==8)throw new Error("Without ::, an IPv6 address needs 8 groups.");
@@ -478,7 +508,7 @@ TK.register("ipv6-calculator-tool",function(root){
   {label:"Full info",run:function(t){var r=ipv6Info(t);if(!r.valid)throw new Error(r.error);return JSON.stringify(r,null,2);}}]});
 },{expand:ipv6Expand,compress:ipv6Compress,info:ipv6Info});
 function ipConvert(ip){var n=ipToInt(ip);return{integer:n,hex:"0x"+n.toString(16).toUpperCase().padStart(8,"0"),binary:String(ip).split(".").map(function(o){return("0000000"+Number(o).toString(2)).slice(-8);}).join("."),fromInteger:function(x){return intToIp(Number(x)>>>0);}};}
-function ipFromInt(n){return intToIp(Number(n)>>>0);}
+function ipFromInt(n){var v=Number(n);if(!Number.isInteger(v)||v<0||v>4294967295)throw new Error("Integer must be between 0 and 4294967295 — negative or larger values are not valid IPv4 addresses (no silent wrap).");return intToIp(v);}
 TK.register("ip-address-converter",function(root){
  TK.textTool(root,{placeholder:"192.168.1.1 or 3232235777",actions:[
   {label:"IPv4 → integer / hex / binary",run:function(t){var r=ipConvert(t.trim());return"Integer: "+r.integer+"\nHex: "+r.hex+"\nBinary: "+r.binary;}},
@@ -488,7 +518,7 @@ TK.register("ip-address-converter",function(root){
 TK.register("code-to-image-tool",function(root){
  var wrap=TK.el('<div><label class="fld"><span>Code</span><textarea class="code" rows="7">function hello() {\n  return "world";\n}</textarea></label><div class="btn-row"><label class="fld"><span>Theme</span><select class="th"><option value="dark">Dark</option><option value="light">Light</option><option value="sunset">Sunset</option></select></label><button type="button" class="btn primary go">Render image</button><button type="button" class="btn ghost dl">Download PNG</button></div><canvas class="cv" width="880" height="360" style="max-width:100%;border:1px solid #ccc"></canvas></div>');root.appendChild(wrap);
  var themes={dark:{bg:"#0f172a",fg:"#e2e8f0",bar:"#1e293b"},light:{bg:"#ffffff",fg:"#1e293b",bar:"#e2e8f0"},sunset:{bg:"#3b0764",fg:"#fde68a",bar:"#581c87"}};
- function draw(){var cv=wrap.querySelector(".cv");var ctx=null;try{ctx=cv.getContext("2d");}catch(e){}if(!ctx)return;var th=themes[wrap.querySelector(".th").value]||themes.dark;ctx.fillStyle=th.bg;ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle=th.bar;ctx.fillRect(0,0,cv.width,36);ctx.fillStyle=th.fg;if(ctx.font!==undefined)ctx.font="15px monospace";var lines=wrap.querySelector(".code").value.split("\n");lines.forEach(function(l,i){if(ctx.fillText)ctx.fillText(l,20,70+i*22);});}
+ function draw(){var cv=wrap.querySelector(".cv");var codeLines=wrap.querySelector(".code").value.split("\n");cv.height=Math.max(120,70+codeLines.length*22+16);var ctx=null;try{ctx=cv.getContext("2d");}catch(e){}if(!ctx)return;var th=themes[wrap.querySelector(".th").value]||themes.dark;ctx.fillStyle=th.bg;ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle=th.bar;ctx.fillRect(0,0,cv.width,36);ctx.fillStyle=th.fg;if(ctx.font!==undefined)ctx.font="15px monospace";var lines=wrap.querySelector(".code").value.split("\n");lines.forEach(function(l,i){if(ctx.fillText)ctx.fillText(l,20,70+i*22);});}
  wrap.querySelector(".go").addEventListener("click",draw);
  wrap.querySelector(".dl").addEventListener("click",function(){var cv=wrap.querySelector(".cv");try{cv.toBlob(function(b){if(b)TK.download(b,"code.png");});}catch(e){}});
  draw();
@@ -505,22 +535,32 @@ TK.register("markdown-preview-tool",function(root){
 },mdRender);
 // ---------- AI token counter / prompt cleaner ----------
 function estimateTokens(text,model){
- var chars=String(text).length;var words=(String(text).match(/\S+/g)||[]).length;
- var perChar=4;if(/gpt|claude|gemini/i.test(model||""))perChar=4;else if(/llama|mistral/i.test(model||""))perChar=3.8;
- var byChars=Math.ceil(chars/perChar);var byWords=Math.ceil(words*1.33);
- var tokens=Math.max(byChars,Math.min(byChars*1.2,byWords||byChars));
- return{chars:chars,words:words,tokens:Math.round(tokens),model:model||"generic"};
+ var s=String(text);var chars=s.length;var words=(s.match(/\S+/g)||[]).length;
+ // CJK characters and most emoji are roughly one token EACH in real
+ // tokenisers — the English chars/4 rule undercounts them 4-6x.
+ var cjk=(s.match(/[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/g)||[]).length;
+ var emoji=(s.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu)||[]).length;
+ var rest=Math.max(0,chars-cjk-emoji);
+ var perChar=/llama|mistral/i.test(model||"")?3.8:4;
+ var english=Math.max(Math.ceil(rest/perChar),Math.ceil(Math.max(0,words-cjk)*1.33));
+ var mid=english+cjk+emoji;
+ var low=Math.max(1,Math.round(mid*0.8)),high=Math.round(mid*1.25);
+ return{chars:chars,words:words,tokens:Math.round(mid),low:low,high:high,range:low+"–"+high,cjk:cjk,emoji:emoji,model:model||"generic",note:"Estimate range, not an exact count — CJK/emoji counted at ~1 token per character; English at ~4 chars/token. Use the provider tokeniser for billing."};
 }
 function tokenCost(text,model,inPrice,outPrice){var e=estimateTokens(text,model);return{tokens:e.tokens,inputCostPer1kRuns:Math.round(e.tokens/1000*(inPrice||0)*10000)/10000,note:"Heuristic estimate (~chars/4). Real tokenisers differ by language and content."};}
 TK.register("ai-token-counter",function(root){
- var wrap=TK.el('<div><p class="note">Estimate only — roughly 4 characters per token for English text. Real counts vary by model and language; use the provider tokeniser for billing decisions.</p><label class="fld"><span>Text</span><textarea class="txt" rows="7" placeholder="Paste a prompt…"></textarea></label><div class="btn-row"><label class="fld"><span>Model family</span><select class="mf"><option>gpt</option><option>claude</option><option>gemini</option><option>llama</option></select></label><label class="fld"><span>Input price $ / 1K tokens</span><input type="number" class="ip" value="0.005" step="0.001"></label><label class="fld"><span>Output price $ / 1K tokens</span><input type="number" class="op" value="0.015" step="0.001"></label></div><div class="calc-result res"></div></div>');root.appendChild(wrap);
- function up(){var e=estimateTokens(wrap.querySelector(".txt").value,wrap.querySelector(".mf").value);var ip=parseFloat(wrap.querySelector(".ip").value)||0,op=parseFloat(wrap.querySelector(".op").value)||0;wrap.querySelector(".res").innerHTML="<p><strong>Estimated tokens:</strong> "+e.tokens+"</p><p>Characters: "+e.chars+" · Words: "+e.words+"</p><p>If this were all input: $"+(e.tokens/1000*ip).toFixed(4)+" · If all output: $"+(e.tokens/1000*op).toFixed(4)+"</p>";}
+ var wrap=TK.el('<div><p class="note">Estimate only — roughly 4 characters per token for English text. Real counts vary by model and language; use the provider tokeniser for billing decisions.</p><label class="fld"><span>Text</span><textarea class="txt" rows="7" placeholder="Paste a prompt…"></textarea></label><div class="btn-row"><label class="fld"><span>Model family</span><select class="mf"><option>gpt</option><option>claude</option><option>gemini</option><option>llama</option></select></label><label class="fld"><span>Input price $ / 1M tokens</span><input type="number" class="ip" value="2.50" step="0.01"></label><label class="fld"><span>Output price $ / 1M tokens</span><input type="number" class="op" value="10" step="0.01"></label></div><div class="calc-result res"></div></div>');root.appendChild(wrap);
+ function up(){var e=estimateTokens(wrap.querySelector(".txt").value,wrap.querySelector(".mf").value);var ip=parseFloat(wrap.querySelector(".ip").value)||0,op=parseFloat(wrap.querySelector(".op").value)||0;wrap.querySelector(".res").innerHTML="<p><strong>Estimated tokens:</strong> about "+e.tokens+" (range "+e.range+")</p><p>Characters: "+e.chars+" · Words: "+e.words+(e.cjk?" · CJK characters: "+e.cjk:"")+"</p><p>If this were all input: $"+(e.tokens/1000000*ip).toFixed(4)+" · If all output: $"+(e.tokens/1000000*op).toFixed(4)+"</p><p>"+e.note+"</p>";}
  wrap.addEventListener("input",up);up();
 },{estimate:estimateTokens,cost:tokenCost});
 function cleanPrompt(t){
  var s=String(t).replace(/[\u200B-\u200D\uFEFF\u00AD]/g,"");
- s=s.split("\n").map(function(l){return l.replace(/[ \t]+/g," ").replace(/^\s*•\s*/,"- ").replace(/^\s*[–—]\s+/,"- ").trimEnd();}).join("\n");
+ s=s.split("\n").map(function(l){return l.replace(/[ \t]+/g," ").replace(/^\s*\u2022\s*/,"- ").trimEnd();}).join("\n");
  s=s.replace(/\n{3,}/g,"\n\n").trim();
+ s=s.replace(/^(please\s+)?(can|could|would)\s+you\s+(please\s+)?/i,"");
+ s=s.replace(/^i\s+(want|need)\s+you\s+to\s+/i,"");
+ var vars=[],seen={};(s.match(/\{[A-Za-z_][\w]*\}/g)||[]).forEach(function(v){if(!seen[v]){seen[v]=1;vars.push(v);}});
+ if(vars.length)s+="\n\nVariables used: "+vars.join(", ");
  return s;
 }
 TK.register("ai-prompt-cleaner",function(root){TK.textTool(root,{live:true,actions:[{label:"Clean & format prompt",run:cleanPrompt}]});},cleanPrompt);
@@ -532,11 +572,12 @@ function parseEnv(t){
   if(line.indexOf("export ")===0)line=line.slice(7);
   var eq=line.indexOf("=");if(eq<0){errors.push("Line "+(idx+1)+": missing = — \""+raw.trim()+"\"");return;}
   var key=line.slice(0,eq).trim(),val=line.slice(eq+1).trim();
+  if(val.length>=2&&((val[0]==='"'&&val[val.length-1]==='"')||(val[0]==="'"&&val[val.length-1]==="'")))val=val.slice(1,-1); // surrounding quotes are syntax, not part of the value
   if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key))errors.push("Line "+(idx+1)+": invalid key \""+key+"\"");
   if(key in entries)errors.push("Line "+(idx+1)+": duplicate key \""+key+"\"");
   entries[key]=val;order.push(key);
  });
- return{entries:entries,errors:errors,keys:order};
+ return{entries:entries,errors:errors,keys:order,uniqueKeys:Object.keys(entries),duplicateCount:order.length-Object.keys(entries).length};
 }
 function diffEnv(a,b){var pa=parseEnv(a),pb=parseEnv(b);var added=[],removed=[],changed=[];Object.keys(pb.entries).forEach(function(k){if(!(k in pa.entries))added.push(k);else if(pa.entries[k]!==pb.entries[k])changed.push(k);});Object.keys(pa.entries).forEach(function(k){if(!(k in pb.entries))removed.push(k);});return{added:added,removed:removed,changed:changed,errorsA:pa.errors,errorsB:pb.errors};}
 var ENV_FNS={parse:parseEnv,diff:diffEnv,validate:function(t){return parseEnv(t);}};
@@ -547,10 +588,11 @@ TK.register("env-validator-tool",function(root){
 },ENV_FNS);
 // ---------- Robots / JSON-LD / Meta ----------
 var CRAWLERS=[["Googlebot","Search"],["Bingbot","Search"],["DuckDuckBot","Search"],["GPTBot","AI"],["ClaudeBot","AI"],["PerplexityBot","AI"],["Google-Extended","AI"],["CCBot","AI"],["Bytespider","AI"],["FacebookBot","Social"]];
-function buildRobots(allowed,disallowPaths){
+function buildRobots(allowed,disallowPaths,sitemapUrl){
  var lines=["# Generated by ToolKaro","","User-agent: *","Allow: /"];
  (disallowPaths||[]).forEach(function(p){if(p)lines.push("Disallow: "+p);});
  CRAWLERS.forEach(function(c){if(!allowed[c[0]]){lines.push("","User-agent: "+c[0],"Disallow: /");}});
+ if(sitemapUrl)lines.push("","Sitemap: "+sitemapUrl);
  return lines.join("\n")+"\n";
 }
 TK.register("robots-txt-generator",function(root){
@@ -561,7 +603,8 @@ TK.register("robots-txt-generator",function(root){
 function buildJsonLd(type,fields){
  var base={"@context":"https://schema.org","@type":type};
  Object.keys(fields||{}).forEach(function(k){if(fields[k]!==""&&fields[k]!=null)base[k]=fields[k];});
- if(type==="FAQPage"&&fields&&fields.q){base.mainEntity=[{"@type":"Question",name:fields.q,acceptedAnswer:{"@type":"Answer",text:fields.a||""}}];delete base.q;delete base.a;}
+ if(type==="FAQPage"&&fields&&(fields.q||Array.isArray(fields.questions))){var qs=Array.isArray(fields.questions)?fields.questions:[{q:fields.q,a:fields.a||""}];base.mainEntity=qs.map(function(x){return{"@type":"Question",name:x.q,acceptedAnswer:{"@type":"Answer",text:x.a||""}};});delete base.q;delete base.a;delete base.questions;}
+ if(type==="Article"){if(fields.url)base.mainEntityOfPage={"@type":"WebPage","@id":fields.url};}
  return base;
 }
 TK.register("jsonld-generator",function(root){
@@ -570,7 +613,7 @@ TK.register("jsonld-generator",function(root){
  wrap.querySelector(".go").addEventListener("click",go);go();
 },buildJsonLd);
 function buildMetaTags(f){
- return["<title>"+esc(f.title||"")+"</title>",'<meta name="description" content="'+esc(f.description||"")+'">','<meta property="og:title" content="'+esc(f.title||"")+'">','<meta property="og:description" content="'+esc(f.description||"")+'">','<meta property="og:type" content="website">','<meta property="og:url" content="'+esc(f.url||"")+'">','<meta property="og:image" content="'+esc(f.image||"")+'">','<meta name="twitter:card" content="summary_large_image">'].join("\n");
+ return["<title>"+esc(f.title||"")+"</title>",'<meta name="description" content="'+esc(f.description||"")+'">','<meta property="og:title" content="'+esc(f.title||"")+'">','<meta property="og:description" content="'+esc(f.description||"")+'">','<meta property="og:type" content="website">','<meta property="og:url" content="'+esc(f.url||"")+'">'].concat(f.image?['<meta property="og:image" content="'+esc(f.image)+'">']:[]).concat(['<meta name="twitter:card" content="summary_large_image">']).join("\n");
 }
 TK.register("meta-tag-previewer",function(root){
  var wrap=TK.el('<div><label class="fld"><span>Title</span><input class="ti" value="Example Page Title"></label><label class="fld"><span>Description</span><textarea class="de" rows="2">A clear one-line description of the page for search results and social shares.</textarea></label><label class="fld"><span>URL</span><input class="ur" value="https://example.com/page"></label><label class="fld"><span>Image URL</span><input class="im" value="https://example.com/cover.jpg"></label><div class="btn-row"><button type="button" class="btn primary go">Generate meta tags</button></div><div class="fld"><span>SERP preview</span><div class="serp" style="border:1px solid #ccc;padding:12px"></div></div><div class="fld"><span>Social / OG preview</span><div class="ogp" style="border:1px solid #ccc;padding:12px"></div></div><label class="fld"><span>Meta tags</span><textarea class="out" rows="9" readonly></textarea></label></div>');root.appendChild(wrap);
@@ -581,14 +624,20 @@ TK.register("meta-tag-previewer",function(root){
 function svgToJsx(svg,name){
  var s=String(svg).trim();
  s=s.replace(/([a-z]+)-([a-z])/g,function(m,a,b){return a+b.toUpperCase();}).replace(/xlink:href/g,"xlinkHref").replace(/\sclass=/g," className=").replace(/\sfor=/g," htmlFor=").replace(/<!--[\s\S]*?-->/g,"");
+ s=s.replace(/\sstyle="([^"]*)"/g,function(m,st){var props=st.split(";").map(function(x){return x.trim();}).filter(Boolean).map(function(pair){var i=pair.indexOf(":");if(i<0)return null;var k=pair.slice(0,i).trim().replace(/-([a-z])/g,function(mm,c){return c.toUpperCase();});var v=pair.slice(i+1).trim().replace(/"/g,"'");return k+": \""+v+"\"";}).filter(Boolean);return " style={{"+props.join(", ")+"}}";}); // React rejects style strings — emit an object
  return"export default function "+(name||"Icon")+"() {\n  return (\n    "+s.replace(/\n/g,"\n    ")+"\n  );\n}";
 }
 TK.register("svg-to-jsx-converter",function(root){TK.textTool(root,{placeholder:'<svg viewBox="0 0 24 24"><path stroke-width="2" d="M0 0"/></svg>',actions:[{label:"Convert to React component",run:function(t){return svgToJsx(t,"Icon");}}]});},svgToJsx);
 function tailwindScale(hex){
  var c=hexToRgb(hex);var hsl=rgbToHsl(c.r,c.g,c.b);
  var steps={50:97,100:94,200:88,300:80,400:68,500:null,600:42,700:34,800:27,900:21,950:13};
- var out={};Object.keys(steps).forEach(function(k){var L=steps[k]===null?hsl.l:steps[k];var rgb=hslToRgb(hsl.h,Math.min(96,Math.max(8,hsl.s*(k==="500"?1:0.92))),L);out[k]=rgbToHex(rgb.r,rgb.g,rgb.b);});
- out.base=rgbToHex(c.r,c.g,c.b);return out;
+ var baseHex=rgbToHex(c.r,c.g,c.b);
+ var out={};Object.keys(steps).forEach(function(k){
+   if(k==="500"){out[k]=baseHex;return;} // the 500 step IS the base colour, by construction
+   // Saturation scales with the base's own chroma — never a floor — so a
+   // zero-chroma base (greys, white, black) yields a zero-chroma scale.
+   var rgb=hslToRgb(hsl.h,Math.min(96,hsl.s*0.92),steps[k]);out[k]=rgbToHex(rgb.r,rgb.g,rgb.b);});
+ out.base=baseHex;return out;
 }
 function tailwindScaleCss(hex){var s=tailwindScale(hex);var vars=Object.keys(s).filter(function(k){return k!=="base";}).map(function(k){return"  --color-brand-"+k+": "+s[k]+";";}).join("\n");var cfg="brand: {\n"+Object.keys(s).filter(function(k){return k!=="base";}).map(function(k){return"  "+k+": '"+s[k]+"',";}).join("\n")+"\n}";return":root {\n"+vars+"\n}\n\n/* tailwind.config */\n"+cfg;}
 TK.register("tailwind-color-scale",function(root){
@@ -609,7 +658,7 @@ function mdTable(rows,cols,header){
  for(var r=0;r<rows;r++){var cells=[];for(var cc=0;cc<cols;cc++)cells.push("");lines.push("| "+cells.join(" | ")+" |");}
  return lines.join("\n");
 }
-function mdTableFromGrid(grid){if(!grid.length)return"";var cols=grid[0].length;var lines=["| "+grid[0].join(" | ")+" |","| "+grid[0].map(function(){return"---";}).join(" | ")+" |"];for(var r=1;r<grid.length;r++)lines.push("| "+grid[r].join(" | ")+" |");return lines.join("\n");}
+function mdTableFromGrid(grid){if(!grid.length)return"";function cell(v){return String(v==null?"":v).replace(/\|/g,"\\|").replace(/\n/g," ");}var lines=["| "+grid[0].map(cell).join(" | ")+" |","| "+grid[0].map(function(){return"---";}).join(" | ")+" |"];for(var r=1;r<grid.length;r++)lines.push("| "+grid[r].map(cell).join(" | ")+" |");return lines.join("\n");}
 TK.register("markdown-table-generator",function(root){
  var wrap=TK.el('<div><div class="btn-row"><label class="fld"><span>Rows (incl. header)</span><input type="number" class="r" value="3" min="2" max="30"></label><label class="fld"><span>Columns</span><input type="number" class="c" value="3" min="1" max="10"></label><button type="button" class="btn primary go">Generate blank table</button></div><label class="fld"><span>Or edit cells (comma separated, one row per line)</span><textarea class="grid" rows="4">Name, City, Score\nAsha, Pune, 91\nRavi, Goa, 87</textarea></label><div class="btn-row"><button type="button" class="btn ghost from">Build from cells</button></div><label class="fld"><span>Markdown table</span><textarea class="out" rows="8" readonly></textarea></label></div>');root.appendChild(wrap);
  wrap.querySelector(".go").addEventListener("click",function(){wrap.querySelector(".out").value=mdTable(parseInt(wrap.querySelector(".r").value,10)-1,parseInt(wrap.querySelector(".c").value,10));});
@@ -632,9 +681,12 @@ function gqlTokens(s){
  return toks;
 }
 function gqlFormat(src){
- var toks=gqlTokens(src);var out=[],depth=0,line="",paren=0;
+ var toks=gqlTokens(src);var out=[],depth=0,line="",paren=0,prevValue=false;
  function flush(){if(line.trim()){out.push("  ".repeat(depth)+line.trim());line="";}}
  toks.forEach(function(tok){
+  // A name that follows a completed field (outside any argument list)
+  // starts a new field — one field per line.
+  if(tok.t==="name"&&paren===0&&prevValue&&depth>0)flush();
   if(tok.v==="{"){line+=" {";flush();depth++;}
   else if(tok.v==="}"){flush();depth=Math.max(0,depth-1);line="}";flush();}
   else if(tok.v==="("){line+="(";paren++;}
@@ -645,8 +697,8 @@ function gqlFormat(src){
    var prev=line.slice(-1);
    if(line&&prev!=="("&&prev!=="["&&prev!=="."&&tok.v!==":"&&tok.v!=="="&&tok.v!=="@"&&tok.v!=="!")line+=" ";
    line+=tok.v;
-   if((tok.v===":"||tok.v==="=")&&paren===0&&depth>=0){/* keep inline */}
   }
+  prevValue=(tok.t==="name"||tok.t==="str"||tok.v===")"||tok.v==="]");
  });
  flush();return out.join("\n");
 }
@@ -671,10 +723,10 @@ function harAnalyze(text){
 TK.register("har-analyzer-tool",function(root){
  var wrap=TK.el('<div><label class="fld"><span>HAR JSON (paste, or use the file picker)</span><textarea class="txt" rows="7" placeholder=\'{"log":{"entries":[…]}}\'></textarea></label><div class="btn-row"><button type="button" class="btn primary go">Analyse HAR</button></div><div class="calc-result res"></div></div>');root.appendChild(wrap);
  var dz=TK.dropzone({accept:".har,application/json",label:"Drop a .har file here",onFiles:function(files){var r=new FileReader();r.onload=function(){wrap.querySelector(".txt").value=String(r.result);};r.readAsText(files[0]);}});root.insertBefore(dz,wrap);
- wrap.querySelector(".go").addEventListener("click",function(){try{var r=harAnalyze(wrap.querySelector(".txt").value);var doms=Object.keys(r.domainCounts).map(function(d){return"<tr><td>"+esc(d)+"</td><td>"+r.domainCounts[d]+"</td></tr>";}).join("");wrap.querySelector(".res").innerHTML="<p><strong>Requests:</strong> "+r.count+" · <strong>Total size:</strong> "+TK.fmtBytes(r.totalSize)+" · <strong>Total time:</strong> "+r.totalTime+" ms</p><p><strong>Status counts:</strong> "+esc(JSON.stringify(r.statusCounts))+"</p><p><strong>Slowest:</strong></p><p>"+r.slowest.slice(0,5).map(function(e){return esc(e.method+" "+e.url+" — "+Math.round(e.time)+" ms");}).join("<br>")+'</p><table class="ref-table"><thead><tr><th>Domain</th><th>Requests</th></tr></thead><tbody>'+doms+"</tbody></table>";}catch(e){wrap.querySelector(".res").innerHTML='<p class="err">⚠ '+esc(e.message)+"</p>";}});
+ wrap.querySelector(".go").addEventListener("click",function(){try{var r=harAnalyze(wrap.querySelector(".txt").value);var doms=Object.keys(r.domainCounts).map(function(d){return"<tr><td>"+esc(d)+"</td><td>"+r.domainCounts[d]+"</td></tr>";}).join("");wrap.querySelector(".res").innerHTML="<p><strong>Requests:</strong> "+r.count+" · <strong>Total size:</strong> "+TK.fmtBytes(r.totalSize)+" · <strong>Sum of request times:</strong> "+r.totalTime+" ms (parallel requests overlap, so this is not wall-clock time)</p><p><strong>Status counts:</strong> "+esc(JSON.stringify(r.statusCounts))+"</p><p><strong>Slowest:</strong></p><p>"+r.slowest.slice(0,5).map(function(e){return esc(e.method+" "+e.url+" — "+Math.round(e.time)+" ms");}).join("<br>")+'</p><table class="ref-table"><thead><tr><th>Domain</th><th>Requests</th></tr></thead><tbody>'+doms+"</tbody></table>";}catch(e){wrap.querySelector(".res").innerHTML='<p class="err">⚠ '+esc(e.message)+"</p>";}});
 },harAnalyze);
 // ---------- CSS grid generator ----------
-function cssGridCss(o){return"display: grid;\ngrid-template-columns: repeat("+o.cols+", 1fr);\ngrid-template-rows: repeat("+o.rows+", 1fr);\ngap: "+o.gap+"px;";}
+function cssGridCss(o){if(o.mode==="auto-fit")return"display: grid;\ngrid-template-columns: repeat(auto-fit, minmax("+(o.min||160)+"px, 1fr));\ngap: "+o.gap+"px;";if(o.mode==="minmax")return"display: grid;\ngrid-template-columns: repeat("+o.cols+", minmax("+(o.min||120)+"px, 1fr));\ngrid-template-rows: repeat("+o.rows+", 1fr);\ngap: "+o.gap+"px;";return"display: grid;\ngrid-template-columns: repeat("+o.cols+", 1fr);\ngrid-template-rows: repeat("+o.rows+", 1fr);\ngap: "+o.gap+"px;";}
 TK.register("css-grid-generator",function(root){
  var wrap=TK.el('<div><div class="btn-row"><label class="fld"><span>Columns</span><input type="number" class="c" value="3" min="1" max="12"></label><label class="fld"><span>Rows</span><input type="number" class="r" value="2" min="1" max="12"></label><label class="fld"><span>Gap (px)</span><input type="number" class="g" value="12" min="0" max="64"></label></div><div class="pv" style="min-height:140px"></div><label class="fld"><span>CSS</span><textarea class="out" rows="6" readonly></textarea></label></div>');root.appendChild(wrap);
  function up(){var o={cols:parseInt(wrap.querySelector(".c").value,10)||1,rows:parseInt(wrap.querySelector(".r").value,10)||1,gap:parseInt(wrap.querySelector(".g").value,10)||0};wrap.querySelector(".out").value=".grid {\n  "+cssGridCss(o).replace(/\n/g,"\n  ")+"\n}";var pv=wrap.querySelector(".pv");pv.style.cssText=cssGridCss(o);pv.innerHTML="";for(var i=0;i<o.cols*o.rows;i++){var d=document.createElement("div");d.textContent=i+1;d.style.cssText="background:#0ea5e9;color:#fff;text-align:center;padding:14px;border-radius:6px";pv.appendChild(d);}}
@@ -742,8 +794,9 @@ function cronBuild(o){
  function f(v){return v===""||v==null?"*":String(v);}
  var expr=[f(o.minute),f(o.hour),f(o.dom),f(o.month),f(o.dow)].join(" ");
  var parts=[];
- parts.push(o.minute===""||o.minute==null?"every minute":"at minute "+o.minute);
- parts.push(o.hour===""||o.hour==null?"of every hour":"past hour "+o.hour);
+ function fld(v,unit,single){if(v===""||v==null)return "every "+unit;if(String(v).indexOf("/")>0)return "every "+String(v).split("/")[1]+" "+unit+"s ("+v+")";if(String(v).indexOf("-")>0)return unit+"s "+v;if(String(v).indexOf(",")>=0)return unit+"s "+v;return single+" "+v;}
+ parts.push(fld(o.minute,"minute","at minute"));
+ parts.push(fld(o.hour,"hour","at hour"));
  if(o.dom!==""&&o.dom!=null)parts.push("on day "+o.dom+" of the month");
  if(o.month!==""&&o.month!=null)parts.push("in "+(MON_NAMES[Number(o.month)]||o.month));
  if(o.dow!==""&&o.dow!=null)parts.push("on "+(DOW_NAMES[Number(o.dow)]||o.dow));

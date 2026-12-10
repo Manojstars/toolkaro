@@ -180,23 +180,34 @@
     },
 
     /* 5 — simplifyRatio(parts) -> {parts, hcf, steps}
-       parts: array of ≥2 non-negative integers, not all zero. */
+       parts: array of ≥2 non-negative numbers, not all zero. Decimals are
+       scaled to integers first (audit D4): 1.5 : 3 → ×10 → 15 : 30 → 1 : 2. */
     simplifyRatio: function (parts) {
       if (!Array.isArray(parts) || parts.length < 2) throw new Error("Enter at least two parts in the ratio.");
-      var vals = parts.map(function (p, i) {
-        var n = intVal(p, "Part " + (i + 1));
+      var raw = parts.map(function (p, i) {
+        var n = numVal(p, "Part " + (i + 1));
         if (n < 0) throw new Error("Ratio parts cannot be negative.");
         return n;
       });
+      if (raw.every(function (v) { return v === 0; })) throw new Error("At least one part of the ratio must be more than 0.");
+      // Count decimal places from the shortest exact decimal text of each
+      // part (cap 6), then scale every part by 10^k to whole numbers.
+      function decimalsOf(v) {
+        var s = String(v);
+        if (s.indexOf("e") !== -1 || s.indexOf("E") !== -1) s = v.toFixed(6).replace(/0+$/, "").replace(/\.$/, "");
+        var dot = s.indexOf(".");
+        return dot === -1 ? 0 : Math.min(6, s.length - dot - 1);
+      }
+      var k = raw.reduce(function (acc, v) { return Math.max(acc, decimalsOf(v)); }, 0);
+      var scale = Math.pow(10, k);
+      var vals = raw.map(function (v) { return Math.round(v * scale); });
       var hcf = vals.reduce(function (acc, v) { return gcd(acc, v); }, 0);
-      if (hcf === 0) throw new Error("At least one part of the ratio must be more than 0.");
       var out = vals.map(function (v) { return v / hcf; });
-      var steps = [
-        "The ratio is " + vals.join(" : ") + ".",
-        "The HCF of all the parts is " + hcf + ".",
-        "Divide every part by " + hcf + ": " + vals.map(function (v) { return v + " ÷ " + hcf + " = " + (v / hcf); }).join(", ") + ".",
-        "Simplest ratio: " + out.join(" : ") + "."
-      ];
+      var steps = ["The ratio is " + raw.join(" : ") + "."];
+      if (k > 0) steps.push("The parts include decimals, so multiply every part by " + scale + " (10^" + k + ") to make them whole numbers: " + raw.map(function (v, i) { return v + " × " + scale + " = " + vals[i]; }).join(", ") + " — the ratio is now " + vals.join(" : ") + ".");
+      steps.push("The HCF of all the parts is " + hcf + ".");
+      steps.push("Divide every part by " + hcf + ": " + vals.map(function (v) { return v + " ÷ " + hcf + " = " + (v / hcf); }).join(", ") + ".");
+      steps.push("Simplest ratio: " + out.join(" : ") + ".");
       return { parts: out, hcf: hcf, steps: steps };
     },
 
